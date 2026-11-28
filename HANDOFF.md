@@ -3,13 +3,18 @@
 stage: building
 goal: hearth-beta
 milestone: HRT-M1
-now: tech-debt review Nov 19 (docs/reviews/2026-11-19-tech-debt/): fixing the P0s and P1s in small PRs (TRACKER R62). Main has everything through #124 (demo bar), live
+now: Nov 28 Hearth imports Building Blocks (R129, SPEC-BB-IMPORT): PR1 dependency + platform re-exports in review. Before that: tech-debt review Nov 19 (docs/reviews/2026-11-19-tech-debt/): fixing the P0s and P1s in small PRs (TRACKER R62). Main has everything through #124 (demo bar), live
 next: R62 fixes in order (offline family load, demo panel, privacy, UX, perf, CI); then R51 audience-leak eval, R53 operations. Share redo and PR 125 continue in their own threads
 waiting_on_chase:
   - Supabase dashboard: check Authentication > Providers > Email has "Confirm email" ON (TS-SEC-R1). The new token gets 403 on the auth-config API, so deploy.sh couldn't set or read it
 blockers:
   - none. Nov 25 deploy done: migrations 0026-0034 and sign-media live; notify, cron and sign-in templates untouched (deploy.sh stops after migrations when functions/.env is comment-only)
 -->
+
+## Nov 28: Hearth imports Building Blocks (R129, SPEC-BB-IMPORT.md)
+- **PR1:** `@holroyd/building-blocks` added as a git+https dependency pinned to a full sha (c48ba63), deduped against Hearth's expo/react/react-native; jest transforms it. `platform/{bytes,kv,storage,haptics,webStorage}` are now re-exports of BB's `/platform`. Jest 213 suites green, web export builds. Behaviour unchanged.
+- **Next (each its own `app/**` PR, waits for Chase's merge word):** saveToPhone, format, secureSession (keep `hk_` prefix), uploadStore (keep `hearth.uploads`, `hearth-q:`), typing + tabBarSpace. Also owned here: BB issue #25 (visibility core into BB, MIT) and Hearth #233 (relicense moved-out code).
+- **Waiting on Chase:** merge word for PR1; phone check of the demo/Expo build after merge (BBI-6).
 
 ## Nov 27: npm audit, node-forge (intake #205)
 - `node-forge` 1.4.0 to 1.4.4 in `app/package-lock.json` (Expo code-signing tooling; clears 1 of the 3 high findings). Still high: `zod` (<4.6.6, memory exhaustion on oversized collections) and `@expo/cli` through it and glob. Both are pinned inside Expo SDK 58's build tooling; `npm audit fix` would move 84 packages including nested React Native ones, so left for the next Expo SDK bump rather than forced. CI audit still blocks only on critical.

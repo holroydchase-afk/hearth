@@ -13,6 +13,7 @@ One line per choice: what we use, why, and when it was last checked against the 
 | Crypto | `@noble/ciphers` 2 and `@noble/hashes` 2 for AES-GCM and hashing; `expo-crypto` for random bytes | **Two libraries, two jobs:** noble is audited, pure JavaScript and runs the same on every platform; `expo-crypto` is only the phone's secure random source (`app/src/crypto/random.ts`). No home-made primitives (`docs/architecture/03-encryption-and-keys.md`). | 2026-11-26 |
 | Messenger | `@holroyd/messenger` (MLS), in `packages/messenger` | Shared with the next app (DEC-42). | 2026-11-26 |
 | Visibility | `@holroyd/visibility`, in `packages/visibility` | Reusable registry and `can_see` (DEC-83). | 2026-11-26 |
+| Building Blocks | `@holroyd/building-blocks`, a git pin (`git+https://github.com/holroydchase-afk/building-blocks.git#<40-char sha>`), `app/src/platform` re-exports its `/platform` layer | Not on npm yet (publishing waits for Chase), so a full commit sha over https pins exact code and the lockfile records it; never ssh, never a branch. Jest must transform its TS source (`transformIgnorePatterns` in `app/package.json`). To bump: `cd app && npm install "git+https://github.com/holroydchase-afk/building-blocks.git#<new sha>"`, then the full jest, typecheck and a web export (SPEC-BB-IMPORT, BBI-8). | 2026-11-28 |
 | Language | TypeScript ~6.0.3, strict | See "TypeScript" below. | 2026-11-26 |
 
 ## Behind the registry
