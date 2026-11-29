@@ -11,6 +11,9 @@ blockers:
   - none. Nov 25 deploy done: migrations 0026-0034 and sign-media live; notify, cron and sign-in templates untouched (deploy.sh stops after migrations when functions/.env is comment-only)
 -->
 
+## Nov 29: small helpers run on Building Blocks (R129, SPEC-BB-HELPERS.md)
+- Deleted `ui/emailSuggest.ts`, `ui/greeting.ts`, `share/dayPicker.ts`; callers import `@holroyd/building-blocks/app-kit`. `state/dataPrefs.ts`, `share/audienceMemory.ts`, `notify/latency.ts`, `notify/push.ts` are thin wrappers over `createDataPrefs`, `createLastPicks`, `createArrivalLog`/`timingReport`, `createPush` (keys `hearth.dataPrefs.v1`, `hearth.lastAudience.v1`, `hearth.latency.v1`; `dataKey: 'post_id'`). Report says `Measured: N` and `not enough samples yet`; stored arrivals use `id` (no shim). Tests BBH-1..8; jest, typecheck, lint, export:web:fake green.
+
 ## Nov 29: crypto and media cache run on Building Blocks (R129, SPEC-BB-MEDIA.md)
 - `crypto/aesGcm.ts` and `crypto/media.ts` re-export BB `/crypto`; `media/diskCache.ts` is `MediaStore = KeptStore`; `media/cache.ts` is a small `MediaCache extends` BB's (ApiError P0002, key name `hearth.mediaKeys.v1`). Three behaviour changes adopted: sign-out aborts in-flight videos and drops grants, grant mime sanitised, `clearVideos()` returns a promise (AppContext awaits it). Tests BBMED-1..10. Next: pipeline family (PR5, renames photo to image and EXIF to MediaError).
 

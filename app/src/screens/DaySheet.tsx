@@ -7,11 +7,30 @@
 import React, { useState } from 'react';
 import { Modal, Pressable, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { WEEKDAY_INITIALS, dayLabel, isoDay, isoOf, monthGrid, monthTitle, parseIso, quickDays, shiftMonth, shortDayLabel } from '../share/dayPicker';
+import {
+  WEEKDAY_INITIALS,
+  dayLabel,
+  isoDay,
+  isoOf,
+  monthGrid,
+  monthTitle,
+  parseIso,
+  quickDays,
+  shiftMonth,
+  shortDayLabel,
+} from '@holroyd/building-blocks/app-kit';
 import { Button, SystemIcon, Txt } from '../ui/kit';
 import { RADIUS, SPACE, useTheme } from '../ui/theme';
 
-export function DaySheet({ value, onPick, onClose }: { value: string; onPick: (iso: string) => void; onClose: () => void }) {
+export function DaySheet({
+  value,
+  onPick,
+  onClose,
+}: {
+  value: string;
+  onPick: (iso: string) => void;
+  onClose: () => void;
+}) {
   const { c, os, bigText } = useTheme();
   const now = new Date();
   const today = isoOf(now);
@@ -26,29 +45,56 @@ export function DaySheet({ value, onPick, onClose }: { value: string; onPick: (i
     onPick(iso);
   };
   const monthBtn = (label: string, by: 1 | -1) => (
-    <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={() => setView((v) => shiftMonth(v.year, v.month0, by))}
-      android_ripple={{ color: c.line }} style={({ pressed }) => [styles.month, { minHeight: min, opacity: pressed && os !== 'android' ? 0.7 : 1 }]}>
-      <SystemIcon icon={by < 0 ? { sf: 'chevron.backward', md: 'chevron_left' } : { sf: 'chevron.forward', md: 'chevron_right' }} color={c.ink} />
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      onPress={() => setView((v) => shiftMonth(v.year, v.month0, by))}
+      android_ripple={{ color: c.line }}
+      style={({ pressed }) => [styles.month, { minHeight: min, opacity: pressed && os !== 'android' ? 0.7 : 1 }]}
+    >
+      <SystemIcon
+        icon={by < 0 ? { sf: 'chevron.backward', md: 'chevron_left' } : { sf: 'chevron.forward', md: 'chevron_right' }}
+        color={c.ink}
+      />
     </Pressable>
   );
 
   return (
     <Modal transparent visible animationType="fade" onRequestClose={onClose}>
       <View accessibilityViewIsModal style={[styles.wrap, { backgroundColor: c.scrim }]}>
-        <Pressable testID="day-sheet-scrim" accessibilityRole="button" accessibilityLabel="Close the calendar" onPress={onClose} style={styles.scrim} />
-        <SafeAreaView edges={['bottom']} testID="day-sheet"
-          style={[styles.sheet, { backgroundColor: c.bg, borderTopLeftRadius: corner, borderTopRightRadius: corner }]}>
+        <Pressable
+          testID="day-sheet-scrim"
+          accessibilityRole="button"
+          accessibilityLabel="Close the calendar"
+          onPress={onClose}
+          style={styles.scrim}
+        />
+        <SafeAreaView
+          edges={['bottom']}
+          testID="day-sheet"
+          style={[styles.sheet, { backgroundColor: c.bg, borderTopLeftRadius: corner, borderTopRightRadius: corner }]}
+        >
           <View style={styles.titleRow}>
             {monthBtn('Earlier month', -1)}
-            <Txt variant="headline" role="header" style={styles.title}>{monthTitle(view.year, view.month0)}</Txt>
+            <Txt variant="headline" role="header" style={styles.title}>
+              {monthTitle(view.year, view.month0)}
+            </Txt>
             {monthBtn('Later month', 1)}
           </View>
 
           <View style={styles.row}>
             {quickDays(now).map((q) => (
-              <Pressable key={q.label} accessibilityRole="button" accessibilityLabel={q.label === 'Saturday' ? shortDayLabel(q.iso) : q.label} onPress={() => pick(q.iso)}
+              <Pressable
+                key={q.label}
+                accessibilityRole="button"
+                accessibilityLabel={q.label === 'Saturday' ? shortDayLabel(q.iso) : q.label}
+                onPress={() => pick(q.iso)}
                 android_ripple={{ color: c.line }}
-                style={({ pressed }) => [styles.quick, { minHeight: min, backgroundColor: c.accentSoft, opacity: pressed && os !== 'android' ? 0.7 : 1 }]}>
+                style={({ pressed }) => [
+                  styles.quick,
+                  { minHeight: min, backgroundColor: c.accentSoft, opacity: pressed && os !== 'android' ? 0.7 : 1 },
+                ]}
+              >
                 <Txt variant="body">{q.label === 'Saturday' ? shortDayLabel(q.iso) : q.label}</Txt>
               </Pressable>
             ))}
@@ -56,7 +102,11 @@ export function DaySheet({ value, onPick, onClose }: { value: string; onPick: (i
 
           <View style={styles.row} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
             {WEEKDAY_INITIALS.map((w, i) => (
-              <View key={`${w}${i}`} style={styles.cellBox}><Txt variant="body" tone="muted">{w}</Txt></View>
+              <View key={`${w}${i}`} style={styles.cellBox}>
+                <Txt variant="body" tone="muted">
+                  {w}
+                </Txt>
+              </View>
             ))}
           </View>
           {monthGrid(view.year, view.month0).map((week, wi) => (
@@ -67,13 +117,28 @@ export function DaySheet({ value, onPick, onClose }: { value: string; onPick: (i
                 const on = iso === value;
                 const isToday = iso === today;
                 return (
-                  <Pressable key={di} testID={`day-${iso}`} accessibilityRole="button" accessibilityLabel={dayLabel(iso)}
-                    accessibilityState={{ selected: on }} onPress={() => pick(iso)} android_ripple={{ color: c.line }}
-                    style={({ pressed }) => [styles.cell, {
-                      minHeight: min, minWidth: 44, borderColor: isToday ? c.ink : 'transparent', backgroundColor: on ? c.ink : 'transparent',
-                      opacity: pressed && os !== 'android' ? 0.7 : 1,
-                    }]}>
-                    <Txt variant="body" style={on ? { color: c.bg } : undefined}>{String(d)}</Txt>
+                  <Pressable
+                    key={di}
+                    testID={`day-${iso}`}
+                    accessibilityRole="button"
+                    accessibilityLabel={dayLabel(iso)}
+                    accessibilityState={{ selected: on }}
+                    onPress={() => pick(iso)}
+                    android_ripple={{ color: c.line }}
+                    style={({ pressed }) => [
+                      styles.cell,
+                      {
+                        minHeight: min,
+                        minWidth: 44,
+                        borderColor: isToday ? c.ink : 'transparent',
+                        backgroundColor: on ? c.ink : 'transparent',
+                        opacity: pressed && os !== 'android' ? 0.7 : 1,
+                      },
+                    ]}
+                  >
+                    <Txt variant="body" style={on ? { color: c.bg } : undefined}>
+                      {String(d)}
+                    </Txt>
                     {isToday ? <View testID="day-today" /> : null}
                   </Pressable>
                 );
@@ -96,7 +161,14 @@ const styles = StyleSheet.create({
   title: { flex: 1, textAlign: 'center' },
   month: { minWidth: 48, alignItems: 'center', justifyContent: 'center' },
   row: { flexDirection: 'row', gap: 0 },
-  quick: { flex: 1, minWidth: 48, borderRadius: RADIUS.pill, alignItems: 'center', justifyContent: 'center', marginHorizontal: SPACE.xs },
+  quick: {
+    flex: 1,
+    minWidth: 48,
+    borderRadius: RADIUS.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginHorizontal: SPACE.xs,
+  },
   cellBox: { flex: 1, minWidth: 44, alignItems: 'center', justifyContent: 'center' },
   cell: { flex: 1, borderRadius: RADIUS.pill, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
   done: { alignSelf: 'stretch', marginTop: SPACE.sm },
