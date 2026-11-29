@@ -11,6 +11,9 @@ blockers:
   - none. Nov 25 deploy done: migrations 0026-0034 and sign-media live; notify, cron and sign-in templates untouched (deploy.sh stops after migrations when functions/.env is comment-only)
 -->
 
+## Nov 29: visibility runs on Building Blocks (R129, SPEC-BB-VISIBILITY.md, issue #233, DEC-93)
+- `packages/visibility/` and its dependabot entry are gone; BB pin moved to 7ddf797 (git+https). Backend `run.sh`, `run_supabase.sh` and `vis_core_copy_test.sh` read BB's `src/visibility/{test.sql,no-product-words.sh,supabase.sql}` from `app/node_modules` (fail with "run `cd app && npm ci`" if missing). The copy test now compares normalised SQL (comments stripped) because 0031 is applied and untouched. Tests BBV-1..9. Chase Nov 28: Building Blocks is all MIT.
+
 ## Nov 29: small helpers run on Building Blocks (R129, SPEC-BB-HELPERS.md)
 - Deleted `ui/emailSuggest.ts`, `ui/greeting.ts`, `share/dayPicker.ts`; callers import `@holroyd/building-blocks/app-kit`. `state/dataPrefs.ts`, `share/audienceMemory.ts`, `notify/latency.ts`, `notify/push.ts` are thin wrappers over `createDataPrefs`, `createLastPicks`, `createArrivalLog`/`timingReport`, `createPush` (keys `hearth.dataPrefs.v1`, `hearth.lastAudience.v1`, `hearth.latency.v1`; `dataKey: 'post_id'`). Report says `Measured: N` and `not enough samples yet`; stored arrivals use `id` (no shim). Tests BBH-1..8; jest, typecheck, lint, export:web:fake green.
 
