@@ -11,6 +11,10 @@ blockers:
   - none. Nov 25 deploy done: migrations 0026-0034 and sign-media live; notify, cron and sign-in templates untouched (deploy.sh stops after migrations when functions/.env is comment-only)
 -->
 
+## Nov 29: agent runs get logged in cloud threads (agent-prompt.sh logs itself)
+- **Root cause (checked):** in cloud project threads the session starts in `/home/user`, above the repos, so the repo's `.claude/settings.json` PreToolUse hook never loads and nothing logs a run. Typed studio agents do load there (a probe spawn worked) but still left no log line. The old workaround asked each subagent to run `log-agent-run.sh --as`; subagents skipped it, and a manual late log (building-blocks #27 got qa-tdd and engineer in one second) failed `agents-check`.
+- **Done:** `scripts/agent-prompt.sh` now logs the run itself (`<agent> via-general-purpose`) when it builds the prompt, because building it is the launch; unknown agent logs nothing; `AGENT_PROMPT_NO_LOG=1` skips. AGENTRUN-7 tests; AGENTRUN-6 no longer expects the subagent to log. Same files copied to building-blocks. Studio-agents intake filed for the template.
+
 ## Nov 28: Hearth imports Building Blocks (R129, SPEC-BB-IMPORT.md)
 - **PR1:** `@holroyd/building-blocks` added as a git+https dependency pinned to a full sha (c48ba63), deduped against Hearth's expo/react/react-native; jest transforms it. `platform/{bytes,kv,storage,haptics,webStorage}` are now re-exports of BB's `/platform`. Jest 213 suites green, web export builds. Behaviour unchanged.
 - **Next (each its own `app/**` PR, waits for Chase's merge word):** saveToPhone, format, secureSession (keep `hk_` prefix), uploadStore (keep `hearth.uploads`, `hearth-q:`), typing + tabBarSpace. Also owned here: BB issue #25 (visibility core into BB, MIT) and Hearth #233 (relicense moved-out code).
