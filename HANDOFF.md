@@ -11,6 +11,9 @@ blockers:
   - none. Nov 25 deploy done: migrations 0026-0034 and sign-media live; notify, cron and sign-in templates untouched (deploy.sh stops after migrations when functions/.env is comment-only)
 -->
 
+## Nov 29: crypto and media cache run on Building Blocks (R129, SPEC-BB-MEDIA.md)
+- `crypto/aesGcm.ts` and `crypto/media.ts` re-export BB `/crypto`; `media/diskCache.ts` is `MediaStore = KeptStore`; `media/cache.ts` is a small `MediaCache extends` BB's (ApiError P0002, key name `hearth.mediaKeys.v1`). Three behaviour changes adopted: sign-out aborts in-flight videos and drops grants, grant mime sanitised, `clearVideos()` returns a promise (AppContext awaits it). Tests BBMED-1..10. Next: pipeline family (PR5, renames photo to image and EXIF to MediaError).
+
 ## Nov 29: messenger runs on Building Blocks (R129, SPEC-BB-MESSENGER.md)
 - `app/src/messenger/` imports `@holroyd/building-blocks/messenger`. `packages/messenger/`, the `@holroyd/messenger` dependency, the jest root, the metro watchFolders line, the spdx roots and the dependabot block are gone. Backend `run.sh` and `run_supabase.sh` run BB's relay `test.sql` from `app/node_modules` (needs `npm ci` in app/). Migration 0015 stays; `ts-mls` and `@noble/*` pins stay. Tests BBM-1..6.
 
