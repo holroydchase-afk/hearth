@@ -17,6 +17,10 @@ blockers:
 ## Nov 29: crypto and media cache run on Building Blocks (R129, SPEC-BB-MEDIA.md)
 - `crypto/aesGcm.ts` and `crypto/media.ts` re-export BB `/crypto`; `media/diskCache.ts` is `MediaStore = KeptStore`; `media/cache.ts` is a small `MediaCache extends` BB's (ApiError P0002, key name `hearth.mediaKeys.v1`). Three behaviour changes adopted: sign-out aborts in-flight videos and drops grants, grant mime sanitised, `clearVideos()` returns a promise (AppContext awaits it). Tests BBMED-1..10. Next: pipeline family (PR5, renames photo to image and EXIF to MediaError).
 
+## Nov 29: agent runs get logged in cloud threads (agent-prompt.sh logs itself)
+- **Root cause (checked):** in cloud project threads the session starts in `/home/user`, above the repos, so the repo's `.claude/settings.json` PreToolUse hook never loads and nothing logs a run. Typed studio agents do load there (a probe spawn worked) but still left no log line. The old workaround asked each subagent to run `log-agent-run.sh --as`; subagents skipped it, and a manual late log (building-blocks #27 got qa-tdd and engineer in one second) failed `agents-check`.
+- **Done:** `scripts/agent-prompt.sh` now logs the run itself (`<agent> via-general-purpose`) when it builds the prompt, because building it is the launch; unknown agent logs nothing; `AGENT_PROMPT_NO_LOG=1` skips. AGENTRUN-7 tests; AGENTRUN-6 no longer expects the subagent to log. Same files copied to building-blocks. Studio-agents intake filed for the template.
+
 ## Nov 29: messenger runs on Building Blocks (R129, SPEC-BB-MESSENGER.md)
 - `app/src/messenger/` imports `@holroyd/building-blocks/messenger`. `packages/messenger/`, the `@holroyd/messenger` dependency, the jest root, the metro watchFolders line, the spdx roots and the dependabot block are gone. Backend `run.sh` and `run_supabase.sh` run BB's relay `test.sql` from `app/node_modules` (needs `npm ci` in app/). Migration 0015 stays; `ts-mls` and `@noble/*` pins stay. Tests BBM-1..6.
 
