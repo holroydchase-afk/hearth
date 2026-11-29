@@ -18,7 +18,7 @@
 //   - Step 2: "‹ Back" (button "Back"), "Step 2 of 2", header "Who gets it?", the FaceTiles ("<name>, N people, picked"),
 //     one summary line (testID "share-summary"), pinned "Send to <names>"; a hint "Pick who gets it to send." while none.
 //   - Sent page: header "Sent", testID "share-sent-who", buttons "See it in Feed" (nav.goFeed) and "Share another".
-//   - src/share/dayPicker.ts: dayLabel(iso), quickDays(today), monthTitle(year, month0).
+//   - BB app-kit dayPicker: dayLabel(iso), quickDays(today), monthTitle(year, month0).
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react-native';
 import React from 'react';
 import { BackHandler, Keyboard, Platform, StyleSheet, Text, TextInput } from 'react-native';
@@ -36,7 +36,9 @@ const DAD = "Grandparents – Dad's side";
 const MOM = "Grandparents – Mom's side";
 const TODAY = new Date(2026, 10, 26, 12, 0, 0); // Thursday, Nov 26, 2026
 type Inst = ReturnType<typeof screen.getByTestId>;
-const flat = (s: unknown) => (StyleSheet.flatten((typeof s === 'function' ? (s as (p: object) => unknown)({ pressed: false }) : s) as never) ?? {}) as Record<string, unknown>;
+const flat = (s: unknown) =>
+  (StyleSheet.flatten((typeof s === 'function' ? (s as (p: object) => unknown)({ pressed: false }) : s) as never) ??
+    {}) as Record<string, unknown>;
 function wordsIn(root: Inst): string {
   const parts: string[] = [];
   const walk = (c: unknown) => {
@@ -50,21 +52,41 @@ const pageWords = () => wordsIn(screen.UNSAFE_root as unknown as Inst);
 const isDisabled = (b: Inst) => !!(b.props.accessibilityState?.disabled ?? b.props['aria-disabled']);
 const tiles = () => screen.queryAllByLabelText(/^.+, \d+ (person|people), (not )?picked$/);
 const photo = (i: number) => ({ uri: `file:///pick/${i}.jpg`, kind: 'photo' as const, width: 4032, height: 3024 });
-const easyKV = (u: FixtureUser) => memoryKV({ [`hearth.prefs.v1.${FIXTURE.users[u].id}`]: JSON.stringify({ easyView: true }) });
+const easyKV = (u: FixtureUser) =>
+  memoryKV({ [`hearth.prefs.v1.${FIXTURE.users[u].id}`]: JSON.stringify({ easyView: true }) });
 
 /** Only Date is faked, so waitFor and the app's timers behave as normal. */
 function fakeToday() {
   jest.useFakeTimers({
     now: TODAY,
-    doNotFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'setImmediate', 'clearImmediate', 'nextTick', 'queueMicrotask',
-      'requestAnimationFrame', 'cancelAnimationFrame', 'requestIdleCallback', 'cancelIdleCallback', 'performance', 'hrtime'],
+    doNotFake: [
+      'setTimeout',
+      'clearTimeout',
+      'setInterval',
+      'clearInterval',
+      'setImmediate',
+      'clearImmediate',
+      'nextTick',
+      'queueMicrotask',
+      'requestAnimationFrame',
+      'cancelAnimationFrame',
+      'requestIdleCallback',
+      'cancelIdleCallback',
+      'performance',
+      'hrtime',
+    ],
   });
 }
 
 type Kind = 'photos' | 'event' | 'news' | 'saying';
 const KIND_LABEL = { event: 'Add an event', news: 'Share news', saying: 'Add a saying' } as const;
 const QUESTION = { event: "What's happening?", news: "What's your news?", saying: 'What did they say?' } as const;
-const HEADER: Record<Kind, string> = { photos: 'New post', event: 'Add an event', news: 'Share news', saying: 'Add a saying' };
+const HEADER: Record<Kind, string> = {
+  photos: 'New post',
+  event: 'Add an event',
+  news: 'Share news',
+  saying: 'Add a saying',
+};
 
 function kindsOn(be = FakeBackend.withFixture()): FakeBackend {
   be.state.featureFlags = { ...be.state.featureFlags, post_kinds: true };
@@ -72,10 +94,18 @@ function kindsOn(be = FakeBackend.withFixture()): FakeBackend {
   return be;
 }
 
-async function open(kind: Kind, opts: { user?: FixtureUser; be?: FakeBackend; kv?: KV; deps?: Partial<AppDeps>; n?: number } = {}) {
+async function open(
+  kind: Kind,
+  opts: { user?: FixtureUser; be?: FakeBackend; kv?: KV; deps?: Partial<AppDeps>; n?: number } = {},
+) {
   const pickPhotos = jest.fn(async () => ({ items: Array.from({ length: opts.n ?? 2 }, (_, i) => photo(i + 1)) }));
   const be = opts.be ?? kindsOn();
-  const r = await renderApp(<ShareScreen />, { user: opts.user ?? 'chase', be, kv: opts.kv, deps: { pickPhotos, ...opts.deps } });
+  const r = await renderApp(<ShareScreen />, {
+    user: opts.user ?? 'chase',
+    be,
+    kv: opts.kv,
+    deps: { pickPhotos, ...opts.deps },
+  });
   if (kind === 'photos') {
     await waitFor(() => {
       const b = screen.queryAllByRole('button', { name: /^Add photos/ })[0];
@@ -92,11 +122,17 @@ async function open(kind: Kind, opts: { user?: FixtureUser; be?: FakeBackend; kv
 const words = () => screen.getByLabelText(/^(What's happening\?|What's your news\?|What did they say\?)$/);
 const next = () => screen.getByRole('button', { name: 'Next: who gets it' });
 const chip = (name: string | RegExp) => screen.getByRole('button', { name });
-const tile = (name: string) => screen.getByLabelText(new RegExp(`^${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}, \\d+ (person|people), (not )?picked$`));
+const tile = (name: string) =>
+  screen.getByLabelText(
+    new RegExp(`^${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}, \\d+ (person|people), (not )?picked$`),
+  );
 
 /** Fill step 1 the way a person does: type the words, set each chip through its editor. */
 async function fillStep1(kind: Exclude<Kind, 'photos'>) {
-  fireEvent.changeText(words(), { event: 'Pumpkin patch', news: 'Leo lost his first tooth', saying: 'Pawpaw, your beard is a cloud' }[kind]);
+  fireEvent.changeText(
+    words(),
+    { event: 'Pumpkin patch', news: 'Leo lost his first tooth', saying: 'Pawpaw, your beard is a cloud' }[kind],
+  );
   if (kind === 'event') {
     fireEvent.press(chip('Pick a day'));
     fireEvent.press(await screen.findByTestId('day-2026-11-28', {}, slow));
@@ -117,7 +153,10 @@ const sendBtn = (names = 'Grandma Jo and Grandpa Earl') => screen.getByRole('but
 const KINDS: Kind[] = ['photos', 'event', 'news', 'saying'];
 const NOUN = { photos: 'your photos', event: 'this event', news: 'your news', saying: 'this saying' } as const;
 
-afterEach(() => { jest.useRealTimers(); jest.restoreAllMocks(); });
+afterEach(() => {
+  jest.useRealTimers();
+  jest.restoreAllMocks();
+});
 
 describe('FLOW-1 step 1 says "Step 1 of 2" and holds no audience', () => {
   for (const k of KINDS) {
@@ -153,17 +192,28 @@ describe('FLOW-2 one big open box, no underline field', () => {
 });
 
 describe('FLOW-3 chips per kind: a verb, an icon, 48 pt', () => {
-  const CHIPS = { event: ['Pick a day', 'Add a place'], saying: ['Who said it?', 'Add their age'], news: [] as string[] };
+  const CHIPS = {
+    event: ['Pick a day', 'Add a place'],
+    saying: ['Who said it?', 'Add their age'],
+    news: [] as string[],
+  };
   for (const k of ['event', 'saying', 'news'] as const) {
     it(`FLOW-3 ${k}: chips ${CHIPS[k].join(' + ') || 'none'}, each >= 48 pt tall with an icon`, async () => {
       await open(k);
       for (const name of CHIPS[k]) {
         const c = chip(name);
         expect(flat(c.props.style).minHeight).toBeGreaterThanOrEqual(48);
-        expect(c.findAll((n: Inst) => n.props?.testID === 'chip-icon' || /Icon/.test(String((n.type as { displayName?: string })?.displayName ?? ''))).length).toBeGreaterThan(0);
+        expect(
+          c.findAll(
+            (n: Inst) =>
+              n.props?.testID === 'chip-icon' ||
+              /Icon/.test(String((n.type as { displayName?: string })?.displayName ?? '')),
+          ).length,
+        ).toBeGreaterThan(0);
       }
       const all = screen.queryAllByRole('button').map((b) => String(b.props.accessibilityLabel ?? ''));
-      if (k === 'news') expect(all.filter((l) => /Pick a day|Add a place|Who said it|Add their age/.test(l))).toEqual([]);
+      if (k === 'news')
+        expect(all.filter((l) => /Pick a day|Add a place|Who said it|Add their age/.test(l))).toEqual([]);
     });
   }
   it('FLOW-3 tapping "Add a place" opens its editor; tapping "Add their age" opens the age editor', async () => {
@@ -240,8 +290,14 @@ describe('FLOW-6 Photos step 1', () => {
     expect(wordsIn(screen.getByTestId('share-card'))).not.toMatch(/To:/);
   });
   it('FLOW-6 the empty Share card is still one "Add photos" button with the stamp, and no To: or ruled lines', async () => {
-    await renderApp(<ShareScreen />, { user: 'chase', be: kindsOn(), deps: { pickPhotos: jest.fn(async () => ({ items: [] })) } });
-    expect(await screen.findByRole('button', { name: /^Add photos( or videos)?, up to \d+ at a time$/ }, slow)).toBeTruthy();
+    await renderApp(<ShareScreen />, {
+      user: 'chase',
+      be: kindsOn(),
+      deps: { pickPhotos: jest.fn(async () => ({ items: [] })) },
+    });
+    expect(
+      await screen.findByRole('button', { name: /^Add photos( or videos)?, up to \d+ at a time$/ }, slow),
+    ).toBeTruthy();
     const HIDDEN = { includeHiddenElements: true } as const;
     expect(screen.getByTestId('share-stamp', HIDDEN)).toBeTruthy();
     expect(screen.queryAllByTestId('share-to-rule', HIDDEN)).toHaveLength(0);
@@ -319,7 +375,14 @@ describe('FLOW-10 a member never sees a group title', () => {
   it('FLOW-10 a relative who can post: tiles and summary name people, no group title and no Everyone (DEC-73)', async () => {
     const be = FakeBackend.withFixture();
     const api = be.clientFor(null, { trackAppSession: true });
-    const space: Space = { space_id: FIXTURE.space.id, name: FIXTURE.space.name, role: 'viewer', inviter_name: 'Chase', can_post: true, reply_audience: 'parents' };
+    const space: Space = {
+      space_id: FIXTURE.space.id,
+      name: FIXTURE.space.name,
+      role: 'viewer',
+      inviter_name: 'Chase',
+      can_post: true,
+      reply_audience: 'parents',
+    };
     jest.spyOn(api, 'mySpaces').mockResolvedValue([space]);
     // like shareStart's relativeCanPost: the fake also checks the role in myCircles and createPost
     const poster = be.isPoster.bind(be);
@@ -328,7 +391,11 @@ describe('FLOW-10 a member never sees a group title', () => {
     await toStep2('photos');
     await waitFor(() => expect(tiles().length).toBeGreaterThan(0));
     const GROUP = /Everyone|Grandparents|Dad's side|Mom's side/;
-    expect(tiles().map((t) => String(t.props.accessibilityLabel)).filter((l) => GROUP.test(l))).toEqual([]);
+    expect(
+      tiles()
+        .map((t) => String(t.props.accessibilityLabel))
+        .filter((l) => GROUP.test(l)),
+    ).toEqual([]);
     fireEvent.press(tiles()[0]!);
     expect(pageWords()).not.toMatch(GROUP);
     expect(wordsIn(screen.getByTestId('share-summary'))).not.toMatch(GROUP);
@@ -336,7 +403,11 @@ describe('FLOW-10 a member never sees a group title', () => {
   it('FLOW-10 a parent keeps the "Everyone" tile; only a relative is never offered it (BETA-AUD-21 unchanged)', async () => {
     await open('news');
     await toStep2('news');
-    expect(tiles().map((t) => String(t.props.accessibilityLabel)).filter((l) => /^Everyone,/.test(l))).toHaveLength(1);
+    expect(
+      tiles()
+        .map((t) => String(t.props.accessibilityLabel))
+        .filter((l) => /^Everyone,/.test(l)),
+    ).toHaveLength(1);
   });
 });
 
@@ -377,12 +448,19 @@ describe('FLOW-12 Send makes the same API call as today, once', () => {
     fireEvent.press(b);
     await screen.findByRole('header', { name: 'Sent' }, slow);
     expect(enqueue).toHaveBeenCalledTimes(1);
-    expect(enqueue.mock.calls[0]![0]).toMatchObject({ space: FIXTURE.space.id, circleIds: [FIXTURE.circles.dadSide.id], caption: 'Pumpkin patch' });
+    expect(enqueue.mock.calls[0]![0]).toMatchObject({
+      space: FIXTURE.space.id,
+      circleIds: [FIXTURE.circles.dadSide.id],
+      caption: 'Pumpkin patch',
+    });
     expect(enqueue.mock.calls[0]![0].items).toHaveLength(2);
   });
   const WANT = {
     news: { kind: 'news', caption: 'Leo lost his first tooth' },
-    event: { kind: 'event', event: expect.objectContaining({ what: 'Pumpkin patch', when: '2026-11-28', where: null }) },
+    event: {
+      kind: 'event',
+      event: expect.objectContaining({ what: 'Pumpkin patch', when: '2026-11-28', where: null }),
+    },
     saying: { kind: 'saying', saying: { words: 'Pawpaw, your beard is a cloud', who: 'Leo', age: null } },
   };
   for (const k of ['event', 'news', 'saying'] as const) {
@@ -400,7 +478,11 @@ describe('FLOW-12 Send makes the same API call as today, once', () => {
       await screen.findByRole('header', { name: 'Sent' }, slow);
       expect(create).toHaveBeenCalledTimes(1);
       expect(publish).toHaveBeenCalledTimes(1);
-      expect(create.mock.calls[0]![1]).toMatchObject({ space: FIXTURE.space.id, circleIds: [FIXTURE.circles.dadSide.id], ...WANT[k] });
+      expect(create.mock.calls[0]![1]).toMatchObject({
+        space: FIXTURE.space.id,
+        circleIds: [FIXTURE.circles.dadSide.id],
+        ...WANT[k],
+      });
       expect(typeof create.mock.calls[0]![1].clientId).toBe('string');
       expect(Object.keys(be.state.posts).length).toBe(before + 1);
     });
@@ -409,7 +491,12 @@ describe('FLOW-12 Send makes the same API call as today, once', () => {
     const { be } = await open('news');
     const create = jest.spyOn(be, 'createPost');
     const real = be.publishPost.bind(be);
-    jest.spyOn(be, 'publishPost').mockImplementationOnce(() => { throw new ApiError('NETWORK'); }).mockImplementation(real);
+    jest
+      .spyOn(be, 'publishPost')
+      .mockImplementationOnce(() => {
+        throw new ApiError('NETWORK');
+      })
+      .mockImplementation(real);
     await toStep2('news');
     fireEvent.press(tile(DAD));
     fireEvent.press(sendBtn());
@@ -457,7 +544,9 @@ describe('FLOW-14 a refused or lost Send stays on step 2', () => {
   for (const [code, err, re] of CASES) {
     it(`FLOW-14 ${code}: step 2 stays, the notice shows at the top, words and picks kept, Send works again`, async () => {
       const { be } = await open('news');
-      jest.spyOn(be, 'createPost').mockImplementationOnce(() => { throw err; });
+      jest.spyOn(be, 'createPost').mockImplementationOnce(() => {
+        throw err;
+      });
       await toStep2('news');
       fireEvent.press(tile(DAD));
       fireEvent.press(sendBtn());
@@ -527,13 +616,35 @@ describe('FLOW-16 one day selected; the value sent is a real date', () => {
     fireEvent.press(chip('Pick a day'));
     fireEvent.press(await screen.findByTestId('day-2026-11-27', {}, slow));
     fireEvent.press(screen.getByTestId('day-2026-11-28'));
-    const picked = screen.getByTestId('day-sheet').findAll((n: Inst) => typeof n.type === 'string' && n.props.accessibilityState?.selected === true && /^day-/.test(String(n.props.testID ?? '')));
+    const picked = screen
+      .getByTestId('day-sheet')
+      .findAll(
+        (n: Inst) =>
+          typeof n.type === 'string' &&
+          n.props.accessibilityState?.selected === true &&
+          /^day-/.test(String(n.props.testID ?? '')),
+      );
     expect(picked.map((n: Inst) => n.props.testID)).toEqual(['day-2026-11-28']);
     fireEvent.press(screen.getByRole('button', { name: 'Done' }));
     expect(await screen.findByRole('button', { name: 'Saturday, Nov 28' }, slow)).toBeTruthy();
   });
   it('FLOW-16 a quick chip moves the grid to its month: Saturday from Dec 30 lands in January', async () => {
-    jest.useFakeTimers({ now: new Date(2026, 11, 30, 12), doNotFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'setImmediate', 'clearImmediate', 'nextTick', 'queueMicrotask', 'requestAnimationFrame', 'cancelAnimationFrame', 'performance'] });
+    jest.useFakeTimers({
+      now: new Date(2026, 11, 30, 12),
+      doNotFake: [
+        'setTimeout',
+        'clearTimeout',
+        'setInterval',
+        'clearInterval',
+        'setImmediate',
+        'clearImmediate',
+        'nextTick',
+        'queueMicrotask',
+        'requestAnimationFrame',
+        'cancelAnimationFrame',
+        'performance',
+      ],
+    });
     await open('event');
     fireEvent.press(chip('Pick a day'));
     const sheet = await screen.findByTestId('day-sheet', {}, slow);
@@ -554,7 +665,8 @@ describe('FLOW-16 one day selected; the value sent is a real date', () => {
   });
   it('FLOW-16 dayPicker: dayLabel, quickDays, monthTitle', () => {
     // required here so the rest of the file runs red on its own while the module is missing
-    const { dayLabel, monthTitle, quickDays } = require('../../share/dayPicker') as typeof import('../../share/dayPicker');
+    const { dayLabel, monthTitle, quickDays } =
+      require('@holroyd/building-blocks/app-kit') as typeof import('@holroyd/building-blocks/app-kit');
     expect(dayLabel('2026-11-28')).toBe('Saturday, Nov 28');
     expect(dayLabel('2027-01-02')).toBe('Saturday, Jan 2');
     expect(monthTitle(2026, 10)).toBe('November 2026');
@@ -564,7 +676,11 @@ describe('FLOW-16 one day selected; the value sent is a real date', () => {
       { label: 'Saturday', iso: '2026-11-28' },
     ]);
     // on a Saturday, the coming Saturday is a week out
-    expect(quickDays(new Date(2026, 10, 28, 9)).map((q: { iso: string }) => q.iso)).toEqual(['2026-11-28', '2026-11-29', '2026-12-05']);
+    expect(quickDays(new Date(2026, 10, 28, 9)).map((q: { iso: string }) => q.iso)).toEqual([
+      '2026-11-28',
+      '2026-11-29',
+      '2026-12-05',
+    ]);
   });
 });
 
@@ -575,7 +691,11 @@ describe('FLOW-17 sheet targets (jest part; Playwright 360 and 412 in e2e-web/sh
       await open('event', easy ? { kv: easyKV('chase') } : {});
       fireEvent.press(chip('Pick a day'));
       await screen.findByTestId('day-sheet', {}, slow);
-      for (const b of [screen.getByRole('button', { name: 'Earlier month' }), screen.getByRole('button', { name: 'Later month' }), screen.getByTestId('day-2026-11-28')]) {
+      for (const b of [
+        screen.getByRole('button', { name: 'Earlier month' }),
+        screen.getByRole('button', { name: 'Later month' }),
+        screen.getByTestId('day-2026-11-28'),
+      ]) {
         const s = flat(b.props.style);
         expect(Number(s.minHeight ?? s.height)).toBeGreaterThanOrEqual(48);
         expect(Number(s.minWidth ?? s.width ?? 44)).toBeGreaterThanOrEqual(44);
@@ -621,10 +741,19 @@ describe('FLOW-19 type and targets on both steps', () => {
           expectGrandparentSafe();
           for (const b of screen.queryAllByRole('button')) {
             const s = flat(b.props.style);
-            if (s.minHeight !== undefined || s.height !== undefined) expect(Number(s.minHeight ?? s.height)).toBeGreaterThanOrEqual(/^(Cancel|Back)/.test(String(b.props.accessibilityLabel)) ? 44 : min > 48 && /Next|Send/.test(String(b.props.accessibilityLabel)) ? 48 : 48);
+            if (s.minHeight !== undefined || s.height !== undefined)
+              expect(Number(s.minHeight ?? s.height)).toBeGreaterThanOrEqual(
+                /^(Cancel|Back)/.test(String(b.props.accessibilityLabel))
+                  ? 44
+                  : min > 48 && /Next|Send/.test(String(b.props.accessibilityLabel))
+                    ? 48
+                    : 48,
+              );
           }
           const hint = screen.queryByTestId('share-hint');
-          if (hint && easy) for (const t of hint.findAll((n: Inst) => n.type === Text)) expect(flat(t.props.style).fontSize).toBeGreaterThanOrEqual(17);
+          if (hint && easy)
+            for (const t of hint.findAll((n: Inst) => n.type === Text))
+              expect(flat(t.props.style).fontSize).toBeGreaterThanOrEqual(17);
         };
         check();
         if (k === 'event') await fillStep1('event');
@@ -632,8 +761,11 @@ describe('FLOW-19 type and targets on both steps', () => {
         await screen.findByRole('header', { name: 'Who gets it?' }, slow);
         check();
         const summary = screen.getByTestId('share-summary');
-        for (const t of summary.findAll((n: Inst) => n.type === Text)) expect(flat(t.props.style).fontSize).toBeGreaterThanOrEqual(17);
-        if (easy) for (const c of [screen.getByRole('button', { name: /^Send/ }), screen.getByRole('button', { name: 'Back' })]) expect(Number(flat(c.props.style).minHeight)).toBeGreaterThanOrEqual(60);
+        for (const t of summary.findAll((n: Inst) => n.type === Text))
+          expect(flat(t.props.style).fontSize).toBeGreaterThanOrEqual(17);
+        if (easy)
+          for (const c of [screen.getByRole('button', { name: /^Send/ }), screen.getByRole('button', { name: 'Back' })])
+            expect(Number(flat(c.props.style).minHeight)).toBeGreaterThanOrEqual(60);
       });
     }
   }
@@ -652,12 +784,18 @@ describe('FLOW-21 Back, hardware Back and Cancel', () => {
     const handlers: Array<() => boolean> = [];
     jest.spyOn(BackHandler, 'addEventListener').mockImplementation((_e, h) => {
       handlers.push(h as () => boolean);
-      return { remove: () => { handlers.splice(handlers.indexOf(h as () => boolean), 1); } };
+      return {
+        remove: () => {
+          handlers.splice(handlers.indexOf(h as () => boolean), 1);
+        },
+      };
     });
     const { nav } = await open('news');
     await toStep2('news');
     let used = false;
-    act(() => { used = [...handlers].reverse().some((h) => h()); });
+    act(() => {
+      used = [...handlers].reverse().some((h) => h());
+    });
     expect(used).toBe(true); // a handler took the press
     await screen.findByText('Step 1 of 2', {}, slow);
     expect(nav.close).not.toHaveBeenCalled();
@@ -685,9 +823,20 @@ describe('FLOW-24 no underline, ruled line, dash or "To:" in Share\'s screens (l
   const fs = jest.requireActual('fs') as typeof import('fs');
   const path = jest.requireActual('path') as typeof import('path');
   const files = ['ShareScreen.tsx', 'ShareKinds.tsx'].map((f) => path.join(__dirname, '..', f));
-  const strip = (s: string) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '').replace(/\s\/\/ .*$/gm, '');
+  const strip = (s: string) =>
+    s
+      .replace(/\/\*[\s\S]*?\*\//g, '')
+      .replace(/^\s*\/\/.*$/gm, '')
+      .replace(/\s\/\/ .*$/gm, '');
   for (const f of files) {
-    for (const bad of [/\bunderline\b/, /\bstrongLine\b/, /share-to-rule/, /share-note-rule/, /\bdash\b|dashClip|borderStyle:\s*'dashed'/, /['"`>]To:/]) {
+    for (const bad of [
+      /\bunderline\b/,
+      /\bstrongLine\b/,
+      /share-to-rule/,
+      /share-note-rule/,
+      /\bdash\b|dashClip|borderStyle:\s*'dashed'/,
+      /['"`>]To:/,
+    ]) {
       it(`FLOW-24 ${path.basename(f)} has no ${bad}`, () => {
         expect(strip(fs.readFileSync(f, 'utf8'))).not.toMatch(bad);
       });
