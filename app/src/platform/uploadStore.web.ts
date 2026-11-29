@@ -9,7 +9,7 @@
 // open for records no saved job points at (sweep). 150 MB cap; over it, or blocked, or full, or no WebCrypto: that
 // post stays in memory only (never refused), with one code-only report.
 import { uuid } from '../crypto/random';
-import { verifyClean } from '../media/clean';
+import { verifyCleanBytes as verifyClean } from '../media/pipeline';
 import type { Prepared, QueueItem } from '../upload/queue';
 import { secureSessionStorage } from './secureSession.web';
 import type { UploadStore, UploadStoreReport } from './uploadStoreTypes';
@@ -21,7 +21,12 @@ const OS_NAME = 'items';
 const SCHEME = 'hearth-q:';
 const DEFAULT_CAP = 150 * 1024 * 1024;
 
-export interface UploadRecord { v: number; spec: Uint8Array; display: Uint8Array; thumb: Uint8Array }
+export interface UploadRecord {
+  v: number;
+  spec: Uint8Array;
+  display: Uint8Array;
+  thumb: Uint8Array;
+}
 export interface UploadDb {
   get(key: string): Promise<UploadRecord | undefined>;
   put(key: string, rec: UploadRecord): Promise<void>;
@@ -41,7 +46,12 @@ const keyOf = (uri: string) => (uri.startsWith(SCHEME) ? uri.slice(SCHEME.length
 const recBytes = (r: UploadRecord) => r.spec.length + r.display.length + r.thumb.length;
 const isQuota = (e: unknown) => (e as { name?: string } | null)?.name === 'QuotaExceededError';
 
-export function createUploadStore(o: { db: UploadDb; sealer: ByteSealer; report: (code: UploadStoreReport) => void; capBytes?: number }): UploadStore {
+export function createUploadStore(o: {
+  db: UploadDb;
+  sealer: ByteSealer;
+  report: (code: UploadStoreReport) => void;
+  capBytes?: number;
+}): UploadStore {
   const { db, sealer } = o;
   const cap = o.capBytes ?? DEFAULT_CAP;
   /** Photos of posts that could not be saved this visit, by key. */
@@ -60,7 +70,11 @@ export function createUploadStore(o: { db: UploadDb; sealer: ByteSealer; report:
       if (g !== gen) throw 'gone';
       const r = await db.get(k);
       if (g !== gen) throw 'gone';
-      if (r) { const n = recBytes(r); sizes.set(k, n); used += n; }
+      if (r) {
+        const n = recBytes(r);
+        sizes.set(k, n);
+        used += n;
+      }
     }
     if (g !== gen) throw 'gone';
     scanned = true; // only after a whole read, so a blocked first try is retried
@@ -70,12 +84,20 @@ export function createUploadStore(o: { db: UploadDb; sealer: ByteSealer; report:
     mem.delete(key);
     used -= sizes.get(key) ?? 0;
     sizes.delete(key);
-    try { await db.delete(key); } catch { /* blocked: nothing was saved there */ }
+    try {
+      await db.delete(key);
+    } catch {
+      /* blocked: nothing was saved there */
+    }
   }
 
   /** Seals and puts one photo. Throws a short reason string when it cannot be kept. */
   async function put(key: string, p: Prepared, g: number): Promise<void> {
-    const parts: [string, Uint8Array][] = [['display', p.display], ['spec', enc.encode(JSON.stringify(p.spec))], ['thumb', p.thumb]];
+    const parts: [string, Uint8Array][] = [
+      ['display', p.display],
+      ['spec', enc.encode(JSON.stringify(p.spec))],
+      ['thumb', p.thumb],
+    ];
     const sealed: Record<string, Uint8Array> = {};
     for (const [name, bytes] of parts) {
       if (g !== gen) throw 'gone'; // sign-out landed: never ask the sealer (it would mint a fresh key)
@@ -88,8 +110,19 @@ export function createUploadStore(o: { db: UploadDb; sealer: ByteSealer; report:
     const n = recBytes(rec);
     if (used + n > cap) throw 'full';
     if (g !== gen) throw 'gone';
-    try { await db.put(key, rec); } catch (e) { throw isQuota(e) ? 'full' : 'blocked'; }
-    if (g !== gen) { try { await db.delete(key); } catch { /* blocked */ } throw 'gone'; }
+    try {
+      await db.put(key, rec);
+    } catch (e) {
+      throw isQuota(e) ? 'full' : 'blocked';
+    }
+    if (g !== gen) {
+      try {
+        await db.delete(key);
+      } catch {
+        /* blocked */
+      }
+      throw 'gone';
+    }
     sizes.set(key, n);
     used += n;
   }
@@ -104,7 +137,10 @@ export function createUploadStore(o: { db: UploadDb; sealer: ByteSealer; report:
       let done = 0;
       for (let i = 0; i < items.length; i++) {
         const item = items[i]!;
-        if (item.kind !== 'photo') { out.push(item); continue; }
+        if (item.kind !== 'photo') {
+          out.push(item);
+          continue;
+        }
         const p = await prepare(item);
         verifyClean(p.display); // fails closed with META_<GROUP>; nothing has been written yet
         verifyClean(p.thumb);
@@ -121,12 +157,23 @@ export function createUploadStore(o: { db: UploadDb; sealer: ByteSealer; report:
       } catch (why) {
         if (why === 'gone' || g !== gen) {
           // Signed out mid-stage: nothing stays (db, memory) and the caller is told it didn't happen.
-          for (const r of ready) { mem.delete(r.key); try { await db.delete(r.key); } catch { /* blocked */ } }
+          for (const r of ready) {
+            mem.delete(r.key);
+            try {
+              await db.delete(r.key);
+            } catch {
+              /* blocked */
+            }
+          }
           throw new Error('signed out');
         }
         durable = false;
         for (const r of ready) await drop(r.key); // all or nothing: a half-saved post would fail at the next open
-        try { o.report(why === 'full' ? 'upload_store_full' : 'upload_store_blocked'); } catch { /* reporting never blocks */ }
+        try {
+          o.report(why === 'full' ? 'upload_store_full' : 'upload_store_blocked');
+        } catch {
+          /* reporting never blocks */
+        }
         for (const r of ready) mem.set(r.key, r.p);
       }
       return { items: out, durable };
@@ -141,7 +188,10 @@ export function createUploadStore(o: { db: UploadDb; sealer: ByteSealer; report:
         const rec = await db.get(key);
         if (!rec || rec.v !== 1) return null;
         const [display, thumb, spec] = await Promise.all([
-          sealer.openBytes(`q.${key}/display`, rec.display), sealer.openBytes(`q.${key}/thumb`, rec.thumb), sealer.openBytes(`q.${key}/spec`, rec.spec)]);
+          sealer.openBytes(`q.${key}/display`, rec.display),
+          sealer.openBytes(`q.${key}/thumb`, rec.thumb),
+          sealer.openBytes(`q.${key}/spec`, rec.spec),
+        ]);
         if (!display || !thumb || !spec) return null;
         verifyClean(display); // WEB-APP-26: a record from an old build or a tampered one fails closed
         verifyClean(thumb);
@@ -164,17 +214,25 @@ export function createUploadStore(o: { db: UploadDb; sealer: ByteSealer; report:
       }
     },
 
-    memoryOnly: (uri) => { const k = keyOf(uri); return !!k && mem.has(k); },
+    memoryOnly: (uri) => {
+      const k = keyOf(uri);
+      return !!k && mem.has(k);
+    },
 
     async release(uris) {
-      for (const u of uris) { const k = keyOf(u); if (k) await drop(k); }
+      for (const u of uris) {
+        const k = keyOf(u);
+        if (k) await drop(k);
+      }
     },
 
     async sweep(liveUris) {
       const live = new Set(liveUris.map(keyOf).filter((k): k is string => !!k));
       try {
         for (const k of await db.keys()) if (!live.has(k)) await drop(k);
-      } catch { /* blocked */ }
+      } catch {
+        /* blocked */
+      }
     },
 
     async wipe() {
@@ -183,27 +241,41 @@ export function createUploadStore(o: { db: UploadDb; sealer: ByteSealer; report:
       sizes.clear();
       used = 0;
       scanned = false;
-      try { await db.wipe(); } catch { /* blocked: the key is deleted at sign-out too, so leftovers can't be opened */ }
+      try {
+        await db.wipe();
+      } catch {
+        /* blocked: the key is deleted at sign-out too, so leftovers can't be opened */
+      }
     },
   };
 }
 
 /** The real database: raw IndexedDB, no dependency (same style as indexedDbKeyStore). */
-export function indexedDbUploadDb(idb: IDBFactory | undefined = (globalThis as { indexedDB?: IDBFactory }).indexedDB): UploadDb {
+export function indexedDbUploadDb(
+  idb: IDBFactory | undefined = (globalThis as { indexedDB?: IDBFactory }).indexedDB,
+): UploadDb {
   let db: Promise<IDBDatabase> | undefined;
   const openDb = () => {
     if (!idb) return Promise.reject(new Error('no IndexedDB'));
     return (db ??= new Promise<IDBDatabase>((res, rej) => {
       const r = idb.open(DB_NAME, 1);
-      r.onupgradeneeded = () => { r.result.createObjectStore(OS_NAME); };
+      r.onupgradeneeded = () => {
+        r.result.createObjectStore(OS_NAME);
+      };
       r.onsuccess = () => {
         const d = r.result;
-        d.onversionchange = () => { d.close(); db = undefined; }; // another tab's sign-out may delete the database
+        d.onversionchange = () => {
+          d.close();
+          db = undefined;
+        }; // another tab's sign-out may delete the database
         res(d);
       };
       r.onerror = () => rej(r.error);
       r.onblocked = () => rej(new Error('blocked'));
-    }).catch((e) => { db = undefined; throw e; }));
+    }).catch((e) => {
+      db = undefined;
+      throw e;
+    }));
   };
   const run = async <T>(mode: IDBTransactionMode, f: (s: IDBObjectStore) => IDBRequest<T>): Promise<T> => {
     const t = (await openDb()).transaction(OS_NAME, mode);
@@ -216,14 +288,24 @@ export function indexedDbUploadDb(idb: IDBFactory | undefined = (globalThis as {
   };
   return {
     get: (k) => run('readonly', (s) => s.get(k) as IDBRequest<UploadRecord | undefined>),
-    put: async (k, r) => { await run('readwrite', (s) => s.put(r, k)); },
-    delete: async (k) => { await run('readwrite', (s) => s.delete(k)); },
+    put: async (k, r) => {
+      await run('readwrite', (s) => s.put(r, k));
+    },
+    delete: async (k) => {
+      await run('readwrite', (s) => s.delete(k));
+    },
     keys: async () => (await run('readonly', (s) => s.getAllKeys())).map(String),
     wipe: async () => {
       if (!idb) return;
       const open = db;
       db = undefined;
-      if (open) { try { (await open).close(); } catch { /* never opened */ } }
+      if (open) {
+        try {
+          (await open).close();
+        } catch {
+          /* never opened */
+        }
+      }
       await new Promise<void>((res) => {
         const r = idb.deleteDatabase(DB_NAME);
         r.onsuccess = () => res();

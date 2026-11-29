@@ -11,6 +11,11 @@ blockers:
   - none. Nov 25 deploy done: migrations 0026-0034 and sign-media live; notify, cron and sign-in templates untouched (deploy.sh stops after migrations when functions/.env is comment-only)
 -->
 
+## Nov 29: media pipeline runs on Building Blocks (R129, SPEC-BB-MEDIA.md PR5, BBMED-11..22)
+- `app/src/media/{clean,cleanVideo,pixels,captureDate,preview,policy,expoManipulator,expoPoster}.ts` and `app/src/test/{jpeg,mp4}.ts` re-export BB `/media`, `/media/expo`, `/media/testing`; `pipeline.ts`, `prepare.ts`, `pick.ts` are thin adapters (wire word `photo`; `encryptedSize` as `sizeOf`; `placeholderPoster` stays in `videoPosterPlaceholder.ts`; `MediaError` becomes `ApiError` only at `pipeline.ts`: unreadable or unsupported is `EXIF`, `META_*` and `VIDEO_TOO_LONG` keep their code). Seeded copies of the cleaners, walkers, fixtures and picker are deleted. Hearth keeps SPEC-MEDIA and the MEDIA-5 pin test.
+- Knock-on: `clean.test.ts` and `cleanVideo.test.ts` check `code` instead of `ApiError`; BB's own `cleanVideo` reports unreadable files as `UNREADABLE` (mapped to `EXIF` at the pipeline).
+- Docs: STACK media line, architecture 02 and 03 (Last checked), TRACKER R129. In review; app/** waits for Chase's merge word (DEC-48). Next: remaining R129 PRs (helpers, saveToPhone, format, secureSession, uploadStore, typing).
+
 ## Nov 29: crypto and media cache run on Building Blocks (R129, SPEC-BB-MEDIA.md)
 - `crypto/aesGcm.ts` and `crypto/media.ts` re-export BB `/crypto`; `media/diskCache.ts` is `MediaStore = KeptStore`; `media/cache.ts` is a small `MediaCache extends` BB's (ApiError P0002, key name `hearth.mediaKeys.v1`). Three behaviour changes adopted: sign-out aborts in-flight videos and drops grants, grant mime sanitised, `clearVideos()` returns a promise (AppContext awaits it). Tests BBMED-1..10. Next: pipeline family (PR5, renames photo to image and EXIF to MediaError).
 

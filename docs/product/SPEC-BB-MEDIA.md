@@ -50,3 +50,37 @@ Unchanged: `cache`, `diskCache`, `videoAbort*`, `mediaDisk`, `videoClear`, viewe
 
 ## Tests (red, BBMED ids)
 `app/src/crypto/__tests__/bbSwitch.test.ts` BBMED-1..3; `app/src/media/__tests__/bbSwitch.test.ts` BBMED-4..10. BBMED-2 interop, 6 and 7 already pass and guard the switch.
+
+---
+
+# PR5: switch the media pipeline family (qa-tdd, Nov 29)
+
+Pin: the installed Building Blocks already has `./media`, `./media/expo` and `./media/testing`; no bump needed here (PR #241 carries any later bump).
+Calls (Chase's lead): (1) the wire, database and upload-queue word stays `photo`; (2) Hearth keeps `ApiError`; (3) `encryptedSize` is passed as `sizeOf`; (4) the placeholder poster stays in `videoPosterPlaceholder.ts`; (5) Hearth's MEDIA-5 policy pin test stays.
+
+## Adapter notes
+- Identity re-exports (`export { ... } from '@holroyd/building-blocks/media'`): `cleanImage`, `verifyClean`, `cleanVideo`, `verifyVideoClean`, `videoMimeType`, the `pixels` set, the `captureDate` set, `makePreviewBytes`, `MEDIA_POLICY` (same frozen object, deep-equal to the old one: BBMED-12), `fitLongEdge`, `hasExif`, constants.
+- Wrapped at the boundary, where the word and the error change: `pipeline.ts` (`processPhoto` = BB `processImage`, `ProcessedPhoto` with `kind: 'photo'`, `buildUploadSpec(p)` = `buildMediaSpec(p, { sizeOf: encryptedSize })` with `kind` mapped to `photo`, `checkVideo`, `processPoster`, `processVideo`) and `prepare.ts` (`prepareItem(item, deps?)` fills Hearth's default deps, injects `placeholderPoster`, maps `spec.kind`). One small `toApiError` maps `MediaError`: `UNREADABLE` and `UNSUPPORTED_POLICY` to `ApiError('EXIF')`, `META_*` and `VIDEO_TOO_LONG` to the same code. The thrown text carries no uri.
+- `expoManipulator.ts`, `expoPoster.ts`: re-exports of `/media/expo`. `pick.ts`: `pickPhotos` and `pickBulk` call BB `pickSome({ limit })` and `pickMany({ limit: BULK_PICK_LIMIT, ... })` and map items to `kind: 'photo'`; `pickedDurationMs` is BB's. No `expo-*` import is left outside these three files.
+- `src/test/jpeg.ts`, `src/test/mp4.ts`: re-export `@holroyd/building-blocks/media/testing` (importers keep their paths).
+
+## Known knock-on for the engineer
+Identity `cleanImage`, `verifyClean`, `cleanVideo` and `grayFromJpeg` now throw `MediaError`, not `ApiError`. Their only app callers are the wrapped pipeline functions (errors mapped there). Direct assertions in `clean.test.ts` (about line 63, `toBeInstanceOf(ApiError)`) and `cleanVideo.test.ts` must relax to the `code` check (same codes `META_*`); that is the one deliberate edit to existing tests. `UNREADABLE` as `EXIF` is only guaranteed at the pipeline boundary.
+
+## Tests (red, `app/src/media/__tests__/bbPipelineSwitch.test.ts`)
+| ID | What | Red now? |
+|---|---|---|
+| BBMED-11 | pure pieces are BB's (identity); files under 25 lines | red |
+| BBMED-12 | `MEDIA_POLICY` deep-equal and same frozen object as BB's | red (identity half) |
+| BBMED-13 | test builders re-export `/media/testing` | red |
+| BBMED-14 | image through `prepareItem`: `spec.kind` `photo`, encrypted sizes | guard (passes now) |
+| BBMED-15 | video through `prepareItem`: kind `video`, encrypted sizes, placeholder poster | guard |
+| BBMED-16 | `prepareItem(item, deps?)` is an adapter with Hearth defaults | red |
+| BBMED-17 | `processPhoto` and `buildUploadSpec` keep `photo`, `exif_stripped`, encrypted sizes | guard |
+| BBMED-18 | `ApiError` at the boundary: `EXIF`, `VIDEO_TOO_LONG`, no uri in text | guard |
+| BBMED-19 | Expo adapters are `/media/expo` | red |
+| BBMED-20 | `pick.ts` thin wrapper over `pickSome`/`pickMany`, no expo import of its own | red |
+| BBMED-21 | no `expo-*` import outside the three adapters; seeded logic gone | red |
+| BBMED-22 | queue and API keep the word `photo` | guard |
+
+The existing media tests (`clean`, `cleanVideo`, `pixels`, `captureDate`, `preview`, `pipeline`, `policy`, `pick*`, `video*`, `iosExifUpload`) and the upload and queue suites are the regression guard and stay unchanged apart from the knock-on above.
