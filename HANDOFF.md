@@ -12,7 +12,8 @@ blockers:
 -->
 
 ## Nov 29: the last small pieces move to Building Blocks (R129, SPEC-BB-SMALL.md)
-- PR A (this branch): `ui/format` and `platform/saveToPhone(.web)` import BB (BBI-10, BBI-11). B secureSession, C uploadStore and D typing + tabBarSpace follow as stacked PRs; B and C need Building Blocks PR #44 (web entries) merged and the pin bumped. Each `app/**` PR waits for Chase's merge word.
+- PR D (branch claude/bb-typing-tabbar, stacked on A): `ui/typing` and `ui/tabBarSpace` re-export BB `/native` (BBI-14, BBI-15); no behaviour change.
+- PR A (branch claude/bb-small-pieces): `ui/format` and `platform/saveToPhone(.web)` import BB (BBI-10, BBI-11). B secureSession, C uploadStore and D typing + tabBarSpace follow as stacked PRs; B and C need Building Blocks PR #44 (web entries) merged and the pin bumped. Each `app/**` PR waits for Chase's merge word.
 
 ## Nov 29: agent runs get logged in cloud threads (agent-prompt.sh logs itself)
 - **Root cause (checked):** in cloud project threads the session starts in `/home/user`, above the repos, so the repo's `.claude/settings.json` PreToolUse hook never loads and nothing logs a run. Typed studio agents do load there (a probe spawn worked) but still left no log line. The old workaround asked each subagent to run `log-agent-run.sh --as`; subagents skipped it, and a manual late log (building-blocks #27 got qa-tdd and engineer in one second) failed `agents-check`.
