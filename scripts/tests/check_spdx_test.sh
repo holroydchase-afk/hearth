@@ -11,7 +11,7 @@ printf 'export const b = 2;\n' > "$T/bad.tsx"
 out=$(bash scripts/check-spdx.sh "$T"); rc=$?
 [ $rc -ne 0 ] && echo "$out" | grep -q 'bad.tsx' && ! echo "$out" | grep -q 'good.ts' && ok "LIC-1 flags a source file with no SPDX header, passes one with it" || bad "LIC-1 flags a missing header  [rc=$rc: $out]"
 out=$(bash scripts/check-spdx.sh); rc=$?
-[ $rc -eq 0 ] && ok "LIC-2 every file in app/src, the edge functions and packages/messenger has the AGPL-3.0-or-later header" || bad "LIC-2 headers on every source file  [$(echo "$out" | head -5)]"
+[ $rc -eq 0 ] && ok "LIC-2 every file in app/src, and the edge functions has the AGPL-3.0-or-later header" || bad "LIC-2 headers on every source file  [$(echo "$out" | head -5)]"
 lic=$(node -p "require('./app/package.json').license" 2>/dev/null)
 [ "$lic" = "AGPL-3.0-or-later" ] && ok "LIC-3 app/package.json says AGPL-3.0-or-later" || bad "LIC-3 app/package.json license is '$lic'"
 echo; echo "SPDX CHECK RESULT: $pass passed, $fail failed"

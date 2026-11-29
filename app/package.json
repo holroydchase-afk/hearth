@@ -28,7 +28,6 @@
     "@expo-google-fonts/atkinson-hyperlegible-next": "0.4.1",
     "@expo/metro-runtime": "~58.0.15",
     "@holroyd/building-blocks": "git+https://github.com/holroydchase-afk/building-blocks.git#49c7e1489c6720dc0f852f435a1da68f4d2a6969",
-    "@holroyd/messenger": "file:../packages/messenger",
     "@noble/ciphers": "2.1.1",
     "@noble/curves": "2.0.1",
     "@noble/hashes": "2.0.1",
@@ -106,8 +105,7 @@
     ],
     "testTimeout": 15000,
     "roots": [
-      "<rootDir>",
-      "<rootDir>/../packages/messenger"
+      "<rootDir>"
     ],
     "modulePaths": [
       "<rootDir>/node_modules"

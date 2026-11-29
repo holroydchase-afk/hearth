@@ -4,7 +4,7 @@ Each part lives in `packages/`, keeps product words out, and has its own README,
 
 | Package | What it gives | Hearth's adapter | Next user |
 |---|---|---|---|
-| `packages/messenger/` (`@holroyd/messenger`, AGPL-3.0-or-later) | End-to-end encrypted group chat on MLS, with pluggable relay, roster and store; a Supabase relay template | `app/src/messenger/`, migration 0015 | Crew Clock (DEC-42) |
+| Building Blocks `/messenger` (`@holroyd/building-blocks`, MIT; was `packages/messenger/`) | End-to-end encrypted group chat on MLS, with pluggable relay, roster and store; a Supabase relay template | `app/src/messenger/`, migration 0015 | Crew Clock (DEC-42) |
 | `packages/visibility/` (`@holroyd/visibility`, AGPL-3.0-or-later) | The `vis` schema: registry of kinds, one rule per reach, `vis.can_see`, `vis.attach`, conformance kit, product-word check | migration 0031 (the package's `core/supabase.sql` verbatim, held equal by `backend/tests/vis_core_copy_test.sh`, ARCH-VC-R1) and 0032 (Hearth's registry and adapter views); gate `backend/tests/vis_registry_test.sql` | Any Supabase product with per-audience data (DEC-83) |
 
 Candidates not yet split out (ENG-R20): the supabase starter, the LargeSecureStore session, and the B2 sigv4 signer.
