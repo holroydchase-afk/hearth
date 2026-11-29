@@ -1,12 +1,13 @@
-// The messenger lives outside app/ as a shared library (../packages/messenger, linked by npm as
-// @holroyd/messenger). Metro must watch that folder, and the library's imports (ts-mls, @noble) resolve from
-// app/node_modules, where npm installed them.
+// Building Blocks (@holroyd/building-blocks, incl. /messenger) is installed in node_modules; its imports (ts-mls, @noble)
+// resolve from app/node_modules.
 const path = require('path');
 const { getDefaultConfig } = require('expo/metro-config');
 
 const config = getDefaultConfig(__dirname);
-config.watchFolders = [...(config.watchFolders ?? []), path.resolve(__dirname, '../packages/messenger')];
-config.resolver.nodeModulesPaths = [...(config.resolver.nodeModulesPaths ?? []), path.resolve(__dirname, 'node_modules')];
+config.resolver.nodeModulesPaths = [
+  ...(config.resolver.nodeModulesPaths ?? []),
+  path.resolve(__dirname, 'node_modules'),
+];
 
 // ENG-R5 (Nov 19 tech-debt review): the in-memory backend with its sample family (state/fakeRuntime) and the
 // demo's frame (demo/DemoChrome) ship only in the builds that use them. Every other build gets the small

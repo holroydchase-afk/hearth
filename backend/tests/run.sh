@@ -31,7 +31,7 @@
 #   ../packages/visibility/core/test.sql  VIS-19, 20, 23: the generic core's conformance kit, with a toy product (rolls back)
 #   ../packages/visibility/core/no_product_words_test.sh  VIS-21: no Hearth words in the generic template
 #   tests/vis_core_copy_test.sh  ARCH-VC-R1: 0031_vis_core.sql = packages/visibility/core/supabase.sql below its header
-#   ../packages/messenger/relay/test.sql  RELAY-1..9: the shared messenger library's relay template
+#   ../app/node_modules/@holroyd/building-blocks/src/messenger/relay/test.sql  RELAY-1..9: Building Blocks' messenger relay template (needs npm ci in app/)
 #   tests/aud16/  BETA-AUD-16: snapshot on 0001-0010, apply 0011+, diff (0011 must change nobody's access)
 #   tests/grp1/   GRP-1/GRP-2: snapshot on 0001-0012, apply 0013+, diff (0013 must change nobody's access)
 # Usage: tests/run.sh   (needs a local Postgres 15+; PGUSER must be a superuser)
@@ -97,9 +97,9 @@ bash tests/smoke_check_test.sh || STATUS=1
 # START-ON-3/-4: suspend-family.sh and start-family-switch.sh (dry run by default, arguments, output; curl stubbed, SQL real)
 bash tests/start_on_scripts_test.sh || STATUS=1
 bash tests/auth_config_test.sh || STATUS=1  # PRIV-R1: phone numbers need a texted code
-# RELAY-1..9: the shared messenger library's relay template, with a toy membership rule (rolls back)
+# RELAY-1..9: Building Blocks' messenger relay template (needs npm ci in app/), with a toy membership rule (rolls back)
 dropdb --if-exists "$DB"; createdb "$DB"
-psql -d "$DB" -v ON_ERROR_STOP=1 -X -q -f ../packages/messenger/relay/test.sql >/dev/null || { echo "relay template: FAILED" >&2; STATUS=1; }
+psql -d "$DB" -v ON_ERROR_STOP=1 -X -q -f ../app/node_modules/@holroyd/building-blocks/src/messenger/relay/test.sql >/dev/null || { echo "relay template: FAILED" >&2; STATUS=1; }
 # VIS-2, 6, 23, 24: the visibility gate bites (builds its own scratch databases)
 bash tests/vis_gate_test.sh || STATUS=1
 # VIS-19, 20, 23, 21: the generic visibility core's conformance kit (toy product, rolls back) and its word check

@@ -122,6 +122,12 @@ jobs:
           sudo systemctl start postgresql.service
           sudo -u postgres createuser -s "$USER"
           sudo -u postgres createdb "$USER"
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+      - name: Install app deps (the relay test.sql is Building Blocks' file, under app/node_modules)
+        working-directory: app
+        run: npm ci --ignore-scripts --no-audit --no-fund
       - run: bash tests/run.sh
 
   # ---------------------------------------------------------------------------
@@ -153,6 +159,10 @@ jobs:
 
       - name: scripts need SUPABASE_PROJECT_REF from the environment (INTAKE-176B, stubbed, no network)
         run: bash tests/ref_required_test.sh
+
+      - name: Install app deps (the relay test.sql is Building Blocks' file, under app/node_modules)
+        working-directory: app
+        run: npm ci --ignore-scripts --no-audit --no-fund
 
       - name: psql client
         run: psql --version || (sudo apt-get update && sudo apt-get install -y postgresql-client)

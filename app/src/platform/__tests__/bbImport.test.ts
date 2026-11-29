@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Copyright (C) 2026 Chase Holroyd
 // BBI-1..BBI-3, BBI-8: Hearth's generic platform files are Building Blocks' code
 // (docs/product/SPEC-BB-IMPORT.md, PR1). Hearth keeps its import paths; the code is BB's.
 import * as fs from 'fs';
