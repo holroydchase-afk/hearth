@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # LIC-1/2 (DEC-44): every Hearth source file opens with the AGPL-3.0-or-later SPDX header.
-# Usage: check-spdx.sh [dir ...]   (default: app/src, the edge functions, packages/messenger)
+# Usage: check-spdx.sh [dir ...]   (default: app/src, the edge functions)
 set -u
 cd "$(dirname "$0")/.."
-[ $# -gt 0 ] && roots=("$@") || roots=(app/src backend/supabase/functions packages/messenger/src packages/messenger/relay)
+[ $# -gt 0 ] && roots=("$@") || roots=(app/src backend/supabase/functions)
 missing=0
 while IFS= read -r f; do
   head -3 "$f" | grep -q 'SPDX-License-Identifier: AGPL-3.0-or-later' || { echo "$f: no AGPL-3.0-or-later SPDX header"; missing=$((missing+1)); }

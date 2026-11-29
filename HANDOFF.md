@@ -11,6 +11,9 @@ blockers:
   - none. Nov 25 deploy done: migrations 0026-0034 and sign-media live; notify, cron and sign-in templates untouched (deploy.sh stops after migrations when functions/.env is comment-only)
 -->
 
+## Nov 29: messenger runs on Building Blocks (R129, SPEC-BB-MESSENGER.md)
+- `app/src/messenger/` imports `@holroyd/building-blocks/messenger`. `packages/messenger/`, the `@holroyd/messenger` dependency, the jest root, the metro watchFolders line, the spdx roots and the dependabot block are gone. Backend `run.sh` and `run_supabase.sh` run BB's relay `test.sql` from `app/node_modules` (needs `npm ci` in app/). Migration 0015 stays; `ts-mls` and `@noble/*` pins stay. Tests BBM-1..6.
+
 ## Nov 28: Hearth imports Building Blocks (R129, SPEC-BB-IMPORT.md)
 - **PR1:** `@holroyd/building-blocks` added as a git+https dependency pinned to a full sha (c48ba63), deduped against Hearth's expo/react/react-native; jest transforms it. `platform/{bytes,kv,storage,haptics,webStorage}` are now re-exports of BB's `/platform`. Jest 213 suites green, web export builds. Behaviour unchanged.
 - **Next (each its own `app/**` PR, waits for Chase's merge word):** saveToPhone, format, secureSession (keep `hk_` prefix), uploadStore (keep `hearth.uploads`, `hearth-q:`), typing + tabBarSpace. Also owned here: BB issue #25 (visibility core into BB, MIT) and Hearth #233 (relicense moved-out code).

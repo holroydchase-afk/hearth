@@ -19,9 +19,9 @@ done
 echo "== tests/setup_api_test.sh (fresh db reset)" >&2
 $SB db reset --local >&2
 SETUP_TEST_DB_URL=$DB_URL bash tests/setup_api_test.sh || STATUS=1
-# RELAY-1..9: the shared messenger library's relay template on the real stack (one transaction, rolled back)
-echo "== ../packages/messenger/relay/test.sql" >&2
-psql "$DB_URL" -v ON_ERROR_STOP=1 -X -q -f ../packages/messenger/relay/test.sql >/dev/null || STATUS=1
+# RELAY-1..9: Building Blocks' messenger relay template (needs npm ci in app/) on the real stack (one transaction, rolled back)
+echo "== ../app/node_modules/@holroyd/building-blocks/src/messenger/relay/test.sql" >&2
+psql "$DB_URL" -v ON_ERROR_STOP=1 -X -q -f ../app/node_modules/@holroyd/building-blocks/src/messenger/relay/test.sql >/dev/null || STATUS=1
 # VIS-19, 20, 23: the generic visibility core's conformance kit on the real stack (toy product, rolled back);
 # VIS-21: its word check. VIS-2/6/23 gate bites (tests/vis_gate_test.sh) build scratch databases, so they run in tests/run.sh.
 # The kit installs the template itself, and Hearth's 0031 already made `vis` in postgres, so it gets its own database
