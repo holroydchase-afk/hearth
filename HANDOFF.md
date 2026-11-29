@@ -14,6 +14,16 @@ blockers:
 ## Nov 29: visibility runs on Building Blocks (R129, SPEC-BB-VISIBILITY.md, issue #233, DEC-93)
 - `packages/visibility/` and its dependabot entry are gone; BB pin moved to 7ddf797 (git+https). Backend `run.sh`, `run_supabase.sh` and `vis_core_copy_test.sh` read BB's `src/visibility/{test.sql,no-product-words.sh,supabase.sql}` from `app/node_modules` (fail with "run `cd app && npm ci`" if missing). The copy test now compares normalised SQL (comments stripped) because 0031 is applied and untouched. Tests BBV-1..9. Chase Nov 28: Building Blocks is all MIT.
 
+## Nov 29: small helpers run on Building Blocks (R129, SPEC-BB-HELPERS.md)
+- Deleted `ui/emailSuggest.ts`, `ui/greeting.ts`, `share/dayPicker.ts`; callers import `@holroyd/building-blocks/app-kit`. `state/dataPrefs.ts`, `share/audienceMemory.ts`, `notify/latency.ts`, `notify/push.ts` are thin wrappers over `createDataPrefs`, `createLastPicks`, `createArrivalLog`/`timingReport`, `createPush` (keys `hearth.dataPrefs.v1`, `hearth.lastAudience.v1`, `hearth.latency.v1`; `dataKey: 'post_id'`). Report says `Measured: N` and `not enough samples yet`; stored arrivals use `id` (no shim). Tests BBH-1..8; jest, typecheck, lint, export:web:fake green.
+
+## Nov 29: crypto and media cache run on Building Blocks (R129, SPEC-BB-MEDIA.md)
+- `crypto/aesGcm.ts` and `crypto/media.ts` re-export BB `/crypto`; `media/diskCache.ts` is `MediaStore = KeptStore`; `media/cache.ts` is a small `MediaCache extends` BB's (ApiError P0002, key name `hearth.mediaKeys.v1`). Three behaviour changes adopted: sign-out aborts in-flight videos and drops grants, grant mime sanitised, `clearVideos()` returns a promise (AppContext awaits it). Tests BBMED-1..10. Next: pipeline family (PR5, renames photo to image and EXIF to MediaError).
+
+## Nov 29: agent runs get logged in cloud threads (agent-prompt.sh logs itself)
+- **Root cause (checked):** in cloud project threads the session starts in `/home/user`, above the repos, so the repo's `.claude/settings.json` PreToolUse hook never loads and nothing logs a run. Typed studio agents do load there (a probe spawn worked) but still left no log line. The old workaround asked each subagent to run `log-agent-run.sh --as`; subagents skipped it, and a manual late log (building-blocks #27 got qa-tdd and engineer in one second) failed `agents-check`.
+- **Done:** `scripts/agent-prompt.sh` now logs the run itself (`<agent> via-general-purpose`) when it builds the prompt, because building it is the launch; unknown agent logs nothing; `AGENT_PROMPT_NO_LOG=1` skips. AGENTRUN-7 tests; AGENTRUN-6 no longer expects the subagent to log. Same files copied to building-blocks. Studio-agents intake filed for the template.
+
 ## Nov 29: messenger runs on Building Blocks (R129, SPEC-BB-MESSENGER.md)
 - `app/src/messenger/` imports `@holroyd/building-blocks/messenger`. `packages/messenger/`, the `@holroyd/messenger` dependency, the jest root, the metro watchFolders line, the spdx roots and the dependabot block are gone. Backend `run.sh` and `run_supabase.sh` run BB's relay `test.sql` from `app/node_modules` (needs `npm ci` in app/). Migration 0015 stays; `ts-mls` and `@noble/*` pins stay. Tests BBM-1..6.
 
