@@ -12,6 +12,7 @@ blockers:
 -->
 
 ## Nov 29: the last small pieces move to Building Blocks (R129, SPEC-BB-SMALL.md)
+- PR B (branch claude/bb-secure-session, stacked on A; Building Blocks PR #44 merged, pin bumped to a448d07): `platform/secureSession(.web)` are wrappers over BB with Hearth's names (`hs_`/`hk_`, `hs.`, `hearth.session`, legacy `sb-*`/`chat.*`); BBI-12 tests write and read the old on-disk format by hand. Chase's phone check (BBI-5): a returning visitor stays signed in.
 - PR A (this branch): `ui/format` and `platform/saveToPhone(.web)` import BB (BBI-10, BBI-11). B secureSession, C uploadStore and D typing + tabBarSpace follow as stacked PRs; B and C need Building Blocks PR #44 (web entries) merged and the pin bumped. Each `app/**` PR waits for Chase's merge word.
 
 ## Nov 29: agent runs get logged in cloud threads (agent-prompt.sh logs itself)
