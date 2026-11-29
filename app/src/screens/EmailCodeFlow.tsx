@@ -4,10 +4,14 @@
 import React, { useEffect, useState } from 'react';
 import { messageFor } from '../errors/messages';
 import { useApp } from '../state/AppContext';
-import { suggestEmail } from '../ui/emailSuggest';
+import { suggestEmail } from '@holroyd/building-blocks/app-kit';
 import { Button, Field, Notice, Txt } from '../ui/kit';
 
-export function EmailCodeFlow({ onSignedIn, inviter, onUseText }: {
+export function EmailCodeFlow({
+  onSignedIn,
+  inviter,
+  onUseText,
+}: {
   onSignedIn: (email: string) => Promise<void>;
   inviter?: string | null;
   /** BETA-SMS-2: texts on, a way back to the number. Absent (texts off): today's screen, unchanged. */
@@ -25,7 +29,11 @@ export function EmailCodeFlow({ onSignedIn, inviter, onUseText }: {
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
     if (waitUntil <= Date.now()) return;
-    const t = setInterval(() => { const n = Date.now(); setNow(n); if (n >= waitUntil) clearInterval(t); }, 1000);
+    const t = setInterval(() => {
+      const n = Date.now();
+      setNow(n);
+      if (n >= waitUntil) clearInterval(t);
+    }, 1000);
     return () => clearInterval(t);
   }, [waitUntil]);
   const waitLeft = Math.max(0, Math.ceil((waitUntil - now) / 1000));
@@ -41,7 +49,12 @@ export function EmailCodeFlow({ onSignedIn, inviter, onUseText }: {
       setNow(Date.now());
       setWaitUntil(Date.now() + 60_000);
     } catch (e) {
-      setMsg(messageFor(e, { inviter }).replace("That didn't work. Please check what you typed and try again.", 'Please check your email address and try again.'));
+      setMsg(
+        messageFor(e, { inviter }).replace(
+          "That didn't work. Please check what you typed and try again.",
+          'Please check your email address and try again.',
+        ),
+      );
     } finally {
       setBusy(false);
     }
@@ -66,7 +79,17 @@ export function EmailCodeFlow({ onSignedIn, inviter, onUseText }: {
   if (step === 'email') {
     return (
       <>
-        <Field label="Your email" value={email} onChangeText={setEmail} keyboardType="email-address" autoCapitalize="none" autoCorrect={false} autoComplete="email" textContentType="emailAddress" placeholder="name@example.com" />
+        <Field
+          label="Your email"
+          value={email}
+          onChangeText={setEmail}
+          keyboardType="email-address"
+          autoCapitalize="none"
+          autoCorrect={false}
+          autoComplete="email"
+          textContentType="emailAddress"
+          placeholder="name@example.com"
+        />
         {suggestion ? (
           <>
             <Txt>{`Did you mean ${suggestion}?`}</Txt>
@@ -74,7 +97,12 @@ export function EmailCodeFlow({ onSignedIn, inviter, onUseText }: {
           </>
         ) : null}
         {msg ? <Notice text={msg} /> : null}
-        <Button label="Send me a code" busy={busy} disabled={!email.includes('@') || mustWait} onPress={() => void send()} />
+        <Button
+          label="Send me a code"
+          busy={busy}
+          disabled={!email.includes('@') || mustWait}
+          onPress={() => void send()}
+        />
         {mustWait ? <Txt tone="muted">{`You can ask for a new code in ${waitLeft} seconds.`}</Txt> : null}
         {onUseText ? <Button label="Use a text instead" variant="secondary" onPress={onUseText} /> : null}
       </>
@@ -84,13 +112,34 @@ export function EmailCodeFlow({ onSignedIn, inviter, onUseText }: {
     <>
       <Txt>{`We sent a 6-number code to ${email.trim()}. Type it here.`}</Txt>
       {/* Keep digits only: a pasted "123 456" or "123-456" must not get cut to "123 45". */}
-      <Field label="6-number code" value={code} onChangeText={(t) => setCode(t.replace(/\D/g, '').slice(0, 6))} keyboardType="number-pad" maxLength={12} autoComplete="one-time-code" textContentType="oneTimeCode" style={{ letterSpacing: 6 }} />
+      <Field
+        label="6-number code"
+        value={code}
+        onChangeText={(t) => setCode(t.replace(/\D/g, '').slice(0, 6))}
+        keyboardType="number-pad"
+        maxLength={12}
+        autoComplete="one-time-code"
+        textContentType="oneTimeCode"
+        style={{ letterSpacing: 6 }}
+      />
       {msg ? <Notice text={msg} /> : null}
-      <Button label="Continue" busy={busy} disabled={code.replace(/\D/g, '').length !== 6} onPress={() => void verify()} />
+      <Button
+        label="Continue"
+        busy={busy}
+        disabled={code.replace(/\D/g, '').length !== 6}
+        onPress={() => void verify()}
+      />
       <Txt tone="muted">It can take a minute. Not there? Look in your Junk or Spam folder.</Txt>
       {waitLeft > 0 ? <Txt tone="muted">{`You can ask for a new code in ${waitLeft} seconds.`}</Txt> : null}
       <Button label="Send a new code" variant="secondary" disabled={waitLeft > 0} onPress={() => void send()} />
-      <Button label="Use a different email" variant="quiet" onPress={() => { setStep('email'); setMsg(null); }} />
+      <Button
+        label="Use a different email"
+        variant="quiet"
+        onPress={() => {
+          setStep('email');
+          setMsg(null);
+        }}
+      />
     </>
   );
 }
