@@ -13,8 +13,14 @@ function prepared(n = 3000): Prepared {
   const display = new Uint8Array(n).map((_, i) => (i * 13) & 0xff);
   const thumb = new Uint8Array(400).map((_, i) => (i * 3) & 0xff);
   const spec: UploadItemSpec = {
-    kind: 'photo', mime_type: 'image/jpeg', width: 2048, height: 1536, duration_ms: null,
-    byte_size: encryptedSize(display.length), thumb_byte_size: encryptedSize(thumb.length), exif_stripped: true,
+    kind: 'photo',
+    mime_type: 'image/jpeg',
+    width: 2048,
+    height: 1536,
+    duration_ms: null,
+    byte_size: encryptedSize(display.length),
+    thumb_byte_size: encryptedSize(thumb.length),
+    exif_stripped: true,
   };
   return { spec, display, thumb };
 }
@@ -28,7 +34,9 @@ function manualClock() {
     setTimer: (fn: () => void, ms: number) => {
       const rec = { at: t + ms, fn };
       timers.push(rec);
-      return () => { timers = timers.filter((x) => x !== rec); };
+      return () => {
+        timers = timers.filter((x) => x !== rec);
+      };
     },
     pending: () => timers.map((x) => x.at - t),
     advance(ms: number) {
@@ -71,11 +79,25 @@ function setup() {
   const kv = memoryKV();
   const clock = manualClock();
   const deps = (api: HearthApi, extra: Partial<QueueDeps> = {}): QueueDeps => ({
-    api, kv, userId: CHASE, prepare: async () => prepared(), now: clock.now, setTimer: clock.setTimer, ...extra,
+    api,
+    kv,
+    userId: CHASE,
+    prepare: async () => prepared(),
+    now: clock.now,
+    setTimer: clock.setTimer,
+    ...extra,
   });
   const chasePosts = () => Object.values(be.state.posts).filter((p) => p.author === CHASE);
   const live = () => chasePosts().filter((p) => !p.deleted);
-  const input = { space: FIXTURE.space.id, caption: 'Mia at the park', circleIds: [FIXTURE.circles.dadSide.id], items: [{ uri: 'file:///a.jpg', kind: 'photo' as const }, { uri: 'file:///b.jpg', kind: 'photo' as const }] };
+  const input = {
+    space: FIXTURE.space.id,
+    caption: 'Mia at the park',
+    circleIds: [FIXTURE.circles.dadSide.id],
+    items: [
+      { uri: 'file:///a.jpg', kind: 'photo' as const },
+      { uri: 'file:///b.jpg', kind: 'photo' as const },
+    ],
+  };
   return { be, kv, clock, deps, chasePosts, live, input };
 }
 
@@ -84,7 +106,10 @@ describe('UploadQueue state machine', () => {
     const s = setup();
     const seen: string[] = [];
     const q = await UploadQueue.open(s.deps(s.be.clientFor(CHASE)));
-    q.subscribe(() => { const j = q.jobs()[0]; if (j && seen[seen.length - 1] !== j.state) seen.push(j.state); });
+    q.subscribe(() => {
+      const j = q.jobs()[0];
+      if (j && seen[seen.length - 1] !== j.state) seen.push(j.state);
+    });
     await q.enqueue(s.input);
     await q.idle();
     expect(seen).toEqual(['draft', 'uploading', 'finalizing', 'published']);
@@ -102,17 +127,36 @@ describe('UploadQueue state machine', () => {
     await until(() => (api.calls.createPost ?? 0) > 0);
     const stored = JSON.parse((await s.kv.getItem('hearth.uploadQueue.v1'))!);
     expect(stored).toHaveLength(1);
-    expect(stored[0]).toMatchObject({ state: 'draft', caption: 'Mia at the park', userId: CHASE });
+    expect(stored[0]).toMatchObject({ state: 'draft', meta: { caption: 'Mia at the park' }, userId: CHASE });
     q.stop();
   });
 });
 
 describe('BETA-SHARE-4 app kill and resume: no duplicate, no partial post', () => {
   it.each([
-    ['after create_post ran but before its answer was saved', { createPost: async (real: () => Promise<unknown>) => { await real(); return HANG(); } }],
-    ['in the middle of sending the bytes', { putObject: async (real: () => Promise<unknown>, n: number) => (n === 2 ? HANG() : real()) }],
+    [
+      'after create_post ran but before its answer was saved',
+      {
+        createPost: async (real: () => Promise<unknown>) => {
+          await real();
+          return HANG();
+        },
+      },
+    ],
+    [
+      'in the middle of sending the bytes',
+      { putObject: async (real: () => Promise<unknown>, n: number) => (n === 2 ? HANG() : real()) },
+    ],
     ['after finalize, before publish', { publishPost: HANG }],
-    ['while sign-media upload was answering', { signUpload: async (real: () => Promise<unknown>) => { await real(); return HANG(); } }],
+    [
+      'while sign-media upload was answering',
+      {
+        signUpload: async (real: () => Promise<unknown>) => {
+          await real();
+          return HANG();
+        },
+      },
+    ],
   ] as [string, Hook][])('killed %s → resumes on reopen and publishes exactly one post', async (_label, hooks) => {
     const s = setup();
     const api1 = wrap(s.be.clientFor(CHASE), hooks);
@@ -137,7 +181,11 @@ describe('BETA-SHARE-4 app kill and resume: no duplicate, no partial post', () =
   it('a lost create_post answer is retried with the same p_client_id (one post)', async () => {
     const s = setup();
     const api = wrap(s.be.clientFor(CHASE), {
-      createPost: async (real, n) => { const r = await real(); if (n === 1) throw new ApiError('NETWORK'); return r; },
+      createPost: async (real, n) => {
+        const r = await real();
+        if (n === 1) throw new ApiError('NETWORK');
+        return r;
+      },
     });
     const q = await UploadQueue.open(s.deps(api));
     await q.enqueue(s.input);
@@ -154,7 +202,12 @@ describe('retry with backoff', () => {
   it('shows "Waiting to send" while it waits, then sends on its own', async () => {
     const s = setup();
     let offline = true;
-    const api = wrap(s.be.clientFor(CHASE), { putObject: async (real) => { if (offline) throw new ApiError('NETWORK'); return real(); } });
+    const api = wrap(s.be.clientFor(CHASE), {
+      putObject: async (real) => {
+        if (offline) throw new ApiError('NETWORK');
+        return real();
+      },
+    });
     const q = await UploadQueue.open(s.deps(api));
     await q.enqueue(s.input);
     await until(() => q.jobs()[0]?.state === 'failed-retryable');
@@ -179,7 +232,12 @@ describe('retry with backoff', () => {
   it('kick() (app back in front) retries right away instead of waiting', async () => {
     const s = setup();
     let offline = true;
-    const api = wrap(s.be.clientFor(CHASE), { createPost: async (real) => { if (offline) throw new ApiError('NETWORK'); return real(); } });
+    const api = wrap(s.be.clientFor(CHASE), {
+      createPost: async (real) => {
+        if (offline) throw new ApiError('NETWORK');
+        return real();
+      },
+    });
     const q = await UploadQueue.open(s.deps(api));
     await q.enqueue(s.input);
     await until(() => q.jobs()[0]?.state === 'failed-retryable');
@@ -212,34 +270,41 @@ describe('BETA-SHARE-4: a 5-photo post survives the app being killed at any step
     ['while finishing the photos', { finalizeMedia: HANG }],
     ['while publishing', { publishPost: HANG }],
   ];
-  it.each(stages)('BETA-SHARE-4: killed %s -> reopening gives exactly 1 published post with all 5 photos', async (_stage, hooks) => {
-    const s = setup();
-    const api1 = wrap(s.be.clientFor(CHASE), hooks);
-    const q1 = await UploadQueue.open(s.deps(api1));
-    await q1.enqueue({ ...s.input, items: five });
-    const hookName = Object.keys(hooks)[0] as keyof HearthApi;
-    await until(() => (api1.calls[hookName] ?? 0) > 0);
-    for (let i = 0; i < 20; i++) await tick();
-    q1.stop(); // the app is killed: nothing in flight ever answers
-    const q2 = await UploadQueue.open(s.deps(s.be.clientFor(CHASE)));
-    await q2.idle();
-    const live = s.live();
-    expect(live).toHaveLength(1);
-    expect(live[0]!.status).toBe('published');
-    const media = Object.values(s.be.state.media).filter((m) => m.post === live[0]!.id);
-    expect(media).toHaveLength(5);
-    expect(media.every((m) => m.status === 'ready')).toBe(true);
-    expect(q2.jobs()[0]!.state).toBe('published');
-    // the audience sees one post, never a half-made one
-    const feed = await s.be.clientFor(FIXTURE.users.jo.id).getFeed({ space: FIXTURE.space.id, limit: 50 });
-    expect(feed.filter((p) => p.author_id === CHASE && p.caption === s.input.caption)).toHaveLength(1);
-  });
+  it.each(stages)(
+    'BETA-SHARE-4: killed %s -> reopening gives exactly 1 published post with all 5 photos',
+    async (_stage, hooks) => {
+      const s = setup();
+      const api1 = wrap(s.be.clientFor(CHASE), hooks);
+      const q1 = await UploadQueue.open(s.deps(api1));
+      await q1.enqueue({ ...s.input, items: five });
+      const hookName = Object.keys(hooks)[0] as keyof HearthApi;
+      await until(() => (api1.calls[hookName] ?? 0) > 0);
+      for (let i = 0; i < 20; i++) await tick();
+      q1.stop(); // the app is killed: nothing in flight ever answers
+      const q2 = await UploadQueue.open(s.deps(s.be.clientFor(CHASE)));
+      await q2.idle();
+      const live = s.live();
+      expect(live).toHaveLength(1);
+      expect(live[0]!.status).toBe('published');
+      const media = Object.values(s.be.state.media).filter((m) => m.post === live[0]!.id);
+      expect(media).toHaveLength(5);
+      expect(media.every((m) => m.status === 'ready')).toBe(true);
+      expect(q2.jobs()[0]!.state).toBe('published');
+      // the audience sees one post, never a half-made one
+      const feed = await s.be.clientFor(FIXTURE.users.jo.id).getFeed({ space: FIXTURE.space.id, limit: 50 });
+      expect(feed.filter((p) => p.author_id === CHASE && p.caption === s.input.caption)).toHaveLength(1);
+    },
+  );
 });
 
 describe('permanent failures', () => {
   it('a rule error (e.g. not allowed) stops retrying and says so', async () => {
     const s = setup();
-    const api = wrap(s.be.clientFor(CHASE), { createPost: async () => { throw new ApiError('42501'); } });
+    const api = wrap(s.be.clientFor(CHASE), {
+      createPost: async () => {
+        throw new ApiError('42501');
+      },
+    });
     const q = await UploadQueue.open(s.deps(api));
     await q.enqueue(s.input);
     await q.idle();
@@ -251,7 +316,13 @@ describe('permanent failures', () => {
   it('a photo whose metadata could not be removed is never uploaded', async () => {
     const s = setup();
     const api = wrap(s.be.clientFor(CHASE), {});
-    const q = await UploadQueue.open(s.deps(api, { prepare: async () => { throw new ApiError('EXIF'); } }));
+    const q = await UploadQueue.open(
+      s.deps(api, {
+        prepare: async () => {
+          throw new ApiError('EXIF');
+        },
+      }),
+    );
     await q.enqueue(s.input);
     await q.idle();
     expect(q.jobs()[0]).toMatchObject({ state: 'failed', errorCode: 'EXIF' });
@@ -262,7 +333,12 @@ describe('permanent failures', () => {
   it('retry() on a failed job and remove() work', async () => {
     const s = setup();
     let deny = true;
-    const api = wrap(s.be.clientFor(CHASE), { createPost: async (real) => { if (deny) throw new ApiError('42501'); return real(); } });
+    const api = wrap(s.be.clientFor(CHASE), {
+      createPost: async (real) => {
+        if (deny) throw new ApiError('42501');
+        return real();
+      },
+    });
     const q = await UploadQueue.open(s.deps(api));
     const job = await q.enqueue(s.input);
     await q.idle();
@@ -293,13 +369,20 @@ describe('shared phone', () => {
 describe('BETA-BULK-4 batch progress and resume after kill', () => {
   /** 48 photos from 3 days, already planned as 5 posts (10, 10, 10, 10, 8). */
   function batchInput() {
-    const sizes: [string, number][] = [['2024-07-04T14:00:00.000Z', 10], ['2024-07-04T20:00:00.000Z', 10], ['2024-07-05T15:00:00.000Z', 10],
-      ['2024-07-06T15:00:00.000Z', 10], ['2024-07-06T19:00:00.000Z', 8]];
+    const sizes: [string, number][] = [
+      ['2024-07-04T14:00:00.000Z', 10],
+      ['2024-07-04T20:00:00.000Z', 10],
+      ['2024-07-05T15:00:00.000Z', 10],
+      ['2024-07-06T15:00:00.000Z', 10],
+      ['2024-07-06T19:00:00.000Z', 8],
+    ];
     let k = 0;
     return {
-      space: FIXTURE.space.id, circleIds: [FIXTURE.circles.dadSide.id],
+      space: FIXTURE.space.id,
+      circleIds: [FIXTURE.circles.dadSide.id],
       posts: sizes.map(([takenAt, n]) => ({
-        takenAt, items: Array.from({ length: n }, () => ({ uri: `file:///p${++k}.jpg`, kind: 'photo' as const, takenAt })),
+        takenAt,
+        items: Array.from({ length: n }, () => ({ uri: `file:///p${++k}.jpg`, kind: 'photo' as const, takenAt })),
       })),
     };
   }
@@ -315,9 +398,15 @@ describe('BETA-BULK-4 batch progress and resume after kill', () => {
     const s = setup();
     const created: Record<string, unknown>[] = [];
     const api = wrap(s.be.clientFor(CHASE), { createPost: async (real) => real() });
-    const spy = new Proxy(api, { get: (t, p: string) => p === 'createPost'
-      ? (a: Record<string, unknown>) => { created.push(a); return t.createPost(a as never); }
-      : (t as unknown as Record<string, unknown>)[p] }) as typeof api;
+    const spy = new Proxy(api, {
+      get: (t, p: string) =>
+        p === 'createPost'
+          ? (a: Record<string, unknown>) => {
+              created.push(a);
+              return t.createPost(a as never);
+            }
+          : (t as unknown as Record<string, unknown>)[p],
+    }) as typeof api;
     const q = await UploadQueue.open(s.deps(spy));
     const batchId = await q.enqueueBatch(batchInput());
     await q.idle();
@@ -355,7 +444,9 @@ describe('BETA-BULK-4 batch progress and resume after kill', () => {
     await q2.idle();
     expect(s.live()).toHaveLength(5);
     expect(s.live().every((p) => p.status === 'published')).toBe(true);
-    const media = Object.values(s.be.state.media).filter((m) => s.live().some((p) => p.id === m.post) && m.status === 'ready');
+    const media = Object.values(s.be.state.media).filter(
+      (m) => s.live().some((p) => p.id === m.post) && m.status === 'ready',
+    );
     expect(media).toHaveLength(48);
     expect(q2.batchProgress(batchId)).toEqual({ done: 48, total: 48 });
   });
