@@ -11,6 +11,9 @@ blockers:
   - none. Nov 25 deploy done: migrations 0026-0034 and sign-media live; notify, cron and sign-in templates untouched (deploy.sh stops after migrations when functions/.env is comment-only)
 -->
 
+## Nov 29: visibility runs on Building Blocks (R129, SPEC-BB-VISIBILITY.md, issue #233, DEC-93)
+- `packages/visibility/` and its dependabot entry are gone; BB pin moved to 7ddf797 (git+https). Backend `run.sh`, `run_supabase.sh` and `vis_core_copy_test.sh` read BB's `src/visibility/{test.sql,no-product-words.sh,supabase.sql}` from `app/node_modules` (fail with "run `cd app && npm ci`" if missing). The copy test now compares normalised SQL (comments stripped) because 0031 is applied and untouched. Tests BBV-1..9. Chase Nov 28: Building Blocks is all MIT.
+
 ## Nov 29: messenger runs on Building Blocks (R129, SPEC-BB-MESSENGER.md)
 - `app/src/messenger/` imports `@holroyd/building-blocks/messenger`. `packages/messenger/`, the `@holroyd/messenger` dependency, the jest root, the metro watchFolders line, the spdx roots and the dependabot block are gone. Backend `run.sh` and `run_supabase.sh` run BB's relay `test.sql` from `app/node_modules` (needs `npm ci` in app/). Migration 0015 stays; `ts-mls` and `@noble/*` pins stay. Tests BBM-1..6.
 

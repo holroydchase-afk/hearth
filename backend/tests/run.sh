@@ -28,9 +28,9 @@
 #   tests/post_kinds_test.sql  SHARE-U-4, 5, 11..15: News, Event and Saying posts, parents only behind post_kinds (SPEC-VISIBILITY-CORE Phase 4, migration 0034)
 #   tests/vis_oracle_nightly_test.sh  VIS-12: the nightly job (tests/vis_oracle/nightly.sh) writes a dated matrix
 #   tests/vis_gate_test.sh    VIS-2, 6, 23, 24: the gate bites (scratch table, second policy), edge functions, API schemas
-#   ../packages/visibility/core/test.sql  VIS-19, 20, 23: the generic core's conformance kit, with a toy product (rolls back)
-#   ../packages/visibility/core/no_product_words_test.sh  VIS-21: no Hearth words in the generic template
-#   tests/vis_core_copy_test.sh  ARCH-VC-R1: 0031_vis_core.sql = packages/visibility/core/supabase.sql below its header
+#   ../app/node_modules/@holroyd/building-blocks/src/visibility/test.sql  VIS-19, 20, 23: Building Blocks' visibility conformance kit, with a toy product (rolls back; needs npm ci in app/)
+#   ../app/node_modules/@holroyd/building-blocks/src/visibility/no-product-words.sh  VIS-21: no Hearth words in the generic template
+#   tests/vis_core_copy_test.sh  ARCH-VC-R1: 0031_vis_core.sql = Building Blocks' visibility/supabase.sql below its header, comments aside
 #   ../app/node_modules/@holroyd/building-blocks/src/messenger/relay/test.sql  RELAY-1..9: Building Blocks' messenger relay template (needs npm ci in app/)
 #   tests/aud16/  BETA-AUD-16: snapshot on 0001-0010, apply 0011+, diff (0011 must change nobody's access)
 #   tests/grp1/   GRP-1/GRP-2: snapshot on 0001-0012, apply 0013+, diff (0013 must change nobody's access)
@@ -104,9 +104,14 @@ psql -d "$DB" -v ON_ERROR_STOP=1 -X -q -f ../app/node_modules/@holroyd/building-
 bash tests/vis_gate_test.sh || STATUS=1
 # VIS-19, 20, 23, 21: the generic visibility core's conformance kit (toy product, rolls back) and its word check
 dropdb --if-exists "$DB"; createdb "$DB"
-psql -d "$DB" -v ON_ERROR_STOP=1 -X -q -f ../packages/visibility/core/test.sql >/dev/null || { echo "visibility kit: FAILED" >&2; STATUS=1; }
-bash ../packages/visibility/core/no_product_words_test.sh || STATUS=1
-# ARCH-VC-R1: migration 0031 is the package's supabase.sql verbatim below its header (and the check bites)
+# Building Blocks' visibility layer comes from app/node_modules (git dependency); fail loudly when it is not installed.
+VIS_DIR=../app/node_modules/@holroyd/building-blocks/src/visibility
+for f in test.sql no-product-words.sh; do
+  [ -f "$VIS_DIR/$f" ] || { echo "missing $VIS_DIR/$f: run 'cd app && npm ci' first (Building Blocks visibility layer, SPEC-BB-VISIBILITY)" >&2; STATUS=1; }
+done
+psql -d "$DB" -v ON_ERROR_STOP=1 -X -q -f "$VIS_DIR/test.sql" >/dev/null || { echo "visibility kit: FAILED" >&2; STATUS=1; }
+bash "$VIS_DIR/no-product-words.sh" || STATUS=1
+# ARCH-VC-R1: migration 0031 is Building Blocks' visibility/supabase.sql below its header, comments aside (and the check bites)
 bash tests/vis_core_copy_test.sh || STATUS=1
 # VIS-12: the nightly oracle job, run once with a fixed seed (builds its own database)
 bash tests/vis_oracle_nightly_test.sh || STATUS=1
