@@ -11,6 +11,10 @@ blockers:
   - none. Nov 25 deploy done: migrations 0026-0034 and sign-media live; notify, cron and sign-in templates untouched (deploy.sh stops after migrations when functions/.env is comment-only)
 -->
 
+## Nov 30: theme and kit move to Building Blocks, H1 (R129, SPEC-BB-THEME.md, BBT-10, BBT-13, BBT-18)
+- H1 (branch claude/project-thread-xxzwrc): pin bumped to 6b8c07f; `app/src/ui/fonts.ts` holds FONT and FONT_FILES (`ui/theme.ts` re-exports the same objects); `AppProvider` renders BB's `ThemeProvider` inside the old contexts (theme = owner's pick else paper, dark = isDark(look, phone scheme), easyView, highContrast, reduceMotion, fonts). Old contexts stay until H2. Nothing visible changes. Tests: `ui/__tests__/bbTheme.test.tsx`.
+- Next: H2 (screens use BB `useTheme`, old contexts deleted), then H3, H4. Each `app/**` PR waits for Chase's word to merge.
+
 ## Nov 29: the last small pieces move to Building Blocks (R129, SPEC-BB-SMALL.md)
 - PR C (branch claude/bb-upload-store): `platform/uploadStore.web` wraps BB's upload store with `hearth.uploads`, `hearth-q:`, `q.` seal names, keeps photos, `verifyClean`; BBI-13 tests write the old record format by hand. Chase's phone check (BBI-5) covers B and C together: a returning visitor with a queued photo stays signed in and the photo is still there.
 - PR B (branch claude/bb-secure-session; Building Blocks PR #44 merged, pin bumped to a448d07): `platform/secureSession(.web)` are wrappers over BB with Hearth's names (`hs_`/`hk_`, `hs.`, `hearth.session`, legacy `sb-*`/`chat.*`); BBI-12 tests write and read the old on-disk format by hand. Chase's phone check (BBI-5): a returning visitor stays signed in.
