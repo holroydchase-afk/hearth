@@ -35,9 +35,17 @@ async function storedDisplayHeader(page, caption) {
     const ct = b64(be.state.objects[m.display_key]);
     const key = await crypto.subtle.importKey('raw', b64(m.dek), 'AES-GCM', false, ['decrypt']);
     const first = ct.subarray(0, Math.min(ct.length, 65536 + 28));
-    const plain = new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: first.subarray(0, 12) }, key, first.subarray(12)));
+    const plain = new Uint8Array(
+      await crypto.subtle.decrypt({ name: 'AES-GCM', iv: first.subarray(0, 12) }, key, first.subarray(12)),
+    );
     const text = Array.from(plain.subarray(0, 4096), (c) => String.fromCharCode(c)).join('');
-    return { cipherStartsJpeg: ct[0] === 0xff && ct[1] === 0xd8, plainStartsJpeg: plain[0] === 0xff && plain[1] === 0xd8, hasExif: text.includes('Exif'), width: m.width, height: m.height };
+    return {
+      cipherStartsJpeg: ct[0] === 0xff && ct[1] === 0xd8,
+      plainStartsJpeg: plain[0] === 0xff && plain[1] === 0xd8,
+      hasExif: text.includes('Exif'),
+      width: m.width,
+      height: m.height,
+    };
   }, caption);
 }
 
@@ -59,7 +67,7 @@ test('core loop: share → Jo sees it → Ruth does not → heart → comment �
   await expect(page.getByText(/can see this\.$/).first()).toBeVisible(); // RD-58 (UX-R15): one who-can-see line; the group's name is in Post options
   await page.getByRole('button', { name: 'Post options' }).click(); // MOMENT-6: the full words are under More
   await expect(page.getByText("Shared with Grandparents – Dad's side, 2 people")).toBeVisible(); // UX-R33 (engineer, flagged for qa-tdd)
-  await page.getByRole('button', { name: 'Close this menu' }).click();
+  await page.getByRole('button', { name: 'Close', exact: true }).click();
 
   // BETA-SHARE-2/3/5 on the real pipeline: stored bytes are ciphertext; inside, a 2048 px JPEG with no EXIF.
   const stored = await storedDisplayHeader(page, 'Pumpkin patch');
@@ -80,7 +88,7 @@ test('core loop: share → Jo sees it → Ruth does not → heart → comment �
   await expect(page.getByRole('button', { name: /^You, .+ can see this$/ })).toBeVisible(); // WHO-6/10: names, never the group
   await page.getByRole('button', { name: 'Post options' }).click();
   await expect(page.getByText('Who can see this')).toBeVisible();
-  await page.getByRole('button', { name: 'Close this menu' }).click();
+  await page.getByRole('button', { name: 'Close', exact: true }).click();
   await expect(page.getByRole('tab')).toHaveText([/Gallery/, /Feed/, /More/]); // RD-9: no Share tab for viewers
   await signOut(page, 'Help');
 
@@ -117,6 +125,9 @@ test('core loop: share → Jo sees it → Ruth does not → heart → comment �
   await expect(page.getByText('Delete this post?')).toBeVisible(); // UX-R24 (RD-67): the iOS-style alert
   await page.getByRole('button', { name: 'Delete', exact: true }).click();
   await expect(page.getByText('Pumpkin patch', { exact: true })).toHaveCount(0);
-  const left = await page.evaluate(() => Object.values(globalThis.__hearthFake.state.posts).filter((p) => !p.deleted && p.status === 'published').length);
+  const left = await page.evaluate(
+    () =>
+      Object.values(globalThis.__hearthFake.state.posts).filter((p) => !p.deleted && p.status === 'published').length,
+  );
   expect(left).toBe(0);
 });
