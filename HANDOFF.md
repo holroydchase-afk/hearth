@@ -11,6 +11,11 @@ blockers:
   - none. Nov 25 deploy done: migrations 0026-0034 and sign-media live; notify, cron and sign-in templates untouched (deploy.sh stops after migrations when functions/.env is comment-only)
 -->
 
+## Nov 29: media pipeline runs on Building Blocks (R129, SPEC-BB-MEDIA.md PR5, BBMED-11..22)
+- `app/src/media/{clean,cleanVideo,pixels,captureDate,preview,policy,expoManipulator,expoPoster}.ts` and `app/src/test/{jpeg,mp4}.ts` re-export BB `/media`, `/media/expo`, `/media/testing`; `pipeline.ts`, `prepare.ts`, `pick.ts` are thin adapters (wire word `photo`; `encryptedSize` as `sizeOf`; `placeholderPoster` stays in `videoPosterPlaceholder.ts`; `MediaError` becomes `ApiError` only at `pipeline.ts`: unreadable or unsupported is `EXIF`, `META_*` and `VIDEO_TOO_LONG` keep their code). Seeded copies of the cleaners, walkers, fixtures and picker are deleted. Hearth keeps SPEC-MEDIA and the MEDIA-5 pin test.
+- Knock-on: `clean.test.ts` and `cleanVideo.test.ts` check `code` instead of `ApiError`; BB's own `cleanVideo` reports unreadable files as `UNREADABLE` (mapped to `EXIF` at the pipeline).
+- Docs: STACK media line, architecture 02 and 03 (Last checked), TRACKER R129. In review; app/** waits for Chase's merge word (DEC-48). Next: remaining R129 PRs (helpers, saveToPhone, format, secureSession, uploadStore, typing).
+
 ## Nov 29: visibility runs on Building Blocks (R129, SPEC-BB-VISIBILITY.md, issue #233, DEC-93)
 - `packages/visibility/` and its dependabot entry are gone; BB pin moved to 7ddf797 (git+https). Backend `run.sh`, `run_supabase.sh` and `vis_core_copy_test.sh` read BB's `src/visibility/{test.sql,no-product-words.sh,supabase.sql}` from `app/node_modules` (fail with "run `cd app && npm ci`" if missing). The copy test now compares normalised SQL (comments stripped) because 0031 is applied and untouched. Tests BBV-1..9. Chase Nov 28: Building Blocks is all MIT.
 
