@@ -4,14 +4,29 @@
 // and every other phone metadata from a QuickTime / MP4 file on the phone, without re-encoding, so it runs in Expo Go.
 // Removed boxes become zero-filled `free` boxes of the same size, so every sample offset stays valid; the samples of
 // tracks that aren't picture or sound (timed metadata, timecode) are zeroed in mdat too.
-import { ApiError } from '../../api/HearthApi';
 import { cleanVideo, verifyVideoClean, videoMimeType } from '../cleanVideo';
 import {
-  AUDIO_SAMPLE, DATE_1904, SAMSUNG_TRAILER, VIDEO_SAMPLE, VIDEO_SECRETS, box, concat, contains, indexesOf, movie, topLevel,
+  AUDIO_SAMPLE,
+  DATE_1904,
+  SAMSUNG_TRAILER,
+  VIDEO_SAMPLE,
+  VIDEO_SECRETS,
+  box,
+  concat,
+  contains,
+  indexesOf,
+  movie,
+  topLevel,
 } from '../../test/mp4';
 
+// BB's video cleaner says UNREADABLE for a file it can't read; the pipeline maps that to Hearth's 'EXIF' (pipeline.ts).
 const code = (f: () => unknown): string => {
-  try { f(); } catch (e) { return e instanceof ApiError ? e.code : `not ApiError: ${String(e)}`; }
+  try {
+    f();
+  } catch (e) {
+    const c = (e as { code?: unknown }).code;
+    return typeof c === 'string' ? (c === 'UNREADABLE' ? 'EXIF' : c) : `no code: ${String(e)}`;
+  }
   return 'no error';
 };
 
@@ -36,7 +51,8 @@ function dates(b: Uint8Array): number[] {
 describe('cleanVideo (FLAG-7)', () => {
   it('VID-1 iPhone .mov: no location, make, model, software, XMP, face box or timecode survives anywhere in the file', () => {
     const src = movie();
-    for (const s of VIDEO_SECRETS.filter((x) => x !== 'SEFH')) expect({ s, in: contains(src, s) }).toEqual({ s, in: true }); // the fixture really has them
+    for (const s of VIDEO_SECRETS.filter((x) => x !== 'SEFH'))
+      expect({ s, in: contains(src, s) }).toEqual({ s, in: true }); // the fixture really has them
     const out = cleanVideo(src);
     expectNoSecrets(out);
     expect(() => verifyVideoClean(out)).not.toThrow();
@@ -87,7 +103,7 @@ describe('cleanVideo (FLAG-7)', () => {
     expect(code(() => verifyVideoClean(odd))).toBe('META_OTHER');
   });
 
-  it('VID-6 a file it can\'t read fails closed with EXIF, never passes through', () => {
+  it("VID-6 a file it can't read fails closed with EXIF, never passes through", () => {
     expect(code(() => cleanVideo(new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0, 16])))).toBe('EXIF'); // a JPEG
     expect(code(() => cleanVideo(box('ftyp', new Uint8Array(8))))).toBe('EXIF'); // no moov
     const truncated = movie({ moovFirst: true }).subarray(0, movie({ moovFirst: true }).length - 4); // mdat cut short
@@ -96,7 +112,7 @@ describe('cleanVideo (FLAG-7)', () => {
     expect(code(() => cleanVideo(twoMoov))).toBe('EXIF');
   });
 
-  it('VID-7 a sample table pointing outside the file fails closed (EXIF), so a track can\'t hide samples', () => {
+  it("VID-7 a sample table pointing outside the file fails closed (EXIF), so a track can't hide samples", () => {
     const src = movie({ co64: true });
     const co64At = indexesOf(src, new Uint8Array([0x63, 0x6f, 0x36, 0x34]))[0]!;
     src[co64At + 12] = 0x7f; // the first 64-bit offset's high byte: far past the end
@@ -137,7 +153,8 @@ describe('cleanVideo on real files (FLAG-7)', () => {
     it(`VID-10 ${name}: location, make, model, encoder, timecode and dates are gone; the verifier passes`, () => {
       const src = new Uint8Array(fs.readFileSync(path.join(__dirname, '../../test/fixtures', name)));
       const out = cleanVideo(src);
-      for (const s of ['+35.6895', 'com.apple.quicktime', 'iPhone 15 Pro', 'Lavf']) expect({ s, found: contains(out, s) }).toEqual({ s, found: false });
+      for (const s of ['+35.6895', 'com.apple.quicktime', 'iPhone 15 Pro', 'Lavf'])
+        expect({ s, found: contains(out, s) }).toEqual({ s, found: false });
       expect(out.length).toBe(src.length);
       expect(() => verifyVideoClean(out)).not.toThrow();
       expect(dates(out).filter((d) => d !== 0)).toEqual([]);
