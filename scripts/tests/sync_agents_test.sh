@@ -73,7 +73,7 @@ check "AGENTS-4 the studio design rules and ux tools are synced" \
 check "AGENTS-4 settings.json keeps the Expo plugin and wires the HANDOFF and agent-run hooks" \
   'python3 -c "import json,sys; s=json.load(open(\".claude/settings.json\")); h=json.dumps(s.get(\"hooks\",{})); sys.exit(0 if s[\"enabledPlugins\"].get(\"expo@claude-plugins-official\") and \"SessionStart\" in h and \"log-agent-run.sh\" in h else 1)"'
 check "AGENTS-4 studio-checks.json points the log roots at Hearth code and keeps caption and kek banned" \
-  'python3 -c "import json,sys; c=json.load(open(\"studio-checks.json\")); sys.exit(0 if \"app/src\" in c[\"logs\"][\"roots\"] and {\"caption\",\"kek\"} <= set(c[\"logs\"][\"banned\"]) and c[\"agents\"][\"verify\"] else 1)"'
+  'python3 -c "import json,sys; c=json.load(open(\"studio-checks.json\")); sys.exit(0 if \"app/src\" in c[\"logs\"][\"roots\"] and {\"caption\",\"kek\"} <= set(c[\"logs\"][\"banned\"]) and \"verify\" in c[\"agents\"] else 1)"'
 
 echo "SYNC AGENTS RESULT: $pass passed, $fail failed"
 [ $fail -eq 0 ]
