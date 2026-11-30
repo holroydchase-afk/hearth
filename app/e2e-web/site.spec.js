@@ -3,6 +3,7 @@
 const { test, expect } = require('../../e2e/node_modules/@playwright/test');
 // PAGES-1: the same checks run under GitHub Pages' path (SITE_BASE=/hearth) as under the portfolio's /demo/hearth.
 const BASE = process.env.SITE_BASE || '/demo/hearth';
+const { isSiteLink } = require('./siteLinks');
 const baseRe = BASE.replace(/[/]/g, '\\/');
 
 // DEMO-BAR-HIDE-1: the public build (what demo-site.yml and the live check test) has no phone demo bar; only
@@ -17,7 +18,8 @@ const details = async (page) => {
 };
 // T33: switching who you are and Reset reload the page (async since #144); wait for the reloaded greeting before
 // opening Details again, or the drawer opens on the old page and is lost in the reload.
-const greeted = (page, who) => expect(page.getByRole('heading', { name: new RegExp(`^Good (morning|afternoon|evening), ${who}$`) })).toBeVisible();
+const greeted = (page, who) =>
+  expect(page.getByRole('heading', { name: new RegExp(`^Good (morning|afternoon|evening), ${who}$`) })).toBeVisible();
 const resetDemo = async (page) => {
   await details(page);
   await page.getByRole('button', { name: 'Reset demo' }).click();
@@ -30,13 +32,17 @@ for (const tab of ['', 'photos', 'share', 'groups', 'me', 'help']) {
     const failed = [];
     // ARCH-R3: only the demo's own files count; an outside script (Umami, when it's on) can't fail this.
     const own = (u) => u.startsWith(`${baseURL}${BASE}/`);
-    page.on('response', (r) => { if (r.status() >= 400 && own(r.url())) failed.push(`${r.status()} ${r.url()}`); });
+    page.on('response', (r) => {
+      if (r.status() >= 400 && own(r.url())) failed.push(`${r.status()} ${r.url()}`);
+    });
     page.on('pageerror', (e) => failed.push(String(e)));
     await page.goto(`${BASE}/${tab}`);
     await expect(page.getByRole('button', { name: 'Demo details' })).toHaveCount(BAR ? 1 : 0);
     if (tab === '' || tab === 'photos') {
       await expect(page.getByRole('heading', { name: /^Good (morning|afternoon|evening)/ })).toBeVisible(); // RD-18: Gallery shows photos, not captions
-      await expect.poll(() => page.evaluate(() => [...document.images].filter((i) => i.complete && i.naturalWidth > 0).length)).toBeGreaterThan(0);
+      await expect
+        .poll(() => page.evaluate(() => [...document.images].filter((i) => i.complete && i.naturalWidth > 0).length))
+        .toBeGreaterThan(0);
     }
     // B19 (QA-R1): the old Groups, Me and Help tabs land on that row under More.
     if (['groups', 'me', 'help'].includes(tab)) {
@@ -57,7 +63,7 @@ test(`DEMO-5 every link inside the demo stays under ${BASE}/ or goes to chasehol
   await page.goto(`${BASE}/`);
   await expect(page.getByRole('heading', { name: /^Good (morning|afternoon|evening)/ })).toBeVisible(); // RD-18: Gallery shows photos, not captions
   const hrefs = await page.evaluate(() => [...document.querySelectorAll('a[href]')].map((a) => a.getAttribute('href')));
-  for (const h of hrefs) expect(h.startsWith(BASE) || h.startsWith('https://chaseholroyd.com')).toBe(true);
+  for (const h of hrefs) expect(isSiteLink(h, BASE), `link ${h}`).toBe(true); // DEMO-LINKS-1: portfolio chrome links are root-relative
 });
 
 test(`DEMO-NAMES-5 DEMO-5 Grandma's view and Start over stay inside ${BASE}/`, async ({ page }) => {
@@ -76,7 +82,10 @@ test(`DEMO-NAMES-5 DEMO-5 Grandma's view and Start over stay inside ${BASE}/`, a
 
 test('RR-15 reloading an open full-screen photo on the static host keeps the photo open', async ({ page }) => {
   await page.goto(`${BASE}/`);
-  await page.getByRole('button', { name: /^Open photo from / }).first().click(); // RD-18: a Gallery grid tile
+  await page
+    .getByRole('button', { name: /^Open photo from / })
+    .first()
+    .click(); // RD-18: a Gallery grid tile
   await expect(page.getByRole('button', { name: 'Save to my phone' })).toBeVisible();
   const status = (await page.reload()).status();
   expect(status).toBe(200);
@@ -89,16 +98,26 @@ test('DEMO-LIVE-2 Search for "orchard" finds the one orchard post', async ({ pag
   await page.goto(`${BASE}/`);
   await expect(page.getByRole('heading', { name: /^Good (morning|afternoon|evening)/ })).toBeVisible(); // RD-18: Gallery shows photos, not captions
   // RD-47 (Nov 17): the "Search photos" field under the greeting; the old top-right button until the live site is republished.
-  await page.getByLabel('Search photos').or(page.getByRole('button', { name: /Search/ })).first().click();
+  await page
+    .getByLabel('Search photos')
+    .or(page.getByRole('button', { name: /Search/ }))
+    .first()
+    .click();
   const box = page.getByRole('textbox').first();
   await box.fill('orchard');
   await box.press('Enter');
   await expect(page.getByText('Found 1 photo', { exact: true })).toBeVisible();
 });
 
-test('DEMO-LIVE-3 RD-18 Gallery is the wall: month headings and photo tiles on the first screen, no All photos button', async ({ page }) => {
+test('DEMO-LIVE-3 RD-18 Gallery is the wall: month headings and photo tiles on the first screen, no All photos button', async ({
+  page,
+}) => {
   await page.goto(`${BASE}/`);
-  await expect(page.getByText(/^(January|February|March|April|May|June|July|August|September|October|November|December) \d{4}$/).first()).toBeVisible();
+  await expect(
+    page
+      .getByText(/^(January|February|March|April|May|June|July|August|September|October|November|December) \d{4}$/)
+      .first(),
+  ).toBeVisible();
   await expect(page.getByRole('button', { name: /^Open photo from / }).first()).toBeVisible();
   await expect(page.getByRole('button', { name: /All photos|three to a row/ })).toHaveCount(0);
 });
@@ -111,7 +130,9 @@ test('DEMO-LIVE-4 the build serves version.txt naming its commit', async ({ requ
 });
 
 // DEMO-NEW-5 (R45 step 2; RD-19..21): a first-time visitor lands on New for you and can walk the new photos.
-test('DEMO-NAMES-5 DEMO-NEW-5 RD-21 a first visit opens on New for you; See all walks the new photos', async ({ page }) => {
+test('DEMO-NAMES-5 DEMO-NEW-5 RD-21 a first visit opens on New for you; See all walks the new photos', async ({
+  page,
+}) => {
   await page.goto(`${BASE}/`);
   await expect(page.getByText(/^From Eliza (today|since \S+)$/)).toBeVisible(); // DEC-61: the sender line, no "Tap a photo to start"
   await expect(page.getByText('Tap a photo to start', { exact: true })).toHaveCount(0);
@@ -120,7 +141,12 @@ test('DEMO-NAMES-5 DEMO-NEW-5 RD-21 a first visit opens on New for you; See all 
   await see.click();
   // DEMO-PHOTO-12 (DEC-82): one new post since the last visit, Eliza's balance bike ride; it is the last step, so Done, no Next.
   await expect(page.getByText('New photos: 1 of 1', { exact: true })).toBeVisible();
-  await expect(page.getByText(/First ride on the balance bike/).filter({ visible: true }).first()).toBeVisible();
+  await expect(
+    page
+      .getByText(/First ride on the balance bike/)
+      .filter({ visible: true })
+      .first(),
+  ).toBeVisible();
   await expect(page.getByRole('button', { name: 'Next new photo' })).toHaveCount(0);
   await page.getByRole('button', { name: /^Done/ }).first().click();
   await expect(page.getByRole('heading', { name: /^Good (morning|afternoon|evening), Graham$/ })).toBeVisible();
@@ -138,7 +164,9 @@ test('DEMO-META-2 the page carries link-preview tags and serves the preview pict
 
 // DEMO-BAR-HIDE-1 (Chase, Nov 27): the public build (EXPO_PUBLIC_HEARTH_DEMO_BAR=0) has no demo bar on a phone, while the
 // laptop story panel still has Grandma Jo and Reset. Runs on the public build (the default); skips under e2e:site.
-test('DEMO-BAR-HIDE-1 a build with the bar off: no Demo details at 390 px, story panel keeps Grandma Jo and Reset at 1280 px', async ({ page }) => {
+test('DEMO-BAR-HIDE-1 a build with the bar off: no Demo details at 390 px, story panel keeps Grandma Jo and Reset at 1280 px', async ({
+  page,
+}) => {
   test.skip(BAR, 'the bar-on build (npm run e2e:site) keeps the phone bar');
   await page.goto(`${BASE}/`);
   await expect(page.getByRole('heading', { name: /^Good (morning|afternoon|evening)/ })).toBeVisible();
@@ -154,7 +182,9 @@ test('DEMO-BAR-HIDE-1 a build with the bar off: no Demo details at 390 px, story
 const toggleDrawer = (page) => page.evaluate(() => window.dispatchEvent(new Event('hearth-demo-drawer')));
 const drawerDialog = (page) => page.getByRole('dialog', { name: 'Demo info' });
 for (const width of [390, 1280]) {
-  test(`DEMO-DRAWER-E2E-1 at ${width} px the portfolio event opens a dialog with Grandma Jo and Reset, and Esc closes it`, async ({ page }) => {
+  test(`DEMO-DRAWER-E2E-1 at ${width} px the portfolio event opens a dialog with Grandma Jo and Reset, and Esc closes it`, async ({
+    page,
+  }) => {
     test.skip(BAR, 'the bar-on build (npm run e2e:site) has the phone bar, not the drawer');
     await page.setViewportSize({ width, height: 800 });
     await page.goto(`${BASE}/`);
@@ -164,11 +194,14 @@ for (const width of [390, 1280]) {
     await toggleDrawer(page);
     await expect(drawerDialog(page)).toBeVisible();
     await expect.poll(() => page.evaluate(() => document.documentElement.dataset.hearthDemoDrawer)).toBe('open');
-    await expect(drawerDialog(page).getByRole('button', { name: 'See the photos as Grandma Jo sees them' })).toBeVisible();
+    await expect(
+      drawerDialog(page).getByRole('button', { name: 'See the photos as Grandma Jo sees them' }),
+    ).toBeVisible();
     await expect(drawerDialog(page).getByRole('button', { name: 'Reset demo' })).toBeVisible();
     const box = await page.getByTestId('demo-drawer-sheet').boundingBox();
     expect(box.width).toBeLessThanOrEqual(560 + 1);
-    if (width === 1280) { // on a laptop the sheet sits at the bottom of the phone-wide app column, centered in it
+    if (width === 1280) {
+      // on a laptop the sheet sits at the bottom of the phone-wide app column, centered in it
       const col = await page.getByTestId('demo-app-column').boundingBox();
       expect(Math.abs(box.x + box.width / 2 - (col.x + col.width / 2))).toBeLessThanOrEqual(2);
     }
@@ -194,7 +227,9 @@ test('DEMO-DRAWER-E2E-2 the event toggles; the scrim and Done close it', async (
   await expect(drawerDialog(page)).toHaveCount(0);
 });
 
-test('DEMO-DRAWER-E2E-3 Grandma Jo from the drawer changes the greeting after the reload; Reset asks first', async ({ page }) => {
+test('DEMO-DRAWER-E2E-3 Grandma Jo from the drawer changes the greeting after the reload; Reset asks first', async ({
+  page,
+}) => {
   test.skip(BAR, 'the bar-on build (npm run e2e:site) has the phone bar, not the drawer');
   await page.goto(`${BASE}/`);
   await greeted(page, 'Graham');
@@ -211,7 +246,9 @@ test('DEMO-DRAWER-E2E-3 Grandma Jo from the drawer changes the greeting after th
   await greeted(page, 'Graham');
 });
 
-test('DEMO-DRAWER-E2E-4 a returning visitor: after a reload the event still opens the drawer and focus returns on close', async ({ page }) => {
+test('DEMO-DRAWER-E2E-4 a returning visitor: after a reload the event still opens the drawer and focus returns on close', async ({
+  page,
+}) => {
   test.skip(BAR, 'the bar-on build (npm run e2e:site) has the phone bar, not the drawer');
   await page.goto(`${BASE}/`);
   await greeted(page, 'Graham');
