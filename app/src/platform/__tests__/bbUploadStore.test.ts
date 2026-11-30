@@ -9,8 +9,8 @@ import * as mod from '../uploadStore.web';
 type Rec = { v: number; spec: Uint8Array; display: Uint8Array; thumb: Uint8Array };
 const enc = new TextEncoder();
 
-// Hearth's own jpeg checker needs a real JPEG; the store is given one that the pipeline would have cleaned.
-jest.mock('../../media/clean', () => ({ verifyClean: jest.fn() }));
+// The jpeg checker (media/pipeline verifyCleanBytes) needs a real JPEG; the store is given one that the pipeline would have cleaned.
+jest.mock('../../media/pipeline', () => ({ verifyCleanBytes: jest.fn() }));
 
 /** A sealer that XORs, binding the name, so a wrong name fails to open. Not crypto: only the names matter here. */
 function nameSealer() {
