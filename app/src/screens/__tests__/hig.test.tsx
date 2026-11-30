@@ -12,16 +12,28 @@ import { haptic } from '../../platform/haptics';
 import { gallery } from '../../test/mockZoomGallery';
 import { seedPost } from '../../test/seed';
 import { renderApp } from '../../test/renderApp';
-import { sheetPan } from '../../ui/kit';
-import * as themeMod from '../../ui/theme';
-import { BigTextContext, contrast, iconSize, LABEL_SCALE_CAP, paletteFor, pinchZoom, sheetShouldClose } from '../../ui/theme';
+import {
+  BottomSheet,
+  contrast,
+  iconSize,
+  LABEL_SCALE_CAP,
+  paletteFor,
+  pinchZoom,
+  THEME_NAMES,
+} from '@holroyd/building-blocks/native';
+import { renderWithTheme } from '../../test/renderWithTheme';
 
 // qa-tdd, Nov 18: HIG-7 loops every theme (RD-96, DEC-68) instead of every family color; the splash is the default Paper.
-const THEME_NAMES = (((themeMod as Record<string, unknown>).THEME_NAMES ?? []) as string[]);
-const pfTheme = paletteFor as unknown as (o: string, d: boolean, n?: string, h?: boolean) => ReturnType<typeof paletteFor>;
+const pfTheme = paletteFor as unknown as (
+  o: string,
+  d: boolean,
+  n?: string,
+  h?: boolean,
+) => ReturnType<typeof paletteFor>;
 import { HearthTabBar, type TabName } from '../TabBar';
 import { PhotosScreen } from '../PhotosScreen';
 import { ViewerScreen } from '../ViewerScreen';
+import { ThemeOverride } from '../../ui/hearthTheme';
 
 jest.mock('../../platform/haptics', () => ({ haptic: jest.fn() }));
 jest.mock('react-native-zoom-toolkit', () => require('../../test/mockZoomGallery').zoomToolkitMock, { virtual: true });
@@ -74,7 +86,9 @@ describe('HIG-1 notifications are asked for after the first photo, with a Hearth
 
     await seedPost(be, { caption: 'At the lake' });
     await renderApp(<PhotosScreen />, { be, user: 'jo', kv });
-    fireEvent.press(within(await screen.findByTestId('push-ask')).getByRole('button', { name: 'Not now, maybe later' }));
+    fireEvent.press(
+      within(await screen.findByTestId('push-ask')).getByRole('button', { name: 'Not now, maybe later' }),
+    );
     await waitFor(() => expect(screen.queryByTestId('push-ask')).toBeNull());
     screen.unmount();
 
@@ -127,7 +141,12 @@ describe('HIG-2 / BETA-SEE-4 photos zoom', () => {
 describe('HIG-3 / HIG-11 the biggest text sizes', () => {
   it('HIG-3 tab words stop growing at 1.5x and the tab shows the large pop-up label', async () => {
     // RD-9: the first tab is Gallery now. engineer, flagged for qa-tdd: the words show only with Easy view On (RD-77).
-    await renderApp(<BigTextContext.Provider value><HearthTabBar role="owner" current={'gallery' as string as TabName} onNavigate={() => {}} /></BigTextContext.Provider>, { user: 'chase' });
+    await renderApp(
+      <ThemeOverride easyView>
+        <HearthTabBar role="owner" current={'gallery' as string as TabName} onNavigate={() => {}} />
+      </ThemeOverride>,
+      { user: 'chase' },
+    );
     const word = screen.getByText('Gallery');
     expect(word.props.maxFontSizeMultiplier).toBe(LABEL_SCALE_CAP);
     expect(LABEL_SCALE_CAP).toBe(1.5);
@@ -139,7 +158,7 @@ describe('HIG-3 / HIG-11 the biggest text sizes', () => {
   // Retired Nov 17 (RD-47, DEC-65): "HIG-3 RD-13 top bar words (IconButton) stop growing at 1.5x too". Gallery's top
   // bar has no IconButtons any more; the "Search photos" field is body text, which has no cap (HIG-3).
 
-  it('HIG-11 icons grow with the phone\'s text size, up to the same cap', () => {
+  it("HIG-11 icons grow with the phone's text size, up to the same cap", () => {
     expect(iconSize(28, 1)).toBe(28);
     expect(iconSize(28, 1.2)).toBe(34);
     expect(iconSize(28, 3.1)).toBe(42);
@@ -149,9 +168,12 @@ describe('HIG-3 / HIG-11 the biggest text sizes', () => {
 
 describe('HIG-4 / HIG-5 app.json', () => {
   const expo = appJson.expo as typeof appJson.expo & { ios: { infoPlist: Record<string, unknown> } };
-  const splash = expo.plugins.find((p) => Array.isArray(p) && p[0] === 'expo-splash-screen') as [string, { backgroundColor: string; dark?: { backgroundColor: string } }];
+  const splash = expo.plugins.find((p) => Array.isArray(p) && p[0] === 'expo-splash-screen') as [
+    string,
+    { backgroundColor: string; dark?: { backgroundColor: string } },
+  ];
 
-  it('HIG-4 the launch screen is Ember\'s own background, light and dark', () => {
+  it("HIG-4 the launch screen is Ember's own background, light and dark", () => {
     expect(splash[1].backgroundColor).toBe(paletteFor('ios', false).bg);
     expect(splash[1].dark?.backgroundColor).toBe(paletteFor('ios', true).bg);
     expect(expo.android.adaptiveIcon.backgroundColor).toBe(paletteFor('android', false).bg);
@@ -170,20 +192,39 @@ describe('HIG-4 / HIG-5 app.json', () => {
 
 describe('HIG-7 Increase Contrast', () => {
   it('HIG-7 every color has a high-contrast set: secondary words 7:1 and edges 4.5:1', () => {
-    expect(THEME_NAMES).toEqual(['paper', 'avocado', 'pomegranate', 'blood-orange', 'kiwi', 'fig', 'dragon-fruit', 'watermelon', 'beet', 'red-cabbage']); // qa-tdd, Nov 23: FRUIT-1 (DEC-80), was the three DEC-68 themes
+    expect(THEME_NAMES).toEqual([
+      'paper',
+      'avocado',
+      'pomegranate',
+      'blood-orange',
+      'kiwi',
+      'fig',
+      'dragon-fruit',
+      'watermelon',
+      'beet',
+      'red-cabbage',
+    ]); // qa-tdd, Nov 23: FRUIT-1 (DEC-80), was the three DEC-68 themes
     for (const color of THEME_NAMES) {
       for (const dark of [false, true]) {
         const c = pfTheme('ios', dark, color, true);
         const normal = pfTheme('ios', dark, color);
         expect({ color, dark, muted: contrast(c.muted, c.bg) >= 7 }).toEqual({ color, dark, muted: true });
         expect({ color, dark, line: contrast(c.line, c.surface) >= 4.5 }).toEqual({ color, dark, line: true });
-        expect({ color, dark, accent: contrast(c.accent, c.bg) > contrast(normal.accent, normal.bg) }).toEqual({ color, dark, accent: true });
-        expect({ color, dark, onAccent: contrast(c.accentInk, c.accent) >= 7 }).toEqual({ color, dark, onAccent: true });
+        expect({ color, dark, accent: contrast(c.accent, c.bg) > contrast(normal.accent, normal.bg) }).toEqual({
+          color,
+          dark,
+          accent: true,
+        });
+        expect({ color, dark, onAccent: contrast(c.accentInk, c.accent) >= 7 }).toEqual({
+          color,
+          dark,
+          onAccent: true,
+        });
       }
     }
   });
 
-  it('HIG-7 the screen switches when the phone\'s Increase Contrast is on', async () => {
+  it("HIG-7 the screen switches when the phone's Increase Contrast is on", async () => {
     jest.spyOn(AccessibilityInfo, 'isDarkerSystemColorsEnabled').mockResolvedValue(true);
     jest.spyOn(AccessibilityInfo, 'isHighTextContrastEnabled').mockResolvedValue(true);
     const be = FakeBackend.withFixture();
@@ -192,8 +233,16 @@ describe('HIG-7 Increase Contrast', () => {
     const high = paletteFor('ios', false, undefined, true);
     const normal = paletteFor('ios', false);
     expect(high.muted).not.toBe(normal.muted);
-    const colors = () => screen.UNSAFE_getAllByType(Text).map((t) =>
-      ([t.props.style].flat(5).filter(Boolean).reduce((a: object, b: object) => ({ ...a, ...b }), {}) as { color?: string }).color);
+    const colors = () =>
+      screen.UNSAFE_getAllByType(Text).map(
+        (t) =>
+          (
+            [t.props.style]
+              .flat(5)
+              .filter(Boolean)
+              .reduce((a: object, b: object) => ({ ...a, ...b }), {}) as { color?: string }
+          ).color,
+      );
     await waitFor(() => expect(colors()).toContain(high.muted));
     expect(colors()).not.toContain(normal.muted);
   });
@@ -206,7 +255,9 @@ describe('HIG-8 Reduce Motion', () => {
     await seedPost(be, { caption: 'At the lake' });
     await renderApp(<PhotosScreen />, { be, user: 'jo' });
     await screen.findByText('At the lake');
-    await act(async () => { await Promise.resolve(); });
+    await act(async () => {
+      await Promise.resolve();
+    });
     fireEvent.press(screen.getByRole('button', { name: 'Post options' }));
     await screen.findByText('Who can see this');
     const modals = screen.UNSAFE_getAllByType(Modal);
@@ -230,7 +281,9 @@ describe('HIG-9 VoiceOver says who sent a photo and when', () => {
     await seedPost(be, { caption: 'At the lake', photos: 2 });
     await renderApp(<PhotosScreen />, { be, user: 'jo' });
     await screen.findByText('At the lake');
-    expect(await screen.findByRole('button', { name: /^Open photo 1 of 2 full screen, from Chase, \w{3}, \w{3} \d{1,2}$/ })).toBeTruthy();
+    expect(
+      await screen.findByRole('button', { name: /^Open photo 1 of 2 full screen, from Chase, \w{3}, \w{3} \d{1,2}$/ }),
+    ).toBeTruthy();
   });
 });
 
@@ -241,19 +294,24 @@ describe('HIG-10 bottom sheets have a grabber and close with a swipe down', () =
     await renderApp(<PhotosScreen />, { be, user: 'jo' });
     await screen.findByText('At the lake');
     fireEvent.press(screen.getByRole('button', { name: 'Post options' }));
-    expect(within(await screen.findByTestId(`more-${p.id}`)).getByTestId('sheet-grabber', { includeHiddenElements: true })).toBeTruthy();
-    fireEvent.press(screen.getByRole('button', { name: 'Close this menu' }));
+    // SPEC-BB-THEME: Building Blocks' sheet; the swipe lives on the grabber strip and the sheet is named by its words.
+    expect(
+      within(await screen.findByTestId(`more-${p.id}`)).getByTestId(`more-${p.id}-grab`, {
+        includeHiddenElements: true,
+      }),
+    ).toBeTruthy();
+    expect(screen.getByLabelText('Who can see this')).toBeTruthy();
+    fireEvent.press(screen.getByRole('button', { name: 'Close' }));
     fireEvent.press(await screen.findByTestId(`who-${p.id}`));
-    expect(within(await screen.findByTestId(`who-sheet-${p.id}`)).getByTestId('sheet-grabber', { includeHiddenElements: true })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Close who can see this' })).toBeTruthy();
+    expect(
+      within(await screen.findByTestId(`who-sheet-${p.id}`)).getByTestId(`who-sheet-${p.id}-grab`, {
+        includeHiddenElements: true,
+      }),
+    ).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Close' })).toBeTruthy();
   });
 
-  it('HIG-10 a drag down of 80 pt, or a quick flick, closes; a small nudge does not', () => {
-    expect(sheetShouldClose(100, 0.1)).toBe(true);
-    expect(sheetShouldClose(30, 1.2)).toBe(true);
-    expect(sheetShouldClose(30, 0.2)).toBe(false);
-    expect(sheetShouldClose(-120, 0)).toBe(false);
-  });
+  // The thresholds (80 pt, or a quick flick) live in Building Blocks' sheet; QA-R2 below drives the sheet itself.
 });
 
 describe('HIG-12 haptics', () => {
@@ -285,7 +343,7 @@ describe('QA-R1 HIG-2 pinch works on Android and the web too', () => {
     expect(pinchZoom(0.9, true)).toBe(true);
   });
 
-  it('QA-R1 VIEWER-5 the viewer pinches off iPhone too (the Gallery\'s zoom is never turned off on Android)', async () => {
+  it("QA-R1 VIEWER-5 the viewer pinches off iPhone too (the Gallery's zoom is never turned off on Android)", async () => {
     jest.replaceProperty(Platform, 'OS', 'android');
     const be = FakeBackend.withFixture();
     const p = await seedPost(be, { caption: 'At the lake' });
@@ -297,12 +355,50 @@ describe('QA-R1 HIG-2 pinch works on Android and the web too', () => {
 });
 
 describe('QA-R2 HIG-10 dragging a sheet down closes it', () => {
-  it('QA-R2 a release 100 pt down calls close; a nudge does not', () => {
+  const at = (y: number, active: boolean, ms: number) => ({
+    touchHistory: {
+      indexOfSingleActiveTouch: 0,
+      numberActiveTouches: active ? 1 : 0,
+      mostRecentTimeStamp: ms,
+      touchBank: [
+        {
+          touchActive: active,
+          startPageX: 0,
+          startPageY: 0,
+          startTimeStamp: 0,
+          currentPageX: 0,
+          currentPageY: y,
+          currentTimeStamp: ms,
+          previousPageX: 0,
+          previousPageY: 0,
+          previousTimeStamp: 0,
+        },
+      ],
+    },
+    nativeEvent: { touches: [] },
+  });
+  const drag = (dy: number, ms: number) => {
+    const grab = screen.getByTestId('sheet-grab');
+    act(() => {
+      grab.props.onResponderGrant(at(0, true, 1));
+    });
+    act(() => {
+      grab.props.onResponderMove(at(dy, true, ms));
+    });
+    act(() => {
+      grab.props.onResponderRelease(at(dy, false, ms));
+    });
+  };
+  it('QA-R2 a release 100 pt down calls close; a slow 20 pt nudge does not', () => {
     const close = jest.fn();
-    const cfg = sheetPan(() => close());
-    cfg.onPanResponderRelease!({} as never, { dy: 20, vy: 0.1 } as never);
+    renderWithTheme(
+      <BottomSheet testID="sheet" label="Sheet" onClose={close}>
+        <Text>hi</Text>
+      </BottomSheet>,
+    );
+    drag(20, 1000);
     expect(close).not.toHaveBeenCalled();
-    cfg.onPanResponderRelease!({} as never, { dy: 100, vy: 0.1 } as never);
+    drag(100, 100);
     expect(close).toHaveBeenCalledTimes(1);
   });
 });
@@ -331,7 +427,9 @@ describe('QA-R4 HIG-8 turning Reduce Motion on while the app is open', () => {
     await renderApp(<PhotosScreen />, { be, user: 'jo' });
     await screen.findByText('At the lake');
     expect(handlers.reduceMotionChanged).toBeDefined();
-    await act(async () => { handlers.reduceMotionChanged!(true); });
+    await act(async () => {
+      handlers.reduceMotionChanged!(true);
+    });
     fireEvent.press(screen.getByRole('button', { name: 'Post options' }));
     await screen.findByText('Who can see this');
     expect(screen.UNSAFE_getAllByType(Modal).map((m) => m.props.animationType)).toEqual(['fade']);

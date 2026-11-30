@@ -14,7 +14,7 @@ import { FIXTURE, FakeBackend } from '../../api/fake/FakeBackend';
 import type { Circle } from '../../api/types';
 import { memoryKV, type KV } from '../../platform/kv';
 import { renderApp } from '../../test/renderApp';
-import { paletteFor } from '../../ui/theme';
+import { paletteFor } from '@holroyd/building-blocks/native';
 import { ShareScreen } from '../ShareScreen';
 
 const mockWin = { width: 750, height: 1334, scale: 2, fontScale: 1 };
@@ -25,7 +25,9 @@ const light = () => paletteFor(Platform.OS as 'ios', false);
 const slow = { timeout: 5000 };
 
 type Inst = ReturnType<typeof screen.getByTestId>;
-const flat = (s: unknown) => (StyleSheet.flatten((typeof s === 'function' ? (s as (p: object) => unknown)({ pressed: false }) : s) as never) ?? {}) as Record<string, unknown>;
+const flat = (s: unknown) =>
+  (StyleSheet.flatten((typeof s === 'function' ? (s as (p: object) => unknown)({ pressed: false }) : s) as never) ??
+    {}) as Record<string, unknown>;
 const isHost = (n: Inst) => typeof n.type === 'string';
 function wordsIn(root: Inst): string {
   const parts: string[] = [];
@@ -37,7 +39,10 @@ function wordsIn(root: Inst): string {
   return parts.join(' ').replace(/\s+/g, ' ').trim();
 }
 const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-const tiles = () => screen.UNSAFE_root.findAll((n: Inst) => isHost(n) && /, \d+ (person|people), (not )?picked$/.test(String(n.props.accessibilityLabel ?? ''))) as Inst[];
+const tiles = () =>
+  screen.UNSAFE_root.findAll(
+    (n: Inst) => isHost(n) && /, \d+ (person|people), (not )?picked$/.test(String(n.props.accessibilityLabel ?? '')),
+  ) as Inst[];
 const tile = (name: string) => screen.getByLabelText(new RegExp(`^${esc(name)}, \\d+ (person|people), (not )?picked$`));
 /** Columns from a tile's width (or flexBasis) as a share of its row, on the tile or one of its two wrappers. */
 const across = (t: Inst) => {
@@ -60,9 +65,21 @@ function phone(width: number, fontScale = 1) {
 
 /** Groups with only short words in their names (the widest, "Everyone", fits a 3-across tile on a 360 px phone). */
 function shortCircles(): Circle[] {
-  const g = (id: string, name: string, names: string[], kind: Circle['kind'] = 'group'): Circle => ({ circle_id: id, name, member_count: names.length, member_names: names, kind, parent_ids: [] });
+  const g = (id: string, name: string, names: string[], kind: Circle['kind'] = 'group'): Circle => ({
+    circle_id: id,
+    name,
+    member_count: names.length,
+    member_names: names,
+    kind,
+    parent_ids: [],
+  });
   return [
-    g(FIXTURE.circles.everyone.id, 'Everyone', ['Alex', 'Chase', 'Grandma Jo', 'Grandpa Earl', 'Nana Ruth'], 'everyone'),
+    g(
+      FIXTURE.circles.everyone.id,
+      'Everyone',
+      ['Alex', 'Chase', 'Grandma Jo', 'Grandpa Earl', 'Nana Ruth'],
+      'everyone',
+    ),
     g(FIXTURE.circles.dadSide.id, 'Our house', ['Alex', 'Chase']),
     g(FIXTURE.circles.momSide.id, 'Cousins', ['Aunt Kim', 'Chase', 'Tammy']),
   ];
@@ -87,7 +104,10 @@ async function openPostcard(opts: { circles?: Circle[]; kv?: KV; step1?: boolean
   await waitFor(() => expect(tiles().length).toBe(3), slow);
 }
 
-afterEach(() => { jest.restoreAllMocks(); Object.assign(mockWin, { width: 750, height: 1334, scale: 2, fontScale: 1 }); });
+afterEach(() => {
+  jest.restoreAllMocks();
+  Object.assign(mockWin, { width: 750, height: 1334, scale: 2, fontScale: 1 });
+});
 
 describe('GUX-R1 face-tile names stay inside their tile', () => {
   it('GUX-R1 360 px phone: "Grandparents" (113 px) is wider than a 3-across tile (103 px), so the tiles go 2 across', async () => {
@@ -108,7 +128,7 @@ describe('GUX-R1 face-tile names stay inside their tile', () => {
     expect(tiles().map(across)).toEqual([2, 2, 2]);
   });
 
-  it('GUX-R1 (DEC-91) the phone\'s text at 130% and at 120%: 2 across with short names on a wide phone (a name that would spill goes 1 across)', async () => {
+  it("GUX-R1 (DEC-91) the phone's text at 130% and at 120%: 2 across with short names on a wide phone (a name that would spill goes 1 across)", async () => {
     phone(430, 1.3);
     await openPostcard({ circles: shortCircles() });
     expect(tiles().map(across)).toEqual([2, 2, 2]);
@@ -133,12 +153,15 @@ describe('GUX-R1 face-tile names stay inside their tile', () => {
     expect(wordsIn(t)).toContain(DAD);
     const nameText = (t.findAll((n: Inst) => n.type === Text) as Inst[]).find((n) => wordsIn(n) === DAD)!;
     expect(nameText).toBeTruthy();
-    expect({ lines: nameText.props.numberOfLines ?? null, fit: nameText.props.adjustsFontSizeToFit ?? false }).toEqual({ lines: null, fit: false });
+    expect({ lines: nameText.props.numberOfLines ?? null, fit: nameText.props.adjustsFontSizeToFit ?? false }).toEqual({
+      lines: null,
+      fit: false,
+    });
   });
 });
 
 describe('GUX-R2 the Add tile is an outline, not a grey box', () => {
-  it('GUX-R2 (DEC-91) Add: dashed c.line border, no fill, "Add" in the accent (on step 1, where the photos are)', async () => {
+  it('GUX-R2 (DEC-91) Add: dashed c.tabLine border (a 3:1 edge, from Building Blocks), no fill, "Add" in the accent (on step 1, where the photos are)', async () => {
     await openPostcard({ step1: true });
     const c = light();
     const add = screen.getAllByRole('button').find((b) => wordsIn(b) === 'Add')!;
@@ -151,7 +174,7 @@ describe('GUX-R2 the Add tile is an outline, not a grey box', () => {
       edgeShown: Number(s.borderWidth ?? 0) > 0,
       fill: s.backgroundColor === undefined || s.backgroundColor === 'transparent' ? 'none' : s.backgroundColor,
       word: flat(word.props.style).color,
-    }).toEqual({ dashed: 'dashed', edge: c.line, edgeShown: true, fill: 'none', word: c.accent });
+    }).toEqual({ dashed: 'dashed', edge: c.tabLine, edgeShown: true, fill: 'none', word: c.accent });
   });
 });
 
@@ -163,11 +186,16 @@ describe('GUX-R3 the note sits on the card', () => {
     expect(input.props.accessibilityLabel).toBe('Say something, optional');
     // The input and its own wrapper (the field), up to the card.
     const chain: Inst[] = [];
-    for (let n: Inst | null = input, i = 0; n && i < 3 && n.props.testID !== 'share-card'; n = n.parent, i++) chain.push(n);
+    for (let n: Inst | null = input, i = 0; n && i < 3 && n.props.testID !== 'share-card'; n = n.parent, i++)
+      chain.push(n);
     const styles = chain.map((n) => flat(n.props.style));
     const fills = styles.map((s) => s.backgroundColor).filter((b) => b !== undefined && b !== 'transparent');
-    const underline = styles.find((s) => s.borderBottomWidth === StyleSheet.hairlineWidth && (s.borderBottomColor ?? s.borderColor) === c.line);
-    const box = styles.find((s) => Number(s.borderWidth ?? 0) > 0 && s.borderColor !== 'transparent' && s.borderBottomWidth === undefined);
+    const underline = styles.find(
+      (s) => s.borderBottomWidth === StyleSheet.hairlineWidth && (s.borderBottomColor ?? s.borderColor) === c.line,
+    );
+    const box = styles.find(
+      (s) => Number(s.borderWidth ?? 0) > 0 && s.borderColor !== 'transparent' && s.borderBottomWidth === undefined,
+    );
     expect({ fills, underline: !!underline, boxEdge: !!box }).toEqual({ fills: [], underline: false, boxEdge: false });
   });
 });
@@ -180,14 +208,30 @@ describe('GUX-R4 the picked mark', () => {
     const picked = screen.getByLabelText(new RegExp(`^${esc(DAD)}, \\d+ people, picked$`));
     const hosts = picked.findAll((n: Inst) => isHost(n)) as Inst[];
     // The ring is the host drawn with the accent border.
-    const ring = hosts.find((n) => flat(n.props.style).borderColor === c.accent && Number(flat(n.props.style).borderWidth ?? 0) > 0);
+    const ring = hosts.find(
+      (n) => flat(n.props.style).borderColor === c.accent && Number(flat(n.props.style).borderWidth ?? 0) > 0,
+    );
     const symbols = picked.findAll((n: Inst) => /check/.test(JSON.stringify(n.props.name ?? ''))) as Inst[];
-    const filledGlyph = symbols.some((s) => /checkmark\.circle\.fill/.test(JSON.stringify(s.props.name)) && s.props.tintColor === c.accent);
-    const filledDisc = hosts.some((n) => flat(n.props.style).backgroundColor === c.accent
-      && (n.findAll((m: Inst) => /check/.test(JSON.stringify(m.props.name ?? '')) && m.props.tintColor === c.accentInk) as Inst[]).length > 0);
-    const outlined = symbols.some((s) => /"checkmark\.circle"|"check_circle_outline"/.test(JSON.stringify(s.props.name)));
-    expect({ ringTint: ring && flat(ring.props.style).backgroundColor, filledCheck: filledGlyph || filledDisc, outlined })
-      .toEqual({ ringTint: c.accentSoft, filledCheck: true, outlined: false });
+    const filledGlyph = symbols.some(
+      (s) => /checkmark\.circle\.fill/.test(JSON.stringify(s.props.name)) && s.props.tintColor === c.accent,
+    );
+    const filledDisc = hosts.some(
+      (n) =>
+        flat(n.props.style).backgroundColor === c.accent &&
+        (
+          n.findAll(
+            (m: Inst) => /check/.test(JSON.stringify(m.props.name ?? '')) && m.props.tintColor === c.accentInk,
+          ) as Inst[]
+        ).length > 0,
+    );
+    const outlined = symbols.some((s) =>
+      /"checkmark\.circle"|"check_circle_outline"/.test(JSON.stringify(s.props.name)),
+    );
+    expect({
+      ringTint: ring && flat(ring.props.style).backgroundColor,
+      filledCheck: filledGlyph || filledDisc,
+      outlined,
+    }).toEqual({ ringTint: c.accentSoft, filledCheck: true, outlined: false });
   });
 
   it('GUX-R4 not picked: no tint inside the ring and no check', async () => {

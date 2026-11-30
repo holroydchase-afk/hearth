@@ -4,7 +4,7 @@
 // Back button); iPhone's swipe back stays on. The paper shows behind a screen as it slides.
 import { Stack } from 'expo-router';
 import React from 'react';
-import { useTheme } from '../ui/theme';
+import { useTheme } from '@holroyd/building-blocks/native';
 export function TabStack() {
   const { c } = useTheme();
   return <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: c.bg } }} />;

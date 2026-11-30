@@ -22,7 +22,7 @@ import { seedPost } from '../../test/seed';
 import { FeedScreen, GalleryScreen, MoreScreen } from '../../test/redesignScreens';
 import { renderApp, screenWords } from '../../test/renderApp';
 import { tapSearchField } from '../../test/galleryEntry';
-import { paletteFor } from '../../ui/theme';
+import { paletteFor } from '@holroyd/building-blocks/native';
 import { HelpScreen } from '../HelpScreen';
 import { ShareScreen } from '../ShareScreen';
 
@@ -35,7 +35,9 @@ const slow = { timeout: 5000 };
 const GROUP_NAMES = /Grandparents –|Dad's side|Mom's side|\bgroups?\b/i;
 
 type Inst = ReturnType<typeof screen.getByTestId>;
-const flat = (s: unknown) => (StyleSheet.flatten((typeof s === 'function' ? (s as (p: object) => unknown)({ pressed: false }) : s) as never) ?? {}) as Record<string, unknown>;
+const flat = (s: unknown) =>
+  (StyleSheet.flatten((typeof s === 'function' ? (s as (p: object) => unknown)({ pressed: false }) : s) as never) ??
+    {}) as Record<string, unknown>;
 const isHost = (n: Inst) => typeof n.type === 'string';
 const isView = (n: Inst) => (n.type as unknown) === 'View';
 /** All host nodes in document order. */
@@ -58,7 +60,13 @@ function neutral(v: unknown): boolean {
   let rgb: number[] | null = null;
   const hex = /^#([0-9a-f]{6})$/i.exec(s) ?? /^#([0-9a-f]{3})$/i.exec(s);
   if (hex) {
-    const h = hex[1]!.length === 3 ? hex[1]!.split('').map((x) => x + x).join('') : hex[1]!;
+    const h =
+      hex[1]!.length === 3
+        ? hex[1]!
+            .split('')
+            .map((x) => x + x)
+            .join('')
+        : hex[1]!;
     rgb = [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16));
   } else {
     const m = /rgba?\(\s*(\d+),\s*(\d+),\s*(\d+)/.exec(s);
@@ -69,10 +77,14 @@ function neutral(v: unknown): boolean {
   // gray counts as neutral too; the family accent and its tint still don't.
   return Math.max(...rgb) - Math.min(...rgb) <= 8 || PAGE_GRAYS.has(s.toUpperCase());
 }
-const PAGE_GRAYS = new Set([false, true].flatMap((d) => [false, true].flatMap((hi) => {
-  const p = paletteFor('ios', d, 'paper', hi);
-  return [p.bg, p.surface, p.ink, p.muted, p.line, p.fill, p.photo].map((v) => v.toUpperCase());
-})));
+const PAGE_GRAYS = new Set(
+  [false, true].flatMap((d) =>
+    [false, true].flatMap((hi) => {
+      const p = paletteFor('ios', d, 'paper', hi);
+      return [p.bg, p.surface, p.ink, p.muted, p.line, p.fill, p.photo].map((v) => v.toUpperCase());
+    }),
+  ),
+);
 
 // ---------------------------------------------------------------------------------------------------------------
 // GUX-R1: a top-left text back button "‹ More" / "‹ Gallery".
@@ -166,11 +178,24 @@ function boxesInBoxes(skip?: Inst): string[] {
   const out: string[] = [];
   for (const n of screen.UNSAFE_root.findAll((x: Inst) => isView(x)) as Inst[]) {
     if (!n.findAll((x: Inst) => x.type === Text).length) continue;
-    if (skip) { let inSkip = false; for (let p: Inst | null = n; p; p = p.parent) if (p === skip) { inSkip = true; break; } if (inSkip) continue; }
+    if (skip) {
+      let inSkip = false;
+      for (let p: Inst | null = n; p; p = p.parent)
+        if (p === skip) {
+          inSkip = true;
+          break;
+        }
+      if (inSkip) continue;
+    }
     if (allowed.has(String(flat(n.props.style).backgroundColor))) continue;
     let outer: Inst | null = null;
-    for (let p = n.parent; p; p = p.parent) if (isView(p) && isBox(p, null)) { outer = p; break; }
-    if (outer && isBox(n, fillOf(outer))) out.push(n.props.accessibilityLabel ?? (wordsIn(n).slice(0, 40) || '(no words)'));
+    for (let p = n.parent; p; p = p.parent)
+      if (isView(p) && isBox(p, null)) {
+        outer = p;
+        break;
+      }
+    if (outer && isBox(n, fillOf(outer)))
+      out.push(n.props.accessibilityLabel ?? (wordsIn(n).slice(0, 40) || '(no words)'));
   }
   return out;
 }
@@ -255,12 +280,21 @@ describe('GUX-R5 the Feed screen is titled Feed', () => {
 // ---------------------------------------------------------------------------------------------------------------
 
 describe('GUX-R6 the card names who can see it', () => {
-  async function card(user: 'jo' | 'earl' | 'ruth' | 'chase', circle: string, bigText?: boolean) {
+  async function card(user: 'jo' | 'earl' | 'ruth' | 'chase', circle: string, easyView?: boolean) {
     const be = FakeBackend.withFixture();
     const { id } = await seedPost(be, { caption: 'At the lake', circles: [circle] });
-    // UX-R35 (engineer, flagged for qa-tdd): Bigger text names one person; `bigText: false` keeps RD-70's two names.
-    const kv = bigText === undefined ? undefined
-      : memoryKV({ [`hearth.prefs.v1.${FIXTURE.users[user].id}`]: JSON.stringify({ bigText, notify: 'push', look: 'light', color: 'ember' }) });
+    // UX-R35 (engineer, flagged for qa-tdd): Bigger text names one person; `easyView: false` keeps RD-70's two names.
+    const kv =
+      easyView === undefined
+        ? undefined
+        : memoryKV({
+            [`hearth.prefs.v1.${FIXTURE.users[user].id}`]: JSON.stringify({
+              easyView,
+              notify: 'push',
+              look: 'light',
+              color: 'ember',
+            }),
+          });
     await renderApp(<FeedScreen />, { be, user, kv });
     return { id };
   }
@@ -283,7 +317,7 @@ describe('GUX-R6 the card names who can see it', () => {
   });
 
   // Chase, Nov 16 (DEC-60): "Names". Reverses WHO-10 / LIVE-4 (Nov 5).
-  it('GUX-R6 DEC-49 the sender sees people\'s names on that line too, never the group\'s title', async () => {
+  it("GUX-R6 DEC-49 the sender sees people's names on that line too, never the group's title", async () => {
     const { id } = await card('chase', dadSide.id);
     const who = await screen.findByTestId(`who-${id}`, {}, slow);
     expect(wordsIn(who)).toMatch(/can see this\.$/);
@@ -292,7 +326,7 @@ describe('GUX-R6 the card names who can see it', () => {
   });
 
   // Privacy both ways for the names line (GUX-R6, DEC-60).
-  it('GUX-R6 privacy both ways: Nana Ruth (not in Dad\'s side) is never named, and she never sees that post', async () => {
+  it("GUX-R6 privacy both ways: Nana Ruth (not in Dad's side) is never named, and she never sees that post", async () => {
     const { id } = await card('jo', dadSide.id);
     const who = await screen.findByTestId(`who-${id}`, {}, slow);
     expect(wordsIn(who)).not.toMatch(/Nana Ruth/);
@@ -310,7 +344,11 @@ describe('GUX-R6 the card names who can see it', () => {
     const { id } = await card('jo', dadSide.id);
     fireEvent.press(await screen.findByTestId(`who-${id}`, {}, slow));
     const sheet = await screen.findByTestId(`who-sheet-${id}`);
-    expect(within(sheet).getAllByTestId('person-name').map((p) => p.props.children)).toEqual(['You', 'Alex', 'Chase', 'Grandpa Earl']);
+    expect(
+      within(sheet)
+        .getAllByTestId('person-name')
+        .map((p) => p.props.children),
+    ).toEqual(['You', 'Alex', 'Chase', 'Grandpa Earl']);
   });
 });
 
@@ -347,7 +385,9 @@ describe('GUX-R8 Previous left and Done right, on one row', () => {
   it('GUX-R8 from step 2, Previous and Next (Done on the last) share one row, Previous first', async () => {
     const { be, kv } = await joWithNew(['One', 'Two', 'Three']);
     await renderApp(<GalleryScreen />, { be, kv, user: 'jo' });
-    fireEvent.press(within(await screen.findByTestId('new-for-you')).getByRole('button', { name: /^See all(?! the photos)/ }));
+    fireEvent.press(
+      within(await screen.findByTestId('new-for-you')).getByRole('button', { name: /^See all(?! the photos)/ }),
+    );
     await screen.findByTestId('new-one-at-a-time');
     fireEvent.press(screen.getByRole('button', { name: 'Next new photo' }));
     await screen.findByText('Two');
@@ -356,7 +396,11 @@ describe('GUX-R8 Previous left and Done right, on one row', () => {
       const next = screen.getByRole('button', { name: forward });
       // The nearest row holding Previous also holds the forward button, and Previous comes first.
       let row: Inst | null = null;
-      for (let n = prev.parent; n; n = n.parent) if (isHost(n) && flat(n.props.style).flexDirection === 'row') { row = n; break; }
+      for (let n = prev.parent; n; n = n.parent)
+        if (isHost(n) && flat(n.props.style).flexDirection === 'row') {
+          row = n;
+          break;
+        }
       const order = hostOrder();
       expect({
         forward,
@@ -380,20 +424,33 @@ describe('GUX-R8 Previous left and Done right, on one row', () => {
  *  (Share's picked face tile). */
 function accentCheck(row: Inst): boolean {
   const { accent, accentInk } = light();
-  const symbols = row.findAll((n: Inst) => n.type === SymbolView && /check/.test(JSON.stringify(n.props.name)) && n.props.tintColor === accent);
-  const ticks = row.findAll((n: Inst) => n.type === Text && /[✓✔]/.test(String(n.props.children)) && flat(n.props.style).color === accent);
-  const discs = row.findAll((n: Inst) => typeof n.type === 'string' && flat(n.props.style).backgroundColor === accent
-    && n.findAll((m: Inst) => m.type === SymbolView && /check/.test(JSON.stringify(m.props.name)) && m.props.tintColor === accentInk).length > 0);
+  const symbols = row.findAll(
+    (n: Inst) => n.type === SymbolView && /check/.test(JSON.stringify(n.props.name)) && n.props.tintColor === accent,
+  );
+  const ticks = row.findAll(
+    (n: Inst) => n.type === Text && /[✓✔]/.test(String(n.props.children)) && flat(n.props.style).color === accent,
+  );
+  const discs = row.findAll(
+    (n: Inst) =>
+      typeof n.type === 'string' &&
+      flat(n.props.style).backgroundColor === accent &&
+      n.findAll(
+        (m: Inst) =>
+          m.type === SymbolView && /check/.test(JSON.stringify(m.props.name)) && m.props.tintColor === accentInk,
+      ).length > 0,
+  );
   return symbols.length + ticks.length + discs.length > 0;
 }
 
 describe('GUX-R9 neutral avatars and accent check marks', () => {
-  it('GUX-R9 the post\'s sender avatar is a neutral grey, not tinted with the family color', async () => {
+  it("GUX-R9 the post's sender avatar is a neutral grey, not tinted with the family color", async () => {
     const be = FakeBackend.withFixture();
     const { id } = await seedPost(be, { caption: 'Lake day' });
     await renderApp(<FeedScreen />, { be, user: 'jo' });
     const head = await screen.findByTestId(`card-head-${id}`);
-    const fills = (head.findAll((n: Inst) => isView(n)) as Inst[]).map((n) => flat(n.props.style).backgroundColor).filter((v) => !noColor(v));
+    const fills = (head.findAll((n: Inst) => isView(n)) as Inst[])
+      .map((n) => flat(n.props.style).backgroundColor)
+      .filter((v) => !noColor(v));
     expect(fills.length).toBeGreaterThan(0); // the avatar circle has a fill
     expect(fills.filter((v) => !neutral(v))).toEqual([]);
   });
@@ -404,7 +461,9 @@ describe('GUX-R9 neutral avatars and accent check marks', () => {
     await renderApp(<FeedScreen />, { be, user: 'jo' });
     fireEvent.press(await screen.findByTestId(`who-${id}`, {}, slow));
     const sheet = await screen.findByTestId(`who-sheet-${id}`);
-    const fills = (sheet.findAll((n: Inst) => isView(n)) as Inst[]).map((n) => flat(n.props.style).backgroundColor).filter((v) => !noColor(v) && v !== light().bg && v !== light().surface);
+    const fills = (sheet.findAll((n: Inst) => isView(n)) as Inst[])
+      .map((n) => flat(n.props.style).backgroundColor)
+      .filter((v) => !noColor(v) && v !== light().bg && v !== light().surface);
     expect(fills.filter((v) => !neutral(v))).toEqual([]);
   });
 
@@ -413,9 +472,13 @@ describe('GUX-R9 neutral avatars and accent check marks', () => {
     fireEvent.press(await screen.findByRole('button', { name: 'Light or dark' }));
     const picked = await screen.findByRole('radio', { name: 'Same as my phone (Recommended)' });
     expect(picked.props.accessibilityState).toMatchObject({ checked: true });
-    expect({ fill: flat(picked.props.style).backgroundColor, neutral: neutral(flat(picked.props.style).backgroundColor) }).toMatchObject({ neutral: true });
+    expect({
+      fill: flat(picked.props.style).backgroundColor,
+      neutral: neutral(flat(picked.props.style).backgroundColor),
+    }).toMatchObject({ neutral: true });
     expect(accentCheck(picked)).toBe(true);
-    for (const name of ['Light screen', 'Dark screen']) expect({ name, check: accentCheck(screen.getByRole('radio', { name })) }).toEqual({ name, check: false });
+    for (const name of ['Light screen', 'Dark screen'])
+      expect({ name, check: accentCheck(screen.getByRole('radio', { name })) }).toEqual({ name, check: false });
   });
 
   // Retargeted Nov 19 by qa-tdd for DEC-73 (SHARE-PC-7/8): nothing is pre-picked, so the tile is tapped first.
@@ -442,7 +505,8 @@ describe('GUX-R10 Help', () => {
     const r = await renderApp(<HelpScreen />, { user: 'jo' });
     await screen.findByText('How should we tell you about new photos?');
     expect(screen.queryByText(/Easy view|Bigger text/)).toBeNull();
-    for (const name of ['Light screen', 'Dark screen', 'Same as my phone (Recommended)']) expect(screen.queryByRole('radio', { name })).toBeNull();
+    for (const name of ['Light screen', 'Dark screen', 'Same as my phone (Recommended)'])
+      expect(screen.queryByRole('radio', { name })).toBeNull();
     expect(screen.queryByText('Light or dark screen')).toBeNull();
     r.unmount();
     await renderApp(<MoreScreen />, { user: 'jo' });

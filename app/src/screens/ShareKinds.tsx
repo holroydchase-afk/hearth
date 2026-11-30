@@ -9,8 +9,8 @@ import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import type { CreatePostArgs } from '../api/HearthApi';
 import { toApiError } from '../errors/messages';
 import { dayLabel, parseIso } from '@holroyd/building-blocks/app-kit';
-import { Button, SystemIcon, noWebOutline, type Icon } from '../ui/kit';
-import { FONT, RADIUS, SPACE, photoShadow, useTheme } from '../ui/theme';
+import { Button, type Icon, noWebOutline, photoShadow, RADIUS, SPACE, useTheme } from '@holroyd/building-blocks/native';
+import { SystemIcon } from '../ui/SystemIcon';
 import { useTypingField } from '../ui/typing';
 
 export type PostKind = 'event' | 'news' | 'saying';
@@ -28,7 +28,7 @@ export function showsKinds(features: readonly string[], role: string | undefined
 
 /** SHARE-ST-31 / SHARE-ST-32: three equal tiles in a row; with Easy view on, one full-width tile per row, icon left. */
 export function KindsRow({ onPick }: { onPick: (k: PostKind) => void }) {
-  const { c, type, bigText: easy, dark } = useTheme();
+  const { c, text, easyView: easy, dark } = useTheme();
   return (
     <View testID="share-kinds" style={[styles.row, { flexDirection: easy ? 'column' : 'row' }]}>
       {POST_KINDS.map((K) => (
@@ -47,7 +47,7 @@ export function KindsRow({ onPick }: { onPick: (k: PostKind) => void }) {
           <SystemIcon icon={K.icon} color={c.accent} size={easy ? 30 : 26} />
           <Text
             testID={`share-kind-word-${K.kind}`}
-            style={{ ...type.headline, color: c.ink, textAlign: easy ? 'left' : 'center' }}
+            style={{ ...text('headline'), color: c.ink, textAlign: easy ? 'left' : 'center' }}
           >
             {K.word}
           </Text>
@@ -175,10 +175,10 @@ export function OpenInput({
   onSubmitEditing?: () => void;
   maxLength?: number;
 }) {
-  const { c, type } = useTheme();
+  const { c, type, font } = useTheme();
   const typing = useTypingField(); // UX-R1: the tab bar steps aside while this box is focused
   const many = !!big || !!note; // the kind's big box, or Photos' note box: several lines
-  const s = big ? type.title3 : type.body;
+  const s = big ? type.title3 : type.body; // sizes only; the font comes from font()
   const input = (
     <TextInput
       testID={big ? 'share-words' : undefined}
@@ -198,7 +198,7 @@ export function OpenInput({
       onBlur={typing.onBlur}
       style={[
         styles.input,
-        { color: c.ink, fontFamily: FONT.regular, fontSize: s.fontSize, lineHeight: s.lineHeight },
+        { color: c.ink, ...font('regular'), fontSize: s.fontSize, lineHeight: s.lineHeight },
         big ? styles.inputBig : note ? styles.inputNote : styles.inputOne,
         noWebOutline(),
       ]}
@@ -210,7 +210,7 @@ export function OpenInput({
 
 /** FLOW-3 / FLOW-4: a quiet pill with an icon and a verb; once set, it shows the value. 48 pt (60 in Easy view). */
 export function Chip({ icon, label, set, onPress }: { icon: Icon; label: string; set: boolean; onPress: () => void }) {
-  const { c, type, os, bigText } = useTheme();
+  const { c, text, os, easyView } = useTheme();
   return (
     <Pressable
       accessibilityRole="button"
@@ -220,7 +220,7 @@ export function Chip({ icon, label, set, onPress }: { icon: Icon; label: string;
       style={({ pressed }) => [
         styles.chip,
         {
-          minHeight: bigText ? 60 : 48,
+          minHeight: easyView ? 60 : 48,
           backgroundColor: c.accentSoft,
           borderColor: c.tabLine,
           opacity: pressed && os !== 'android' ? 0.7 : 1,
@@ -230,7 +230,7 @@ export function Chip({ icon, label, set, onPress }: { icon: Icon; label: string;
       <View testID="chip-icon">
         <SystemIcon icon={icon} color={c.accent} />
       </View>
-      <Text numberOfLines={2} style={[{ flexShrink: 1, color: c.ink }, set ? type.headline : type.body]}>
+      <Text numberOfLines={2} style={[{ flexShrink: 1, color: c.ink }, set ? text('headline') : text('body')]}>
         {label}
       </Text>
     </Pressable>

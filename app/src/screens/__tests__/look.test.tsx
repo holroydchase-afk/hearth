@@ -9,7 +9,7 @@ import { StyleSheet } from 'react-native';
 import { FIXTURE, FakeBackend } from '../../api/fake/FakeBackend';
 import { seedPost } from '../../test/seed';
 import { renderApp } from '../../test/renderApp';
-import { SPACE } from '../../ui/theme';
+import { SPACE } from '@holroyd/building-blocks/native';
 import { PhotosScreen } from '../PhotosScreen';
 
 const { dadSide } = FIXTURE.circles;

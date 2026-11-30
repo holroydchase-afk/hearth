@@ -21,7 +21,7 @@ import { FIXTURE, FakeBackend } from '../../api/fake/FakeBackend';
 import { memoryKV } from '../../platform/kv';
 import { seedPost } from '../../test/seed';
 import { expectGrandparentSafe, renderApp, screenWords } from '../../test/renderApp';
-import { paletteFor } from '../../ui/theme';
+import { paletteFor } from '@holroyd/building-blocks/native';
 import { GalleryScreen } from '../../test/redesignScreens';
 
 const { dadSide, momSide, everyone } = FIXTURE.circles;
@@ -41,18 +41,40 @@ const daysBack = (n: number) => {
   return d;
 };
 const SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-const LONG = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+const LONG = [
+  'January',
+  'February',
+  'March',
+  'April',
+  'May',
+  'June',
+  'July',
+  'August',
+  'September',
+  'October',
+  'November',
+  'December',
+];
 const GREETING = /^Good (morning|afternoon|evening), Grandma Jo$/;
 const GROUP_NAMES = /\bgroups?\b|Grandparents –|Dad's side|Mom's side/i;
 const light = () => paletteFor(Platform.OS as 'ios', false);
 
 type Inst = ReturnType<typeof screen.getByTestId>;
-const flat = (s: unknown) => (StyleSheet.flatten((typeof s === 'function' ? (s as (p: object) => unknown)({ pressed: false }) : s) as never) ?? {}) as Record<string, unknown>;
-const ids = (prefix: string, root?: Inst) => (root ? within(root).queryAllByTestId(new RegExp(`^${prefix}`)) : screen.queryAllByTestId(new RegExp(`^${prefix}`))).map((t) => String(t.props.testID).slice(prefix.length));
+const flat = (s: unknown) =>
+  (StyleSheet.flatten((typeof s === 'function' ? (s as (p: object) => unknown)({ pressed: false }) : s) as never) ??
+    {}) as Record<string, unknown>;
+const ids = (prefix: string, root?: Inst) =>
+  (root
+    ? within(root).queryAllByTestId(new RegExp(`^${prefix}`))
+    : screen.queryAllByTestId(new RegExp(`^${prefix}`))
+  ).map((t) => String(t.props.testID).slice(prefix.length));
 const gridTiles = () => ids('gallery-tile-', screen.getByTestId('gallery-grid'));
 const newTiles = () => within(screen.getByTestId('new-for-you')).getAllByTestId(/^new-tile-/);
 /** Document order of testIDs. */
-const order = () => (screen.UNSAFE_root.findAll((n: Inst) => typeof n.type === 'string' && typeof n.props.testID === 'string') as Inst[]).map((n) => String(n.props.testID));
+const order = () =>
+  (
+    screen.UNSAFE_root.findAll((n: Inst) => typeof n.type === 'string' && typeof n.props.testID === 'string') as Inst[]
+  ).map((n) => String(n.props.testID));
 function wordsIn(root: Inst): string {
   const parts: string[] = [];
   const walk = (c: unknown) => {
@@ -72,7 +94,10 @@ function backdate(be: FakeBackend, id: string, iso: string) {
   be.state.posts[id]!.created_at = iso;
 }
 const mediaOf = (be: FakeBackend, postId: string) =>
-  Object.values(be.state.media).filter((m) => m.post === postId).sort((a, b) => a.position - b.position).map((m) => m.id);
+  Object.values(be.state.media)
+    .filter((m) => m.post === postId)
+    .sort((a, b) => a.position - b.position)
+    .map((m) => m.id);
 
 /** Jo visited earlier today; one post she has seen (last week), then the `fresh` ones since. */
 async function joWithNew(fresh: Array<{ caption: string; photos?: number; author?: string; circles?: string[] }>) {
@@ -93,7 +118,13 @@ async function twoMonths() {
   back.setHours(12, 0, 0, 0);
   backdate(be, old.id, back.toISOString());
   const recent = await seedPost(be, { caption: 'Today', photos: 1 });
-  return { be, old: old.id, recent: recent.id, back, kv: memoryKV({ [KEY(jo.id)]: new Date(Date.now() + HOUR).toISOString() }) };
+  return {
+    be,
+    old: old.id,
+    recent: recent.id,
+    back,
+    kv: memoryKV({ [KEY(jo.id)]: new Date(Date.now() + HOUR).toISOString() }),
+  };
 }
 
 describe('RD-18 Gallery is the photo grid', () => {
@@ -105,12 +136,20 @@ describe('RD-18 Gallery is the photo grid', () => {
     const grid = await screen.findByTestId('gallery-grid');
     await waitFor(() => expect(ids('gallery-tile-', grid).length).toBe(3));
     const now = new Date();
-    const months = within(grid).getAllByRole('header').map((h) => h.props.accessibilityLabel ?? wordsIn(h));
-    expect(months).toEqual([`${LONG[now.getMonth()]} ${now.getFullYear()}`, `${LONG[back.getMonth()]} ${back.getFullYear()}`]);
+    const months = within(grid)
+      .getAllByRole('header')
+      .map((h) => h.props.accessibilityLabel ?? wordsIn(h));
+    expect(months).toEqual([
+      `${LONG[now.getMonth()]} ${now.getFullYear()}`,
+      `${LONG[back.getMonth()]} ${back.getFullYear()}`,
+    ]);
     expect(gridTiles()).toEqual([...mediaOf(be, recent), ...mediaOf(be, old)]); // newest first; a post's photos keep their order
     for (const t of within(grid).getAllByTestId(/^gallery-tile-/)) {
       const s = flat(t.props.style);
-      expect({ wideOrSquare: [1, 1.5].includes(Number(s.aspectRatio)), corner: cornerOf(t) }).toEqual({ wideOrSquare: true, corner: 16 });
+      expect({ wideOrSquare: [1, 1.5].includes(Number(s.aspectRatio)), corner: cornerOf(t) }).toEqual({
+        wideOrSquare: true,
+        corner: 16,
+      });
     }
     // Gallery is the grid, not the post list (that's Feed, RD-17): no post cards, no captions.
     expect(screen.queryByTestId(`post-${recent}`)).toBeNull();
@@ -158,7 +197,7 @@ describe('RD-18 Gallery is the photo grid', () => {
     expect(screen.queryByText(/^Sent by /)).toBeNull();
   });
 
-  it('RD-18 privacy both ways: Jo\'s grid has no Mom\'s side photo; Nana Ruth\'s grid has it', async () => {
+  it("RD-18 privacy both ways: Jo's grid has no Mom's side photo; Nana Ruth's grid has it", async () => {
     const be = FakeBackend.withFixture();
     const dad = await seedPost(be, { caption: "Dad's side", circles: [dadSide.id] });
     const mom = await seedPost(be, { caption: "Mom's side", author: alex.id, circles: [momSide.id] });
@@ -177,7 +216,15 @@ describe('RD-18 Gallery is the photo grid', () => {
 
 describe('RD-19 New for you: a sideways row of large photos', () => {
   it('RD-19 above the grid, "New for you" holds a sideways row of large tiles, one per new photo, oldest post first', async () => {
-    const { be, kv, ids: fresh, old } = await joWithNew([{ caption: 'Three', photos: 3 }, { caption: 'Two more', photos: 2 }]);
+    const {
+      be,
+      kv,
+      ids: fresh,
+      old,
+    } = await joWithNew([
+      { caption: 'Three', photos: 3 },
+      { caption: 'Two more', photos: 2 },
+    ]);
     await renderApp(<GalleryScreen />, { be, kv, user: 'jo' });
     const section = await screen.findByTestId('new-for-you');
     expect(within(section).getByRole('header', { name: 'New for you' })).toBeTruthy();
@@ -202,7 +249,10 @@ describe('RD-19 New for you: a sideways row of large photos', () => {
   });
 
   it('RD-19 the first tile carries a solid accent chip "N new", where N counts photos, not posts', async () => {
-    const { be, kv } = await joWithNew([{ caption: 'Three', photos: 3 }, { caption: 'Two more', photos: 2 }]);
+    const { be, kv } = await joWithNew([
+      { caption: 'Three', photos: 3 },
+      { caption: 'Two more', photos: 2 },
+    ]);
     await renderApp(<GalleryScreen />, { be, kv, user: 'jo' });
     await screen.findByTestId('new-for-you');
     const [first, ...rest] = newTiles();
@@ -224,16 +274,24 @@ describe('RD-19 New for you: a sideways row of large photos', () => {
     expect(within(newTiles()[0]!).getByText('1 new')).toBeTruthy();
   });
 
-  it('RD-19 OPEN-1 my own new posts never make the section; someone else\'s do (Alex\'s post on Chase\'s phone)', async () => {
+  it("RD-19 OPEN-1 my own new posts never make the section; someone else's do (Alex's post on Chase's phone)", async () => {
     const be = FakeBackend.withFixture();
     await seedPost(be, { caption: 'Mine', circles: [dadSide.id] });
-    const r = await renderApp(<GalleryScreen />, { be, kv: memoryKV({ [KEY(FIXTURE.users.chase.id)]: ago(HOUR) }), user: 'chase' });
+    const r = await renderApp(<GalleryScreen />, {
+      be,
+      kv: memoryKV({ [KEY(FIXTURE.users.chase.id)]: ago(HOUR) }),
+      user: 'chase',
+    });
     await screen.findByTestId('gallery-grid');
     await waitFor(() => expect(gridTiles().length).toBe(1));
     expect(screen.queryByTestId('new-for-you')).toBeNull();
     r.unmount();
     await seedPost(be, { author: alex.id, caption: 'From Alex', circles: [momSide.id] });
-    await renderApp(<GalleryScreen />, { be, kv: memoryKV({ [KEY(FIXTURE.users.chase.id)]: ago(HOUR) }), user: 'chase' });
+    await renderApp(<GalleryScreen />, {
+      be,
+      kv: memoryKV({ [KEY(FIXTURE.users.chase.id)]: ago(HOUR) }),
+      user: 'chase',
+    });
     expect(within(await screen.findByTestId('new-for-you')).getByText(/^From Alex\b/)).toBeTruthy();
   });
 
@@ -244,7 +302,8 @@ describe('RD-19 New for you: a sideways row of large photos', () => {
     await screen.findByTestId('new-for-you');
     for (const t of newTiles()) expect(cornerOf(t)).toBe(12);
     await waitFor(() => expect(gridTiles().length).toBeGreaterThan(0));
-    for (const t of within(screen.getByTestId('gallery-grid')).getAllByTestId(/^gallery-tile-/)) expect(cornerOf(t)).toBe(16);
+    for (const t of within(screen.getByTestId('gallery-grid')).getAllByTestId(/^gallery-tile-/))
+      expect(cornerOf(t)).toBe(16);
   });
 });
 
@@ -252,7 +311,10 @@ describe('RD-20 the words under New for you', () => {
   // Chase, Nov 16 (DEC-61): "get rid of the tap a photo to start ... that is messy." Only the sender line stays;
   // See all and the tappable tiles stay the way in (DS-4).
   it('RD-20 only the sender line, no "Tap a photo to start": today, "From Chase and Alex today" (oldest sender first)', async () => {
-    const { be, kv } = await joWithNew([{ caption: 'One' }, { caption: 'Two', author: alex.id, circles: [everyone.id] }]);
+    const { be, kv } = await joWithNew([
+      { caption: 'One' },
+      { caption: 'Two', author: alex.id, circles: [everyone.id] },
+    ]);
     await renderApp(<GalleryScreen />, { be, kv, user: 'jo' });
     const section = await screen.findByTestId('new-for-you');
     expect(within(section).getByText('From Chase and Alex today')).toBeTruthy();
@@ -268,12 +330,22 @@ describe('RD-20 the words under New for you', () => {
     await seedPost(be, { caption: 'Fresh' });
     const cases: Array<[Date, string]> = [
       [daysBack(1), 'From Chase since yesterday'],
-      [daysBack(3), `From Chase since ${['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'][daysBack(3).getDay()]}`],
+      [
+        daysBack(3),
+        `From Chase since ${['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'][daysBack(3).getDay()]}`,
+      ],
       [daysBack(10), `From Chase since ${SHORT[daysBack(10).getMonth()]} ${daysBack(10).getDate()}`],
     ];
     for (const [since, line] of cases) {
-      const r = await renderApp(<GalleryScreen />, { be, kv: memoryKV({ [KEY(jo.id)]: since.toISOString() }), user: 'jo' });
-      expect({ line, found: !!within(await screen.findByTestId('new-for-you')).queryByText(line) }).toEqual({ line, found: true });
+      const r = await renderApp(<GalleryScreen />, {
+        be,
+        kv: memoryKV({ [KEY(jo.id)]: since.toISOString() }),
+        user: 'jo',
+      });
+      expect({ line, found: !!within(await screen.findByTestId('new-for-you')).queryByText(line) }).toEqual({
+        line,
+        found: true,
+      });
       r.unmount();
     }
   });
@@ -366,7 +438,12 @@ describe('RD-23 no group names', () => {
     await renderApp(<GalleryScreen />, { be, kv, user: 'jo' });
     const section = await screen.findByTestId('new-for-you');
     await waitFor(() => expect(gridTiles().length).toBeGreaterThan(0));
-    const spoken = () => screen.UNSAFE_root.findAll((n: Inst) => typeof n.type === 'string' && typeof n.props.accessibilityLabel === 'string').map((n) => String(n.props.accessibilityLabel)).join(' ');
+    const spoken = () =>
+      screen.UNSAFE_root.findAll(
+        (n: Inst) => typeof n.type === 'string' && typeof n.props.accessibilityLabel === 'string',
+      )
+        .map((n) => String(n.props.accessibilityLabel))
+        .join(' ');
     expect(screenWords()).not.toMatch(GROUP_NAMES);
     expect(spoken()).not.toMatch(GROUP_NAMES); // tile labels too
     expectGrandparentSafe();
@@ -376,7 +453,7 @@ describe('RD-23 no group names', () => {
     expect(spoken()).not.toMatch(GROUP_NAMES);
   });
 
-  it('RD-23 none for Nana Ruth either, whose new photo was shared with Mom\'s side', async () => {
+  it("RD-23 none for Nana Ruth either, whose new photo was shared with Mom's side", async () => {
     const be = FakeBackend.withFixture();
     await seedPost(be, { caption: 'Lake', author: alex.id, circles: [momSide.id] });
     await renderApp(<GalleryScreen />, { be, kv: memoryKV({ [KEY(ruth.id)]: ago(HOUR) }), user: 'ruth' });

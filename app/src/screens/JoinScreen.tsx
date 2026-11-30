@@ -7,7 +7,7 @@ import { textsOn } from '../api/phone';
 import { messageFor } from '../errors/messages';
 import { useApp } from '../state/AppContext';
 import { useNav } from '../state/nav';
-import { Button, Card, Loading, Screen, Txt } from '../ui/kit';
+import { Button, Card, Loading, Screen, Txt } from '@holroyd/building-blocks/native';
 import { DataQuestion } from './DataQuestion';
 import { SignInFlow } from './SignInFlow';
 
@@ -25,7 +25,9 @@ export function JoinScreen({ code }: { code: string }) {
   const started = useRef(false);
   // DATA-1 (DEC-87): a phone never asked about its data plan asks once, before Gallery.
   const asked = useRef(app.dataPrefs.saveData !== null);
-  useLayoutEffect(() => { asked.current = app.dataPrefs.saveData !== null; });
+  useLayoutEffect(() => {
+    asked.current = app.dataPrefs.saveData !== null;
+  });
   const opened = () => (asked.current ? nav.goPhotos() : setStep('askData'));
   // HARD-10: with no signal nothing retries on its own, so say so and offer Try again.
   const [retry, setRetry] = useState<(() => void) | null>(null);
@@ -38,7 +40,10 @@ export function JoinScreen({ code }: { code: string }) {
   };
 
   const inviterOf = (c: string): Promise<string | null> =>
-    app.deps.api.invitePreview(c).then((p) => p.inviter_name || null, (e: unknown) => (isApiError(e) ? e.inviter ?? null : null));
+    app.deps.api.invitePreview(c).then(
+      (p) => p.inviter_name || null,
+      (e: unknown) => (isApiError(e) ? (e.inviter ?? null) : null),
+    );
 
   const redeem = async (inviter: string | null, email: string | null = null, numberEnding: string | null = null) => {
     setStep('joining');
@@ -70,8 +75,12 @@ export function JoinScreen({ code }: { code: string }) {
   function check() {
     setStep('checking');
     setRetry(null);
-    app.deps.api.invitePreview(code)
-      .then((p) => { setPreview(p); setStep('preview'); })
+    app.deps.api
+      .invitePreview(code)
+      .then((p) => {
+        setPreview(p);
+        setStep('preview');
+      })
       .catch((e) => {
         if (offline(e, check)) return;
         setMsg(messageFor(e, { action: 'join', inviter: isApiError(e) ? e.inviter : null }));
@@ -94,8 +103,12 @@ export function JoinScreen({ code }: { code: string }) {
 
   return (
     <Screen>
-      <Txt variant="title1" role="header">Hearth</Txt>
-      {step === 'checking' || step === 'joining' ? <Loading words={step === 'checking' ? 'Checking your invite…' : 'Opening the photos…'} /> : null}
+      <Txt variant="title1" role="header">
+        Hearth
+      </Txt>
+      {step === 'checking' || step === 'joining' ? (
+        <Loading words={step === 'checking' ? 'Checking your invite…' : 'Opening the photos…'} />
+      ) : null}
       {step === 'preview' && preview ? (
         <Card>
           <Txt variant="title2">{`${preview.inviter_name} invited you to see the family photos.`}</Txt>
@@ -106,23 +119,46 @@ export function JoinScreen({ code }: { code: string }) {
       {step === 'signin' ? (
         <Card>
           <Txt variant="title2">{`Photos from ${who ?? 'your family'}`}</Txt>
-          <Txt>{textsOn() ? "We'll send you a 6-number code." : "Type your email. We'll send you a 6-number code."}</Txt>
+          <Txt>
+            {textsOn() ? "We'll send you a 6-number code." : "Type your email. We'll send you a 6-number code."}
+          </Txt>
           {/* BETA-SMS-9: ask the way the invite was made (texts on); texts off, today's email flow */}
-          <SignInFlow inviter={who} start={preview?.sign_in_with ?? 'either'} only onSignedIn={(email, end) => redeem(who, email, end ?? null)} />
+          <SignInFlow
+            inviter={who}
+            start={preview?.sign_in_with ?? 'either'}
+            only
+            onSignedIn={(email, end) => redeem(who, email, end ?? null)}
+          />
         </Card>
       ) : null}
       {step === 'bad' && triedEmail ? (
         <Card>
           <Txt variant="title2">{`This invite didn't open for ${triedEmail}.`}</Txt>
           <Txt>{`It may be old or already used, or ${who ?? 'your family'} sent it to a different email. Try that email, or ask ${who ?? 'the person who invited you'} for a new invite.`}</Txt>
-          <Button label="Try a different email" onPress={() => { void app.signOut().then(() => { setTriedEmail(null); setStep('signin'); }); }} />
+          <Button
+            label="Try a different email"
+            onPress={() => {
+              void app.signOut().then(() => {
+                setTriedEmail(null);
+                setStep('signin');
+              });
+            }}
+          />
         </Card>
       ) : null}
       {step === 'bad' && triedNumber ? (
         <Card>
           <Txt variant="title2">{`This invite didn't open for the number ending in ${triedNumber}.`}</Txt>
           <Txt>{`It may be old or already used, or ${who ?? 'your family'} sent it to a different number. Try your other number, or ask ${who ?? 'the person who invited you'} for a new invite.`}</Txt>
-          <Button label="Try a different number" onPress={() => { void app.signOut().then(() => { setTriedNumber(null); setStep('signin'); }); }} />
+          <Button
+            label="Try a different number"
+            onPress={() => {
+              void app.signOut().then(() => {
+                setTriedNumber(null);
+                setStep('signin');
+              });
+            }}
+          />
         </Card>
       ) : null}
       {step === 'bad' && msg && !triedEmail && !triedNumber ? (
@@ -130,7 +166,16 @@ export function JoinScreen({ code }: { code: string }) {
           <Txt variant="title2">{msg}</Txt>
           {retry ? <Button label="Try again" onPress={retry} /> : <Txt>That's okay, it happens.</Txt>}
           {/* UX-G9: signed in, she still needs a way on (Photos; with no family yet it offers the code entry). */}
-          {retry ? null : app.session ? <Button label="Go to Gallery" onPress={nav.goPhotos} /> : <Button label="I already have Hearth. Sign in." text="Sign in" variant="secondary" onPress={() => nav.goSignIn()} />}
+          {retry ? null : app.session ? (
+            <Button label="Go to Gallery" onPress={nav.goPhotos} />
+          ) : (
+            <Button
+              label="I already have Hearth. Sign in."
+              text="Sign in"
+              variant="secondary"
+              onPress={() => nav.goSignIn()}
+            />
+          )}
         </Card>
       ) : null}
     </Screen>

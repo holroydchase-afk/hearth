@@ -6,9 +6,9 @@
 // (asks first) and the way back in full. Drawn with Hearth's own kit and tokens. Demo build only.
 import React, { useEffect, useRef, useState } from 'react';
 import { Platform, Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
-import { Button, SystemIcon, Txt } from '../ui/kit';
+import { Button, MIN_TARGET, Txt, useTheme } from '@holroyd/building-blocks/native';
+import { SystemIcon } from '../ui/SystemIcon';
 import type { FakeBackend } from '../api/fake/FakeBackend';
-import { MIN_TARGET, useTheme } from '../ui/theme';
 import { demoViewer, setDemoViewer } from './seed';
 
 // DEMO-LINK-1: the portfolio's own Hearth case study (index.html opens it from #p-hearth); family-photos.html is the old page.
@@ -16,9 +16,16 @@ export const PORTFOLIO_URL = 'https://chaseholroyd.com/#p-hearth';
 const DRAWER_ID = 'demo-details';
 // DEMO-PHOTO-14 (DEC-82): the stock photos' credit, once in Details (and once in README).
 export const PHOTO_CREDIT = 'Sample photos: Pexels (Elly Fairytale, Yan Krukov)';
-export const COPY = 'This is the real Hearth, running on made-up sample data. Anything you change is saved only in this browser and is never sent anywhere. Reset demo puts the sample data back.';
+export const COPY =
+  'This is the real Hearth, running on made-up sample data. Anything you change is saved only in this browser and is never sent anywhere. Reset demo puts the sample data back.';
 
-export function DemoBar({ be, reload, startOver, open, restored = false }: {
+export function DemoBar({
+  be,
+  reload,
+  startOver,
+  open,
+  restored = false,
+}: {
   be: FakeBackend;
   /** Reopen Photos so the app picks up the new viewer. */
   reload: () => void;
@@ -76,12 +83,20 @@ export function DemoBar({ be, reload, startOver, open, restored = false }: {
           style={styles.toggle}
         >
           <View testID="demo-badge" style={[styles.badge, { borderColor: c.ink, backgroundColor: 'transparent' }]}>
-            <Txt variant="headline" style={styles.badgeText}>DEMO</Txt>
+            <Txt variant="headline" style={styles.badgeText}>
+              DEMO
+            </Txt>
           </View>
-          {note && <Txt tone="muted" numberOfLines={1} style={styles.note}>{note}</Txt>}
+          {note && (
+            <Txt tone="muted" numberOfLines={1} style={styles.note}>
+              {note}
+            </Txt>
+          )}
           <View style={styles.details}>
             <Txt style={{ color: c.ink }}>Details</Txt>
-            <View aria-hidden style={expanded ? styles.chevronOpen : undefined}><SystemIcon icon={{ sf: 'chevron.down', md: 'expand_more' }} color={c.ink} size={16} /></View>
+            <View aria-hidden style={expanded ? styles.chevronOpen : undefined}>
+              <SystemIcon icon={{ sf: 'chevron.down', md: 'expand_more' }} color={c.ink} size={16} />
+            </View>
           </View>
         </Pressable>
       </View>
@@ -89,10 +104,17 @@ export function DemoBar({ be, reload, startOver, open, restored = false }: {
         <View nativeID={DRAWER_ID} testID="demo-drawer" style={[styles.drawer, { borderTopColor: c.line }]}>
           {restored && <Txt variant="headline">Sample data restored.</Txt>}
           <Txt style={styles.copy}>{COPY}</Txt>
-          <Txt tone="muted" style={styles.copy}>{PHOTO_CREDIT}</Txt>
+          <Txt tone="muted" style={styles.copy}>
+            {PHOTO_CREDIT}
+          </Txt>
           <DemoActions be={be} reload={reload} startOver={startOver} />
           <View style={styles.actions}>
-            <Pressable role="link" aria-label="Back to the Hearth case study" onPress={() => open(PORTFOLIO_URL)} style={styles.link}>
+            <Pressable
+              role="link"
+              aria-label="Back to the Hearth case study"
+              onPress={() => open(PORTFOLIO_URL)}
+              style={styles.link}
+            >
               <Txt style={{ color: c.accent }}>← Back to the Hearth case study</Txt>
             </Pressable>
           </View>
@@ -153,20 +175,45 @@ export function DemoActions({ be, reload, startOver }: { be: FakeBackend; reload
 const styles = StyleSheet.create({
   // One 48 px row (Hearth's tap target, the spec's ceiling), never sticky.
   row: { flexDirection: 'row', alignItems: 'center', minHeight: MIN_TARGET, maxHeight: MIN_TARGET },
-  back: { minHeight: MIN_TARGET, justifyContent: 'center', paddingHorizontal: 12, borderRightWidth: StyleSheet.hairlineWidth },
-  toggle: { flex: 1, minHeight: MIN_TARGET, flexDirection: 'row', alignItems: 'center', gap: 10, paddingLeft: 10, paddingRight: 12 },
+  back: {
+    minHeight: MIN_TARGET,
+    justifyContent: 'center',
+    paddingHorizontal: 12,
+    borderRightWidth: StyleSheet.hairlineWidth,
+  },
+  toggle: {
+    flex: 1,
+    minHeight: MIN_TARGET,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    paddingLeft: 10,
+    paddingRight: 12,
+  },
   badge: { borderWidth: 1, borderRadius: 999, paddingHorizontal: 8 },
   // DEMO-LINK-2: real capitals; small caps in Atkinson Hyperlegible rendered as "DEмо".
   badgeText: { letterSpacing: 0.8 },
   note: { flexShrink: 1 },
   details: { marginLeft: 'auto', flexDirection: 'row', alignItems: 'center', gap: 4 },
   chevronOpen: { transform: [{ rotate: '180deg' }] },
-  drawer: { borderTopWidth: StyleSheet.hairlineWidth, paddingHorizontal: 16, paddingVertical: 12, gap: 10, maxWidth: 640 },
+  drawer: {
+    borderTopWidth: StyleSheet.hairlineWidth,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    gap: 10,
+    maxWidth: 640,
+  },
   copy: { maxWidth: 560 },
   actions: { gap: 8, alignItems: 'flex-start' },
   ask: { borderWidth: StyleSheet.hairlineWidth, borderRadius: 12, padding: 12, gap: 8, alignSelf: 'stretch' },
   askRow: { flexDirection: 'row', gap: 8 },
   grow: { flexGrow: 1 },
-  outline: { minHeight: MIN_TARGET, justifyContent: 'center', borderWidth: 1, borderRadius: 999, paddingHorizontal: 16 },
+  outline: {
+    minHeight: MIN_TARGET,
+    justifyContent: 'center',
+    borderWidth: 1,
+    borderRadius: 999,
+    paddingHorizontal: 16,
+  },
   link: { minHeight: MIN_TARGET, justifyContent: 'center' },
 });

@@ -29,14 +29,17 @@ const MIN_TARGET = 48;
 const slow = { timeout: 4000 };
 
 type Inst = ReturnType<typeof screen.getByTestId>;
-const flat = (s: unknown) => (StyleSheet.flatten((typeof s === 'function' ? (s as (p: object) => unknown)({ pressed: false }) : s) as never) ?? {}) as Record<string, unknown>;
+const flat = (s: unknown) =>
+  (StyleSheet.flatten((typeof s === 'function' ? (s as (p: object) => unknown)({ pressed: false }) : s) as never) ??
+    {}) as Record<string, unknown>;
 const num = (v: unknown) => (typeof v === 'number' ? v : 0);
 function textOf(n: Inst): string {
   const parts: string[] = [];
   const walk = (c: unknown) => {
     if (typeof c === 'string' || typeof c === 'number') parts.push(String(c));
     else if (Array.isArray(c)) c.forEach(walk);
-    else if (c && typeof c === 'object' && 'props' in (c as object)) walk((c as { props: { children?: unknown } }).props.children);
+    else if (c && typeof c === 'object' && 'props' in (c as object))
+      walk((c as { props: { children?: unknown } }).props.children);
   };
   walk(n.props.children);
   return parts.join('');
@@ -45,19 +48,24 @@ function textOf(n: Inst): string {
 function texts(root: Inst): string[] {
   const all = root.findAll((n: Inst) => (n.type as unknown) === 'Text') as Inst[];
   const inner = new Set<Inst>();
-  for (const n of all) for (const m of n.findAll((x: Inst) => x !== n && (x.type as unknown) === 'Text') as Inst[]) inner.add(m);
-  return all.filter((n) => !inner.has(n)).map(textOf).filter((w) => w.trim());
+  for (const n of all)
+    for (const m of n.findAll((x: Inst) => x !== n && (x.type as unknown) === 'Text') as Inst[]) inner.add(m);
+  return all
+    .filter((n) => !inner.has(n))
+    .map(textOf)
+    .filter((w) => w.trim());
 }
 
-const kvFor = (user: string, bigText = false) => memoryKV({
-  [SEEN(user)]: new Date(Date.now() + HOUR).toISOString(),
-  [PREFS(user)]: JSON.stringify({ bigText, notify: 'push', look: 'light', color: 'ember' }),
-});
-async function feedCard(user: 'jo' | 'chase', bigText = false) {
+const kvFor = (user: string, easyView = false) =>
+  memoryKV({
+    [SEEN(user)]: new Date(Date.now() + HOUR).toISOString(),
+    [PREFS(user)]: JSON.stringify({ easyView, notify: 'push', look: 'light', color: 'ember' }),
+  });
+async function feedCard(user: 'jo' | 'chase', easyView = false) {
   const be = FakeBackend.withFixture();
   be.state.spaces[FIXTURE.space.id]!.reply_audience = 'everyone';
   const { id } = await seedPost(be, { caption: 'First snow!', circles: [dadSide.id], author: FIXTURE.users.chase.id });
-  await renderApp(<FeedScreen />, { be, kv: kvFor(FIXTURE.users[user].id, bigText), user });
+  await renderApp(<FeedScreen />, { be, kv: kvFor(FIXTURE.users[user].id, easyView), user });
   const card = await screen.findByTestId(`post-${id}`, {}, slow);
   await within(card).findByTestId(`who-${id}`, {}, slow);
   return { be, id, card };
@@ -68,26 +76,40 @@ describe('UX-R36 AC-R36 (P2) the comment field: placeholder and "Post" share a c
   it('UX-R36 AC-R36 default size: the text input has lineHeight 22 and paddingVertical 13', async () => {
     const { card } = await feedCard('jo');
     const input = flat(within(card).getByLabelText('Add a comment for Chase').props.style);
-    expect({ lineHeight: input.lineHeight, paddingVertical: input.paddingVertical ?? input.paddingTop })
-      .toEqual({ lineHeight: 22, paddingVertical: 13 });
+    expect({ lineHeight: input.lineHeight, paddingVertical: input.paddingVertical ?? input.paddingTop }).toEqual({
+      lineHeight: 22,
+      paddingVertical: 13,
+    });
   });
 
-  it.each([false, true])('UX-R36 AC-R36 bigText=%s: the placeholder line centers on "Post" within 1 pt', async (bigText) => {
-    const { id, card } = await feedCard('jo', bigText);
-    const input = flat(within(card).getByLabelText('Add a comment for Chase').props.style);
-    const row = within(card).getByTestId(`reply-${id}`);
-    const post = flat(within(row).getByRole('button', { name: 'Post' }).props.style);
-    const fontSize = num(input.fontSize);
-    const lh = num(input.lineHeight);
-    const pv = num(input.paddingVertical ?? input.paddingTop);
-    // The row lines its children up at the bottom (alignItems flex-end), so measure both centers from the bottom.
-    const inputH = Math.max(num(input.minHeight), 2 * pv + lh);
-    const textFromBottom = inputH - pv - lh / 2;
-    const postH = Math.max(num(post.minHeight), 2 * num(post.paddingVertical) + Math.round(fontSize * 1.2));
-    const postFromBottom = postH / 2;
-    expect({ lineFitsFont: lh >= fontSize, centered: Math.abs(textFromBottom - postFromBottom) <= 1, textFromBottom, postFromBottom })
-      .toEqual({ lineFitsFont: true, centered: true, textFromBottom: expect.any(Number), postFromBottom: expect.any(Number) });
-  });
+  it.each([false, true])(
+    'UX-R36 AC-R36 easyView=%s: the placeholder line centers on "Post" within 1 pt',
+    async (easyView) => {
+      const { id, card } = await feedCard('jo', easyView);
+      const input = flat(within(card).getByLabelText('Add a comment for Chase').props.style);
+      const row = within(card).getByTestId(`reply-${id}`);
+      const post = flat(within(row).getByRole('button', { name: 'Post' }).props.style);
+      const fontSize = num(input.fontSize);
+      const lh = num(input.lineHeight);
+      const pv = num(input.paddingVertical ?? input.paddingTop);
+      // The row lines its children up at the bottom (alignItems flex-end), so measure both centers from the bottom.
+      const inputH = Math.max(num(input.minHeight), 2 * pv + lh);
+      const textFromBottom = inputH - pv - lh / 2;
+      const postH = Math.max(num(post.minHeight), 2 * num(post.paddingVertical) + Math.round(fontSize * 1.2));
+      const postFromBottom = postH / 2;
+      expect({
+        lineFitsFont: lh >= fontSize,
+        centered: Math.abs(textFromBottom - postFromBottom) <= 1,
+        textFromBottom,
+        postFromBottom,
+      }).toEqual({
+        lineFitsFont: true,
+        centered: true,
+        textFromBottom: expect.any(Number),
+        postFromBottom: expect.any(Number),
+      });
+    },
+  );
 });
 
 // =================================================================================================================
@@ -111,7 +133,11 @@ describe('UX-R38 AC-R38 (P2) New for you: "See all" sits flush right with a 48 p
     const row = await screen.findByTestId('new-for-you');
     const s = flat(within(row).getByRole('button', { name: 'See all the new photos, one at a time' }).props.style);
     const pad = num(s.paddingHorizontal ?? s.paddingRight);
-    expect({ pad: pad > 0, marginRight: s.marginRight, minHeight: num(s.minHeight) >= MIN_TARGET, minWidth: num(s.minWidth) >= MIN_TARGET })
-      .toEqual({ pad: true, marginRight: -pad, minHeight: true, minWidth: true });
+    expect({
+      pad: pad > 0,
+      marginRight: s.marginRight,
+      minHeight: num(s.minHeight) >= MIN_TARGET,
+      minWidth: num(s.minWidth) >= MIN_TARGET,
+    }).toEqual({ pad: true, marginRight: -pad, minHeight: true, minWidth: true });
   });
 });

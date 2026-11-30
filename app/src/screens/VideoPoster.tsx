@@ -15,16 +15,28 @@ import React, { useContext, useEffect, useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 import { AutoplayContext } from '../feed/autoplay';
 import { useApp } from '../state/AppContext';
-import { Button, SystemIcon } from '../ui/kit';
-import { MIN_TARGET, RADIUS, useTheme } from '../ui/theme';
+import { Button, MIN_TARGET, RADIUS, useTheme } from '@holroyd/building-blocks/native';
+import { SystemIcon } from '../ui/SystemIcon';
 import { MediaImage } from './MediaImage';
 import { VideoPlayer } from './VideoPlayer';
 
 const PLAY_ICON = { sf: 'play', md: 'play_arrow' };
 const SOUND_ICON = { sf: 'speaker.wave.2', md: 'volume_up' };
 
-export function VideoPoster({ postId, mediaId, fit = 'cover', style, onOpen, openLabel, onBlack, still }: {
-  postId: string; mediaId: string; fit?: 'cover' | 'contain'; style?: StyleProp<ViewStyle>;
+export function VideoPoster({
+  postId,
+  mediaId,
+  fit = 'cover',
+  style,
+  onOpen,
+  openLabel,
+  onBlack,
+  still,
+}: {
+  postId: string;
+  mediaId: string;
+  fit?: 'cover' | 'contain';
+  style?: StyleProp<ViewStyle>;
   /** VIEWER-15: on the viewer's black backdrop (white loading words, no colored box behind the poster). */
   onBlack?: boolean;
   /** SPEC-VIEWER: the poster picture only. The full-screen viewer draws its own Play button above its gallery, which
@@ -34,22 +46,40 @@ export function VideoPoster({ postId, mediaId, fit = 'cover', style, onOpen, ope
   onOpen?: () => void;
   openLabel?: string;
 }) {
-  const { type } = useTheme();
+  const { text } = useTheme();
   const auto = useContext(AutoplayContext);
   const [playing, setPlaying] = useState(false);
   // The full player was opened from the quiet one: the card keeps its file (and stays mounted, paused) till it closes.
   const [fromQuiet, setFromQuiet] = useState(false);
   const picked = !!onOpen && auto.mediaId === mediaId;
   const quiet = picked || (playing && fromQuiet);
-  const openFull = (fromQ: boolean) => { setFromQuiet(fromQ); setPlaying(true); };
-  const player = playing
-    ? <VideoPlayer postId={postId} mediaId={mediaId} keepFile={fromQuiet} onClose={() => { setPlaying(false); setFromQuiet(false); }} />
-    : null;
+  const openFull = (fromQ: boolean) => {
+    setFromQuiet(fromQ);
+    setPlaying(true);
+  };
+  const player = playing ? (
+    <VideoPlayer
+      postId={postId}
+      mediaId={mediaId}
+      keepFile={fromQuiet}
+      onClose={() => {
+        setPlaying(false);
+        setFromQuiet(false);
+      }}
+    />
+  ) : null;
 
   if (still) {
     return (
       <View style={[styles.box, style]}>
-        <MediaImage postId={postId} mediaId={mediaId} fit={fit} full={false} onBlack={onBlack} style={onBlack ? [StyleSheet.absoluteFill, styles.clear] : StyleSheet.absoluteFill} />
+        <MediaImage
+          postId={postId}
+          mediaId={mediaId}
+          fit={fit}
+          full={false}
+          onBlack={onBlack}
+          style={onBlack ? [StyleSheet.absoluteFill, styles.clear] : StyleSheet.absoluteFill}
+        />
       </View>
     );
   }
@@ -57,12 +87,17 @@ export function VideoPoster({ postId, mediaId, fit = 'cover', style, onOpen, ope
   if (!onOpen) {
     return (
       <>
-        <Pressable accessibilityRole="button" accessibilityLabel="Play video" onPress={() => setPlaying(true)} style={[styles.box, style]}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Play video"
+          onPress={() => setPlaying(true)}
+          style={[styles.box, style]}
+        >
           <MediaImage postId={postId} mediaId={mediaId} fit={fit} full={false} style={StyleSheet.absoluteFill} />
           <View style={styles.middle} pointerEvents="none">
             <View style={[styles.pill, { backgroundColor: 'rgba(0,0,0,0.72)' }]}>
               <SystemIcon icon={PLAY_ICON} color="#FFFFFF" />
-              <Text style={{ color: '#FFFFFF', ...type.headline }}>Play</Text>
+              <Text style={{ color: '#FFFFFF', ...text('headline') }}>Play</Text>
             </View>
           </View>
         </Pressable>
@@ -75,11 +110,24 @@ export function VideoPoster({ postId, mediaId, fit = 'cover', style, onOpen, ope
     <View style={[styles.box, style]}>
       <MediaImage postId={postId} mediaId={mediaId} fit={fit} full={false} style={StyleSheet.absoluteFill} />
       {quiet ? <QuietVideo postId={postId} mediaId={mediaId} play={auto.still && picked && !playing} /> : null}
-      <Pressable accessibilityRole="button" accessibilityLabel={openLabel ?? 'Open the video full screen'} onPress={picked ? () => openFull(true) : onOpen} style={[StyleSheet.absoluteFill, styles.target]} />
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={openLabel ?? 'Open the video full screen'}
+        onPress={picked ? () => openFull(true) : onOpen}
+        style={[StyleSheet.absoluteFill, styles.target]}
+      />
       <View style={styles.corner}>
-        {picked
-          ? <Button variant="secondary" label="Play video with sound" text="Play with sound" icon={SOUND_ICON} onPress={() => openFull(true)} />
-          : <Button variant="secondary" label="Play video" text="Play" icon={PLAY_ICON} onPress={() => openFull(false)} />}
+        {picked ? (
+          <Button
+            variant="secondary"
+            label="Play video with sound"
+            text="Play with sound"
+            icon={SOUND_ICON}
+            onPress={() => openFull(true)}
+          />
+        ) : (
+          <Button variant="secondary" label="Play video" text="Play" icon={PLAY_ICON} onPress={() => openFull(false)} />
+        )}
       </View>
       {player}
     </View>
@@ -94,7 +142,12 @@ function QuietVideo({ postId, mediaId, play }: { postId: string; mediaId: string
   useEffect(() => {
     if (!media) return;
     const ac = new AbortController();
-    media.videoUri(postId, mediaId, { signal: ac.signal }).then((u) => { if (!ac.signal.aborted) setUri(u); }).catch(() => {});
+    media
+      .videoUri(postId, mediaId, { signal: ac.signal })
+      .then((u) => {
+        if (!ac.signal.aborted) setUri(u);
+      })
+      .catch(() => {});
     return () => {
       ac.abort();
       media.releaseVideo(mediaId);
@@ -113,9 +166,20 @@ function QuietPlayer({ uri, play }: { uri: string; play: boolean }) {
     try {
       if (play) player.play();
       else player.pause();
-    } catch { /* already released */ }
+    } catch {
+      /* already released */
+    }
   }, [player, play]);
-  useEffect(() => () => { try { player.pause(); } catch { /* already released */ } }, [player]);
+  useEffect(
+    () => () => {
+      try {
+        player.pause();
+      } catch {
+        /* already released */
+      }
+    },
+    [player],
+  );
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents="none">
       <VideoView player={player} style={StyleSheet.absoluteFill} contentFit="cover" nativeControls={false} />
@@ -127,8 +191,25 @@ const styles = StyleSheet.create({
   clear: { backgroundColor: 'transparent' },
   box: { minHeight: MIN_TARGET, minWidth: MIN_TARGET, overflow: 'hidden' },
   target: { minHeight: MIN_TARGET, minWidth: MIN_TARGET },
-  middle: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, alignItems: 'center', justifyContent: 'center' },
-  pill: { minHeight: MIN_TARGET, minWidth: MIN_TARGET, borderRadius: RADIUS.pill, paddingHorizontal: 18, paddingVertical: 10, flexDirection: 'row', alignItems: 'center', gap: 8 },
+  middle: {
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  pill: {
+    minHeight: MIN_TARGET,
+    minWidth: MIN_TARGET,
+    borderRadius: RADIUS.pill,
+    paddingHorizontal: 18,
+    paddingVertical: 10,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
   // Bottom left, not the middle: the middle of a Photos tile stays free for opening the post screen.
   corner: { position: 'absolute', left: 12, bottom: 12 },
 });

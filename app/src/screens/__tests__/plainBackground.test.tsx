@@ -12,7 +12,7 @@
 //     text input fields (reply field, Share caption), and reaction / tinted capsules (buttons, chips, the "who can see" people, chat bubbles).
 //   - In source, c.surface / c.fill appear only inside the allowlisted components below. The Settings-style section
 //     lives in a kit component named `GroupedSection` (Card turns plain), used only by the More settings screens.
-import { fireEvent, render, screen, within } from '@testing-library/react-native';
+import { fireEvent, screen, within } from '@testing-library/react-native';
 import fs from 'fs';
 import path from 'path';
 import React from 'react';
@@ -22,10 +22,11 @@ import { memoryKV } from '../../platform/kv';
 import { seedPost } from '../../test/seed';
 import { FeedScreen, GalleryScreen, MoreScreen } from '../../test/redesignScreens';
 import { renderApp } from '../../test/renderApp';
-import { LookContext, paletteFor, type Colors } from '../../ui/theme';
+import { type Colors, GroupedSection, paletteFor } from '@holroyd/building-blocks/native';
 import { HelpScreen } from '../HelpScreen';
 import { ShareScreen } from '../ShareScreen';
 import { HearthTabBar } from '../TabBar';
+import { renderWithTheme } from '../../test/renderWithTheme';
 
 const { dadSide } = FIXTURE.circles;
 const { jo, chase } = FIXTURE.users;
@@ -36,7 +37,9 @@ const lookName = (dark: boolean) => (dark ? 'dark' : 'light');
 const pal = (dark: boolean): Colors => paletteFor(Platform.OS as 'ios', dark);
 
 type Inst = ReturnType<typeof screen.getByTestId>;
-const flat = (s: unknown) => (StyleSheet.flatten((typeof s === 'function' ? (s as (p: object) => unknown)({ pressed: false }) : s) as never) ?? {}) as Record<string, unknown>;
+const flat = (s: unknown) =>
+  (StyleSheet.flatten((typeof s === 'function' ? (s as (p: object) => unknown)({ pressed: false }) : s) as never) ??
+    {}) as Record<string, unknown>;
 const isHost = (n: Inst) => typeof n.type === 'string';
 const hostOrder = () => screen.UNSAFE_root.findAll(isHost) as Inst[];
 const TRANSPARENT = /^(transparent|rgba\(\s*\d+,\s*\d+,\s*\d+,\s*0\s*\))$/;
@@ -64,7 +67,8 @@ function greyBoxes(c: Colors, root: Inst = screen.UNSAFE_root): string[] {
     .map((n) => `${String(n.type)}${n.props.testID ? `#${n.props.testID}` : ''} bg ${String(bgOf(n))}`);
 }
 
-const look = (dark: boolean, userId: string) => memoryKV({ [`hearth.prefs.v1.${userId}`]: JSON.stringify({ look: lookName(dark) }) });
+const look = (dark: boolean, userId: string) =>
+  memoryKV({ [`hearth.prefs.v1.${userId}`]: JSON.stringify({ look: lookName(dark) }) });
 
 async function joWithNew(dark: boolean, captions: string[]) {
   const be = FakeBackend.withFixture();
@@ -81,8 +85,11 @@ async function joWithNew(dark: boolean, captions: string[]) {
 function isDivider(n: Inst, c: Colors): boolean {
   const s = flat(n.props.style);
   const edge = (w: unknown, col: unknown) => Number(w ?? 0) > 0 && Number(w) <= 1 && col === c.line;
-  return edge(s.borderBottomWidth, s.borderBottomColor ?? s.borderColor) || edge(s.borderTopWidth, s.borderTopColor ?? s.borderColor)
-    || (s.backgroundColor === c.line && Number(s.height ?? 99) <= 1);
+  return (
+    edge(s.borderBottomWidth, s.borderBottomColor ?? s.borderColor) ||
+    edge(s.borderTopWidth, s.borderTopColor ?? s.borderColor) ||
+    (s.backgroundColor === c.line && Number(s.height ?? 99) <= 1)
+  );
 }
 
 describe('RD-34 content screens sit on the plain background, no grey card fill', () => {
@@ -117,7 +124,11 @@ describe('RD-34 content screens sit on the plain background, no grey card fill',
       const between = order.slice(order.indexOf(first), order.indexOf(second) + 1);
       expect(between.filter((n) => isDivider(n, c)).map((n) => n.props.testID ?? n.type)).toEqual([]);
       // No card keeps a boxed outline (a border on every side) or a rounded card shape.
-      for (const card of cards) expect({ id: card.props.testID, border: Number(flat(card.props.style).borderWidth ?? 0) }).toEqual({ id: card.props.testID, border: 0 });
+      for (const card of cards)
+        expect({ id: card.props.testID, border: Number(flat(card.props.style).borderWidth ?? 0) }).toEqual({
+          id: card.props.testID,
+          border: 0,
+        });
     });
 
     it(`RD-34 Gallery (${name}): the screen, the top bar and New for you are plain, with no grey box`, async () => {
@@ -133,7 +144,11 @@ describe('RD-34 content screens sit on the plain background, no grey card fill',
     it(`RD-34 New for you walk (${name}): one photo at a time sits on the plain background`, async () => {
       const { be, kv } = await joWithNew(dark, ['One', 'Two']);
       await renderApp(<GalleryScreen />, { be, kv, user: 'jo' });
-      fireEvent.press(within(await screen.findByTestId('new-for-you', {}, slow)).getByRole('button', { name: /^See all(?! the photos)/ }));
+      fireEvent.press(
+        within(await screen.findByTestId('new-for-you', {}, slow)).getByRole('button', {
+          name: /^See all(?! the photos)/,
+        }),
+      );
       await screen.findByTestId('new-one-at-a-time');
       await screen.findByText('One');
       expect(greyBoxes(pal(dark))).toEqual([]);
@@ -148,18 +163,25 @@ describe('RD-34 content screens sit on the plain background, no grey card fill',
       await screen.findByRole('button', { name: 'Next: who gets it' }, slow); // DEC-91: step 1 (tiles are on step 2)
       // Retargeted Nov 24 by engineer for GUX-W2, flagged for qa-tdd: the paper stamp (c.surface) rides on the filled
       // postcard's big photo, inside the card; it is part of the postcard, not a grey box on the page.
-      expect(greyBoxes(pal(dark))).toEqual([`View#share-card bg ${pal(dark).surface}`, `View#share-stamp bg ${pal(dark).surface}`]);
+      expect(greyBoxes(pal(dark))).toEqual([
+        `View#share-card bg ${pal(dark).surface}`,
+        `View#share-stamp bg ${pal(dark).surface}`,
+      ]);
     });
 
     // qa-tdd, Nov 18: RD-104 (DEC-68, Chase) sets the tab bar apart on c.surface with a c.line top border; it is no
     // longer the plain page. The bar's own surface is allowed; nothing inside it is a grey box.
     it(`RD-34 → RD-104 tab bar (${name}): the bar is c.surface, with no grey box inside it`, () => {
       const c = pal(dark);
-      render(<LookContext.Provider value={dark ? 'dark' : 'light'}><HearthTabBar role="owner" current="gallery" onNavigate={() => {}} newMessages={1} /></LookContext.Provider>);
+      renderWithTheme(<HearthTabBar role="owner" current="gallery" onNavigate={() => {}} newMessages={1} />, { dark });
       const bar = (screen.UNSAFE_root.findAll(isHost) as Inst[]).find((n) => n.props.accessibilityRole === 'tablist')!; // not an accessible element itself
       expect(bar).toBeTruthy();
       expect({ bar: bgOf(bar) }).toEqual({ bar: c.surface });
-      expect((screen.UNSAFE_root.findAll(isHost) as Inst[]).filter((n) => n !== bar && grey(bgOf(n), c) && !allowedGrey(n)).map((n) => String(n.type))).toEqual([]);
+      expect(
+        (screen.UNSAFE_root.findAll(isHost) as Inst[])
+          .filter((n) => n !== bar && grey(bgOf(n), c) && !allowedGrey(n))
+          .map((n) => String(n.type)),
+      ).toEqual([]);
     });
   }
 });
@@ -219,8 +241,8 @@ const GREY_ALLOWED: Record<string, Record<string, string>> = {
     BottomSheet: 'sheet layered on top',
     // engineer, flagged for qa-tdd: SHARE-ST-20 asks for the 76 pt c.surface circle in the empty postcard's photo spot,
     // and option A's stamp sits on the card's paper (c.surface) over the accent tint (SHARE-ST-22).
-    AddPhotoCard: 'the empty postcard (DEC-79 round 3): its photo spot\'s surface circle (SHARE-ST-20)',
-    PostcardStamp: 'the empty postcard\'s stamp, on the card\'s paper (SHARE-ST-22)',
+    AddCard: "the empty postcard (DEC-79 round 3): its photo spot's surface circle (SHARE-ST-20)",
+    DateStamp: "the empty postcard's stamp, on the card's paper (SHARE-ST-22)",
   },
   'screens/PostCard.tsx': {
     ReplyBox: 'the reply text field',
@@ -229,9 +251,14 @@ const GREY_ALLOWED: Record<string, Record<string, string>> = {
   'screens/MessagesScreen.tsx': { Line: 'chat bubble capsule' },
   'screens/GalleryTop.tsx': { SearchField: 'the "Search photos" field (RD-47), a field like the reply field' },
   'screens/TabBar.tsx': { HearthTabBar: 'the tab bar, set apart from the page on c.surface (RD-104)' },
-  'screens/ShareScreen.tsx': { ShareScreen: 'the postcard (DEC-73, SHARE-PC-1; engineer, flagged for qa-tdd) and its Add tile, a button' },
+  'screens/ShareScreen.tsx': {
+    ShareScreen: 'the postcard (DEC-73, SHARE-PC-1; engineer, flagged for qa-tdd) and its Add tile, a button',
+  },
   // engineer, flagged for qa-tdd: SHARE-ST-31 (option A) puts the kind tiles and a kind's empty card on c.surface.
-  'screens/ShareKinds.tsx': { KindsRow: 'the Event / News / Saying tiles under the postcard (SHARE-ST-31)', KindCard: 'a kind\'s empty postcard face (SHARE-ST-31)' },
+  'screens/ShareKinds.tsx': {
+    KindsRow: 'the Event / News / Saying tiles under the postcard (SHARE-ST-31)',
+    KindCard: "a kind's empty postcard face (SHARE-ST-31)",
+  },
   'demo/DemoBar.tsx': { DemoBar: 'demo chrome, outside the app' },
   'demo/DemoFrame.tsx': { DemoFrame: 'demo chrome, outside the app' },
   'demo/DemoDrawer.tsx': { DemoDrawer: 'demo chrome, outside the app (the bottom sheet the portfolio header opens)' },
@@ -239,12 +266,22 @@ const GREY_ALLOWED: Record<string, Record<string, string>> = {
 /** A reaction chip in PostCard is a capsule too; it is allowed by its own line, not the whole card. */
 const LINE_ALLOWED: { file: string; re: RegExp }[] = [{ file: 'screens/PostCard.tsx', re: /styles\.chip\b/ }];
 /** Where GroupedSection may be used: the Settings-style screens under More. */
-const GROUPED_HOMES = new Set(['ui/kit.tsx', 'screens/Preferences.tsx', 'screens/MeScreen.tsx', 'screens/HelpScreen.tsx', 'screens/MoreScreen.tsx', 'screens/YourName.tsx', 'screens/NoticeTiming.tsx']);
+const GROUPED_HOMES = new Set([
+  'ui/kit.tsx',
+  'screens/Preferences.tsx',
+  'screens/MeScreen.tsx',
+  'screens/HelpScreen.tsx',
+  'screens/MoreScreen.tsx',
+  'screens/YourName.tsx',
+  'screens/NoticeTiming.tsx',
+]);
 
 /** The name of the top-level function (or `const X = memo(function X` / `forwardRef(function X`) holding line i. */
 function enclosing(lines: string[], i: number): string {
   for (let k = i; k >= 0; k--) {
-    const m = /^(?:export\s+)?(?:default\s+)?(?:const\s+\w+\s*=\s*\w+(?:<[^>]*>)?\(\s*)?function\s+(\w+)/.exec(lines[k]!) ?? /^(?:export\s+)?const\s+(\w+)\s*=/.exec(lines[k]!);
+    const m =
+      /^(?:export\s+)?(?:default\s+)?(?:const\s+\w+\s*=\s*\w+(?:<[^>]*>)?\(\s*)?function\s+(\w+)/.exec(lines[k]!) ??
+      /^(?:export\s+)?const\s+(\w+)\s*=/.exec(lines[k]!);
     if (m) return m[1]!;
   }
   return '(top)';
@@ -255,7 +292,6 @@ describe('RD-34 source lint', () => {
     const hits: string[] = [];
     for (const f of sources()) {
       const file = rel(f);
-      if (file === 'ui/theme.ts') continue;
       const lines = fs.readFileSync(f, 'utf8').split('\n');
       lines.forEach((line, i) => {
         if (!/\bc\.(surface|fill)\b/.test(line)) return;
@@ -269,11 +305,13 @@ describe('RD-34 source lint', () => {
     expect(hits).toEqual([]);
   });
 
-  it('RD-34 the Settings-style GroupedSection exists in the kit and is used only on the More settings screens', () => {
-    const kit = fs.readFileSync(path.join(SRC, 'ui', 'kit.tsx'), 'utf8');
-    expect(/export function GroupedSection\b/.test(kit)).toBe(true);
-    const outside = sources().map(rel).filter((file) => !GROUPED_HOMES.has(file)
-      && /<GroupedSection\b/.test(fs.readFileSync(path.join(SRC, file), 'utf8')));
+  it('RD-34 the Settings-style GroupedSection exists in the kit (from Building Blocks) and is used only on the More settings screens', () => {
+    expect(typeof GroupedSection).toBe('function'); // Building Blocks' kit (SPEC-BB-THEME)
+    const outside = sources()
+      .map(rel)
+      .filter(
+        (file) => !GROUPED_HOMES.has(file) && /<GroupedSection\b/.test(fs.readFileSync(path.join(SRC, file), 'utf8')),
+      );
     expect(outside).toEqual([]);
   });
 });

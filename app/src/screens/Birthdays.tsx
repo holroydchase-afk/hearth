@@ -12,8 +12,20 @@ import { isApiError, type FamilyDate, type FamilyDateKind } from '../api/HearthA
 import { MONTHS, dateName, dateWords, daysIn, soonestFirst, todayLine, whenWords } from '../calendar/dates';
 import { calendarMissing, markMissing, useFamilyDates } from '../calendar/useFamilyDates';
 import { useApp } from '../state/AppContext';
-import { AlertDialog, BackButton, Button, Choice, Field, Loading, Notice, Screen, SystemIcon, Txt } from '../ui/kit';
-import { MIN_TARGET, useTheme } from '../ui/theme';
+import {
+  AlertDialog,
+  BackButton,
+  Button,
+  Choice,
+  Field,
+  Loading,
+  MIN_TARGET,
+  Notice,
+  Screen,
+  Txt,
+  useTheme,
+} from '@holroyd/building-blocks/native';
+import { SystemIcon } from '../ui/SystemIcon';
 import { backToMore } from './MoreScreen';
 
 // CAL-S5 (QA-R1/B24): under PRIV-R2 not everyone sees it, so say who plainly.

@@ -13,12 +13,12 @@ import { ChatClient, type ChatLine, type ChatView } from '../messenger/client';
 import { markChatSeen } from '../messenger/newMessages';
 import { useApp } from '../state/AppContext';
 import { people } from '../ui/format';
-import { BackButton, Button, Card, Field, Loading, Notice, Txt } from '../ui/kit';
-import { useTheme } from '../ui/theme';
+import { BackButton, Button, Card, Field, Loading, Notice, Txt, useTheme } from '@holroyd/building-blocks/native';
 
 const POLL_MS = 10_000;
 // RR-18: parents are in every chat (REPLY-10), so a chat's count can be higher than its group's; say why.
-const PRIVACY = 'Only the people in this chat can read it. Parents are in every chat. Not even Hearth can read it: messages are locked on your phone before they are sent.';
+const PRIVACY =
+  'Only the people in this chat can read it. Parents are in every chat. Not even Hearth can read it: messages are locked on your phone before they are sent.';
 
 /** `backTo` names where Back goes ("More" from the More menu). */
 export function MessagesScreen({ onClose, backTo = 'Gallery' }: { onClose: () => void; backTo?: string }) {
@@ -32,15 +32,22 @@ export function MessagesScreen({ onClose, backTo = 'Gallery' }: { onClose: () =>
   useEffect(() => {
     if (!app.space) return;
     let live = true;
-    app.deps.api.chatList(app.space.space_id).then((c) => live && setChats(c), (e) => live && setError(messageFor(e)));
-    return () => { live = false; };
+    app.deps.api.chatList(app.space.space_id).then(
+      (c) => live && setChats(c),
+      (e) => live && setError(messageFor(e)),
+    );
+    return () => {
+      live = false;
+    };
   }, [app.deps.api, app.space]);
 
   if (open && client) return <ChatScreen chat={open} client={client} onClose={() => setOpen(null)} />;
   return (
     <Shell>
       <BackButton to={backTo} onPress={onClose} />
-      <Txt variant="title1" role="header">Messages</Txt>
+      <Txt variant="title1" role="header">
+        Messages
+      </Txt>
       <Txt tone="muted">{PRIVACY}</Txt>
       {error ? <Notice text={error} /> : null}
       {!chats && !error ? <Loading words="Getting your chats…" /> : null}
@@ -73,7 +80,10 @@ function ChatScreen({ chat, client, onClose }: { chat: ChatSummary; client: Chat
     setBusy(true);
     try {
       const v = await client.open(chat.circle_id);
-      if (live.current) { setView(v); setError(null); }
+      if (live.current) {
+        setView(v);
+        setError(null);
+      }
       // RD-14: what is on screen now counts as seen (on this phone only), so More's "N new" goes away.
       if (app.session) void markChatSeen(app.deps.api, app.deps.kv, app.session.userId, chat.circle_id);
     } catch (e) {
@@ -88,12 +98,18 @@ function ChatScreen({ chat, client, onClose }: { chat: ChatSummary; client: Chat
     // eslint-disable-next-line react-hooks/set-state-in-effect -- loads data and resets its state when the id changes; a keyed remount would change when the old picture clears, so the refactor waits for a phone check (TRACKER R113) (Nov 26)
     void refresh();
     const t = setInterval(() => void refresh(), POLL_MS);
-    return () => { live.current = false; clearInterval(t); };
+    return () => {
+      live.current = false;
+      clearInterval(t);
+    };
   }, [refresh]);
 
   const send = async () => {
     const text = draft.trim();
-    if (!text) { setError('Write something first, then tap Send.'); return; }
+    if (!text) {
+      setError('Write something first, then tap Send.');
+      return;
+    }
     setBusy(true);
     try {
       const line = await client.send(chat.circle_id, text);
@@ -112,7 +128,9 @@ function ChatScreen({ chat, client, onClose }: { chat: ChatSummary; client: Chat
   return (
     <Shell>
       <BackButton to="Messages" label="Back to all messages" onPress={onClose} />
-      <Txt variant="title1" role="header">{chat.title}</Txt>
+      <Txt variant="title1" role="header">
+        {chat.title}
+      </Txt>
       <Txt tone="muted">{PRIVACY}</Txt>
       {error ? <Notice text={error} /> : null}
       {!view ? <Loading words="Opening the chat…" /> : null}
@@ -122,7 +140,9 @@ function ChatScreen({ chat, client, onClose }: { chat: ChatSummary; client: Chat
         </Card>
       ) : null}
       {view?.status === 'ready' && view.lines.length === 0 ? <Txt tone="muted">No messages yet. Say hello!</Txt> : null}
-      {view?.lines.map((l) => <Line key={`${l.id}-${l.mine ? 'me' : 'them'}`} line={l} />)}
+      {view?.lines.map((l) => (
+        <Line key={`${l.id}-${l.mine ? 'me' : 'them'}`} line={l} />
+      ))}
       <Button label="Check for new messages" variant="secondary" busy={busy} onPress={() => void refresh()} />
       {view?.status === 'ready' ? (
         <View style={{ gap: 12 }}>
@@ -137,8 +157,18 @@ function ChatScreen({ chat, client, onClose }: { chat: ChatSummary; client: Chat
 function Line({ line }: { line: ChatLine }) {
   const { c } = useTheme();
   return (
-    <View style={{ alignSelf: line.mine ? 'flex-end' : 'flex-start', maxWidth: '90%', gap: 4, padding: 12, borderRadius: 12,
-      backgroundColor: line.mine ? c.accentSoft : c.surface, borderWidth: 1, borderColor: c.line }}>
+    <View
+      style={{
+        alignSelf: line.mine ? 'flex-end' : 'flex-start',
+        maxWidth: '90%',
+        gap: 4,
+        padding: 12,
+        borderRadius: 12,
+        backgroundColor: line.mine ? c.accentSoft : c.surface,
+        borderWidth: 1,
+        borderColor: c.line,
+      }}
+    >
       <Txt variant="headline">{line.mine ? 'You' : line.name}</Txt>
       <Txt selectable>{line.text}</Txt>
     </View>

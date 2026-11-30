@@ -8,7 +8,7 @@ import { uuid } from '../crypto/random';
 import { messageFor } from '../errors/messages';
 import { useApp } from '../state/AppContext';
 import { useNav } from '../state/nav';
-import { Button, Card, Choice, Field, Notice, Screen, Txt } from '../ui/kit';
+import { Button, Card, Choice, Field, Notice, Screen, Txt } from '@holroyd/building-blocks/native';
 import { InviteReady, inviteSmsUrl } from './InviteCard';
 
 const MAX_NAME = 60;
@@ -37,7 +37,9 @@ export function StartFamily({ onUseCode }: { onUseCode: () => void }) {
     return (
       <Screen>
         <Card>
-          <Txt variant="title2" role="header">Did someone send you a code?</Txt>
+          <Txt variant="title2" role="header">
+            Did someone send you a code?
+          </Txt>
           <Txt>If family invited you, use their code. A new family starts empty, with nobody's photos in it.</Txt>
           <Button label="Use a code" onPress={onUseCode} />
           <Button label="Start a new family" variant="secondary" onPress={() => setStep('name')} />
@@ -52,8 +54,16 @@ export function StartFamily({ onUseCode }: { onUseCode: () => void }) {
     return (
       <Screen>
         <Card>
-          <Txt variant="title2" role="header">Name your family</Txt>
-          <Field label="Family name" value={name} onChangeText={setName} placeholder='Like "Our kids"' autoCapitalize="words" />
+          <Txt variant="title2" role="header">
+            Name your family
+          </Txt>
+          <Field
+            label="Family name"
+            value={name}
+            onChangeText={setName}
+            placeholder='Like "Our kids"'
+            autoCapitalize="words"
+          />
           {n.length === 0 ? <Txt variant="headline">Type a name first.</Txt> : null}
           {n.length > MAX_NAME ? <Txt variant="headline">{`Use ${MAX_NAME} letters or fewer.`}</Txt> : null}
           <Txt tone="muted">Only people you invite will see it.</Txt>
@@ -73,12 +83,19 @@ export function StartFamily({ onUseCode }: { onUseCode: () => void }) {
       setBusy(true);
       setNotice(null);
       try {
-        const id = await app.deps.api.startFamily({ clientId: clientId.current, name: name.trim(), sides: twoSides ? [s[0]!, s[1]!] : [] });
+        const id = await app.deps.api.startFamily({
+          clientId: clientId.current,
+          name: name.trim(),
+          sides: twoSides ? [s[0]!, s[1]!] : [],
+        });
         setSpace(id);
         setStep('invite');
       } catch (e) {
         // 23505: already in a family (another phone, or an invite redeemed meanwhile): open it.
-        if (e && typeof e === 'object' && (e as { code?: string }).code === '23505') { await finish(); return; }
+        if (e && typeof e === 'object' && (e as { code?: string }).code === '23505') {
+          await finish();
+          return;
+        }
         setNotice(messageFor(e, { action: 'start' }));
       } finally {
         setBusy(false);
@@ -87,7 +104,9 @@ export function StartFamily({ onUseCode }: { onUseCode: () => void }) {
     return (
       <Screen>
         <Card>
-          <Txt variant="title2" role="header">Who's in it?</Txt>
+          <Txt variant="title2" role="header">
+            Who's in it?
+          </Txt>
           <Choice
             kind="radio"
             label="Just Everyone"
@@ -131,14 +150,24 @@ function FirstInvite({ space, onDone }: { space: string; onDone: () => void }) {
   const [invite, setInvite] = useState<{ link: string; code: string } | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [myName, setMyName] = useState<string | null>(null);
-  useEffect(() => { app.deps.api.myProfile().then((p) => setMyName(p.display_name)).catch(() => {}); }, [app.deps.api]);
+  useEffect(() => {
+    app.deps.api
+      .myProfile()
+      .then((p) => setMyName(p.display_name))
+      .catch(() => {});
+  }, [app.deps.api]);
 
   const make = async () => {
     try {
       const everyone = (await app.deps.api.myCircles(space)).find((c) => c.kind === 'everyone');
       if (!everyone) throw new Error('no Everyone');
       const r = await app.deps.api.createInvite({
-        space, role, ttlDays: 30, name: who.trim() || null, history: role === 'viewer' ? ('all' as ShareHistory) : null, circleIds: [everyone.circle_id],
+        space,
+        role,
+        ttlDays: 30,
+        name: who.trim() || null,
+        history: role === 'viewer' ? ('all' as ShareHistory) : null,
+        circleIds: [everyone.circle_id],
       });
       setInvite({ link: r.link, code: r.code });
     } catch (e) {
@@ -148,19 +177,45 @@ function FirstInvite({ space, onDone }: { space: string; onDone: () => void }) {
 
   return (
     <Screen>
-      <Txt variant="title1" role="header">Invite your first person</Txt>
+      <Txt variant="title1" role="header">
+        Invite your first person
+      </Txt>
       {notice ? <Notice text={notice} onClose={() => setNotice(null)} /> : null}
       {invite ? (
         <>
-          <InviteReady link={invite.link} code={invite.code} onText={() => void app.deps.openUrl(inviteSmsUrl(myName, invite.link, invite.code))} />
+          <InviteReady
+            link={invite.link}
+            code={invite.code}
+            onText={() => void app.deps.openUrl(inviteSmsUrl(myName, invite.link, invite.code))}
+          />
           <Button label="Go to Gallery" variant="secondary" onPress={onDone} />
         </>
       ) : (
         <Card>
-          <Field label="Their name, the way your family says it" value={who} onChangeText={setWho} placeholder='Like "Grandma June"' maxLength={40} />
+          <Field
+            label="Their name, the way your family says it"
+            value={who}
+            onChangeText={setWho}
+            placeholder='Like "Grandma June"'
+            maxLength={40}
+          />
           <Txt tone="muted">They'll see this name on Hearth and won't have to type it.</Txt>
-          <Choice kind="radio" label="A relative" title="A relative" detail="Sees the photos you send to Everyone." checked={role === 'viewer'} onPress={() => setRole('viewer')} />
-          <Choice kind="radio" label="Another parent" title="Another parent" detail="Sends photos too, and can invite people." checked={role === 'adult'} onPress={() => setRole('adult')} />
+          <Choice
+            kind="radio"
+            label="A relative"
+            title="A relative"
+            detail="Sees the photos you send to Everyone."
+            checked={role === 'viewer'}
+            onPress={() => setRole('viewer')}
+          />
+          <Choice
+            kind="radio"
+            label="Another parent"
+            title="Another parent"
+            detail="Sends photos too, and can invite people."
+            checked={role === 'adult'}
+            onPress={() => setRole('adult')}
+          />
           <Button label="Make the invite" onPress={() => void make()} />
           <Button label="Skip for now" variant="secondary" onPress={onDone} />
         </Card>

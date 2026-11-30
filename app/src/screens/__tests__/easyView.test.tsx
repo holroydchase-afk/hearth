@@ -14,11 +14,17 @@ import { memoryKV } from '../../platform/kv';
 import { seedPost } from '../../test/seed';
 import { FeedScreen, MoreScreen } from '../../test/redesignScreens';
 import { expectGrandparentSafe, renderApp, type FixtureUser } from '../../test/renderApp';
-import { Txt } from '../../ui/kit';
+import { Txt } from '@holroyd/building-blocks/native';
 import { HearthTabBar } from '../TabBar';
 
-const flat = (s: unknown) => (StyleSheet.flatten((typeof s === 'function' ? (s as (p: object) => unknown)({ pressed: false }) : s) as never) ?? {}) as Record<string, unknown>;
-const WORDS: Record<Role, string[]> = { owner: ['Gallery', 'Share', 'Feed', 'More'], adult: ['Gallery', 'Share', 'Feed', 'More'], viewer: ['Gallery', 'Feed', 'More'] };
+const flat = (s: unknown) =>
+  (StyleSheet.flatten((typeof s === 'function' ? (s as (p: object) => unknown)({ pressed: false }) : s) as never) ??
+    {}) as Record<string, unknown>;
+const WORDS: Record<Role, string[]> = {
+  owner: ['Gallery', 'Share', 'Feed', 'More'],
+  adult: ['Gallery', 'Share', 'Feed', 'More'],
+  viewer: ['Gallery', 'Feed', 'More'],
+};
 const ROLE: Record<FixtureUser, Role> = { chase: 'owner', alex: 'adult', jo: 'viewer' } as Record<FixtureUser, Role>;
 const key = (u: FixtureUser) => `hearth.prefs.v1.${FIXTURE.users[u].id}`;
 const kvWith = (u: FixtureUser, easyView: boolean) => memoryKV({ [key(u)]: JSON.stringify({ easyView }) });
@@ -44,7 +50,11 @@ function expectIconOnly(role: Role) {
     expect({ word, shown: within(tab).queryByText(word) !== null }).toEqual({ word, shown: false });
     expect(within(tab).UNSAFE_getAllByType(SymbolView)).toHaveLength(1);
     const s = flat(tab.props.style);
-    expect({ word, h: Number(s.minHeight ?? s.height ?? 0) >= 48, w: Number(s.minWidth ?? s.width ?? 0) >= 48 }).toEqual({ word, h: true, w: true });
+    expect({
+      word,
+      h: Number(s.minHeight ?? s.height ?? 0) >= 48,
+      w: Number(s.minWidth ?? s.width ?? 0) >= 48,
+    }).toEqual({ word, h: true, w: true });
   }
 }
 
@@ -58,14 +68,17 @@ function expectWordsUnder(role: Role) {
 }
 
 describe('RD-76 Easy view Off: icon-only tabs', () => {
-  it.each([['chase'], ['alex']] as const)('RD-76 %s (a parent) with nothing saved gets icon-only tabs, spoken names, tab role, selected state, 48 pt', async (user) => {
-    await renderApp(<Shell role={ROLE[user]} />, { waitReady: false, user });
-    await screen.findByRole('header', { name: 'More' }, slow);
-    expectIconOnly(ROLE[user]);
-    expect(screen.getByRole('tab', { name: 'Gallery' }).props.accessibilityState).toMatchObject({ selected: true });
-    expect(screen.getByRole('tab', { name: 'Feed' }).props.accessibilityState).toMatchObject({ selected: false });
-    expect(bodySize()).toBe(17); // default sizes (RD-65 names 17 pt)
-  });
+  it.each([['chase'], ['alex']] as const)(
+    'RD-76 %s (a parent) with nothing saved gets icon-only tabs, spoken names, tab role, selected state, 48 pt',
+    async (user) => {
+      await renderApp(<Shell role={ROLE[user]} />, { waitReady: false, user });
+      await screen.findByRole('header', { name: 'More' }, slow);
+      expectIconOnly(ROLE[user]);
+      expect(screen.getByRole('tab', { name: 'Gallery' }).props.accessibilityState).toMatchObject({ selected: true });
+      expect(screen.getByRole('tab', { name: 'Feed' }).props.accessibilityState).toMatchObject({ selected: false });
+      expect(bodySize()).toBe(17); // default sizes (RD-65 names 17 pt)
+    },
+  );
 
   it('RD-76 a viewer who turned Easy view Off also gets icon-only tabs', async () => {
     await renderApp(<Shell role="viewer" />, { waitReady: false, user: 'jo', kv: kvWith('jo', false) });
@@ -104,8 +117,27 @@ describe('RD-78 More → Easy view', () => {
   it.each([
     // engineer, flagged for qa-tdd: CAL-14 adds Birthdays after Events for every role.
     // engineer, flagged for qa-tdd: DEC-87 (SPEC-MEDIA 5.1) puts "Videos and data" right after Light or dark for every role.
-    ['chase', 'Off', ['Messages', 'Groups', 'Events', 'Birthdays', 'Easy view', 'Light or dark', 'Videos and data', 'Theme', 'Me', 'Help']],
-    ['alex', 'Off', ['Messages', 'Groups', 'Events', 'Birthdays', 'Easy view', 'Light or dark', 'Videos and data', 'Me', 'Help']],
+    [
+      'chase',
+      'Off',
+      [
+        'Messages',
+        'Groups',
+        'Events',
+        'Birthdays',
+        'Easy view',
+        'Light or dark',
+        'Videos and data',
+        'Theme',
+        'Me',
+        'Help',
+      ],
+    ],
+    [
+      'alex',
+      'Off',
+      ['Messages', 'Groups', 'Events', 'Birthdays', 'Easy view', 'Light or dark', 'Videos and data', 'Me', 'Help'],
+    ],
     ['jo', 'On', ['Messages', 'Events', 'Birthdays', 'Easy view', 'Light or dark', 'Videos and data', 'Me', 'Help']],
   ] as const)('RD-78 %s\'s More has "Easy view" where Bigger text was, with %s in words', async (user, state, rows) => {
     await renderApp(<MoreScreen />, { waitReady: false, user });
@@ -141,12 +173,14 @@ describe('RD-78 More → Easy view', () => {
     await screen.findByRole('header', { name: 'Easy view' }, slow);
     expectIconOnly('owner');
     fireEvent.press(screen.getByRole('radio', { name: 'On' }));
-    await waitFor(() => expect(screen.getByRole('radio', { name: 'On' }).props.accessibilityState).toMatchObject({ checked: true }));
+    await waitFor(() =>
+      expect(screen.getByRole('radio', { name: 'On' }).props.accessibilityState).toMatchObject({ checked: true }),
+    );
     expect(screen.getByRole('radio', { name: 'Off' }).props.accessibilityState).toMatchObject({ checked: false });
     expectWordsUnder('owner'); // no restart
     expect(bodySize()).toBe(21);
     await waitFor(() => expect(JSON.parse(kv.dump()[key('chase')] ?? '{}')).toMatchObject({ easyView: true }));
-    expect(JSON.parse(kv.dump()[key('chase')]!)).not.toHaveProperty('bigText');
+    // (that the old stored key is never written back is pinned in state/__tests__/easyView.test.ts, RD-75)
     expect(kv.dump()[key('jo')]).toBeUndefined(); // only this person's choice
     fireEvent.press(screen.getByRole('button', { name: 'Back to More' }));
     expect(await screen.findByRole('button', { name: 'Easy view, On' }, slow)).toBeTruthy();
@@ -175,7 +209,10 @@ describe('RD-79 Easy view changes only the tab words and the text size', () => {
     await seedPost(be, { caption: 'Lake day', photos: 2 });
     const r = await renderApp(<FeedScreen />, { waitReady: false, user: 'chase', be, kv: kvWith('chase', easyView) });
     await screen.findByText('Lake day', {}, slow);
-    const got = screen.getAllByRole('button').map((b) => String(b.props.accessibilityLabel)).sort();
+    const got = screen
+      .getAllByRole('button')
+      .map((b) => String(b.props.accessibilityLabel))
+      .sort();
     expectGrandparentSafe();
     r.unmount();
     return got;
@@ -189,7 +226,10 @@ describe('RD-79 Easy view changes only the tab words and the text size', () => {
     for (const l of off) expect(l).toMatch(/\S/);
   });
 
-  it.each([['Off', false], ['On', true]] as const)('RD-79 More\'s rows keep their icon and word with Easy view %s', async (state, easyView) => {
+  it.each([
+    ['Off', false],
+    ['On', true],
+  ] as const)("RD-79 More's rows keep their icon and word with Easy view %s", async (state, easyView) => {
     await renderApp(<MoreScreen />, { waitReady: false, user: 'chase', kv: kvWith('chase', easyView) });
     await screen.findByRole('button', { name: `Easy view, ${state}` }, slow);
     for (const b of screen.getAllByRole('button')) {

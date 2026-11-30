@@ -82,18 +82,21 @@
 //   - Playwright SHARE-ST-27 (app/e2e-web/demo.spec.js) reads the same testIDs as data-testid on the web.
 import { fireEvent, screen, waitFor } from '@testing-library/react-native';
 import React from 'react';
-import { AccessibilityInfo, Animated, Image, Platform, StyleSheet, Text, TextInput } from 'react-native';
+import { AccessibilityInfo, Animated, Dimensions, Image, Platform, StyleSheet, Text, TextInput } from 'react-native';
 import { FIXTURE, FakeBackend } from '../../api/fake/FakeBackend';
 import { memoryKV, type KV } from '../../platform/kv';
 import type { PickedAsset } from '../../share/bulk';
 import { expectGrandparentSafe, renderApp, screenWords, type FixtureUser } from '../../test/renderApp';
 import type { AppDeps } from '../../state/AppContext';
-import { FONT, THEME_NAMES, paletteFor, photoShadow } from '../../ui/theme';
+import { paletteFor, photoShadow, THEME_NAMES } from '@holroyd/building-blocks/native';
+import { FONT } from '../../ui/fonts';
 import { ShareScreen } from '../ShareScreen';
 
 const slow = { timeout: 5000 };
 type Inst = ReturnType<typeof screen.getByTestId>;
-const flat = (s: unknown) => (StyleSheet.flatten((typeof s === 'function' ? (s as (p: object) => unknown)({ pressed: false }) : s) as never) ?? {}) as Record<string, unknown>;
+const flat = (s: unknown) =>
+  (StyleSheet.flatten((typeof s === 'function' ? (s as (p: object) => unknown)({ pressed: false }) : s) as never) ??
+    {}) as Record<string, unknown>;
 const isHost = (n: Inst) => typeof n.type === 'string';
 const pal = (dark: boolean) => paletteFor(Platform.OS as 'ios', dark);
 function wordsIn(root: Inst): string {
@@ -105,13 +108,24 @@ function wordsIn(root: Inst): string {
   for (const t of root.findAll((n: Inst) => n.type === Text)) walk(t.props.children);
   return parts.join(' ').replace(/\s+/g, ' ').trim();
 }
-const prefs = (u: FixtureUser, p: Record<string, unknown>) => memoryKV({ [`hearth.prefs.v1.${FIXTURE.users[u].id}`]: JSON.stringify(p) });
+const prefs = (u: FixtureUser, p: Record<string, unknown>) =>
+  memoryKV({ [`hearth.prefs.v1.${FIXTURE.users[u].id}`]: JSON.stringify(p) });
 
 let n = 0;
 /** A picked photo as pickBulk hands it over: with EXIF, GPS and the camera's make (BETA-BULK-1). */
 const asset = (hour = 9): PickedAsset => ({
-  uri: `file:///picked/ST_${++n}.jpg`, type: 'image', mimeType: 'image/jpeg', width: 4032, height: 3024,
-  exif: { DateTimeOriginal: `2024:07:04 ${String(hour).padStart(2, '0')}:00:00`, OffsetTimeOriginal: '-04:00', GPSLatitude: 0.5123, GPSLongitude: -0.4567, Make: 'Apple' },
+  uri: `file:///picked/ST_${++n}.jpg`,
+  type: 'image',
+  mimeType: 'image/jpeg',
+  width: 4032,
+  height: 3024,
+  exif: {
+    DateTimeOriginal: `2024:07:04 ${String(hour).padStart(2, '0')}:00:00`,
+    OffsetTimeOriginal: '-04:00',
+    GPSLatitude: 0.5123,
+    GPSLongitude: -0.4567,
+    Make: 'Apple',
+  },
 });
 const assets = (count: number) => Array.from({ length: count }, (_, i) => asset(8 + (i % 12)));
 const item = (i: number) => ({ uri: `file:///pick/${i}.jpg`, kind: 'photo' as const, width: 4032, height: 3024 });
@@ -138,19 +152,31 @@ function relativeCanPost(be = FakeBackend.withFixture()): FakeBackend {
 async function start(opts: { user?: FixtureUser; kv?: KV; be?: FakeBackend; deps?: Partial<AppDeps> } = {}) {
   const pickBulk = jest.fn(async () => ({ assets: [] as PickedAsset[] }));
   const pickPhotos = jest.fn(async () => ({ items: [] as ReturnType<typeof items> }));
-  const r = await renderApp(<ShareScreen />, { user: opts.user ?? 'chase', kv: opts.kv, be: opts.be, deps: { pickBulk, pickPhotos, ...opts.deps } });
+  const r = await renderApp(<ShareScreen />, {
+    user: opts.user ?? 'chase',
+    kv: opts.kv,
+    be: opts.be,
+    deps: { pickBulk, pickPhotos, ...opts.deps },
+  });
   await screen.findByRole('header', { name: 'New post' }, slow);
   return { ...r, pickBulk: r.deps.pickBulk as jest.Mock, pickPhotos: r.deps.pickPhotos as jest.Mock };
 }
-const target = (limit?: number) => screen.getByRole('button', { name: limit ? `Add photos, up to ${limit} at a time` : /^Add photos( or videos)?, up to \d+ at a time$/ });
+const target = (limit?: number) =>
+  screen.getByRole('button', {
+    name: limit ? `Add photos, up to ${limit} at a time` : /^Add photos( or videos)?, up to \d+ at a time$/,
+  });
 const TO = 'To:'; // SHARE-ST-23 (DEC-91: now asserted ABSENT; was "To: you pick after your photos", SHARE-ST-15; "To: pick after your photos", SHARE-ST-3)
 const HIDDEN = { includeHiddenElements: true } as const;
 const spotOf = () => screen.getByTestId('share-spot', HIDDEN);
 /** Every word under `root`, hidden parts included. */
 const allWords = () => wordsIn(screen.UNSAFE_root as unknown as Inst);
-const within = (node: Inst, top: Inst) => { for (let p: Inst | null = node; p; p = p.parent) if (p === top) return true; return false; };
+const within = (node: Inst, top: Inst) => {
+  for (let p: Inst | null = node; p; p = p.parent) if (p === top) return true;
+  return false;
+};
 /** The "Add photos" title Text(s) inside the spot. */
-const titlesIn = (root: Inst) => root.findAll((x: Inst) => x.type === Text && /^Add photos( or videos)?$/.test(wordsIn(x))) as Inst[];
+const titlesIn = (root: Inst) =>
+  root.findAll((x: Inst) => x.type === Text && /^Add photos( or videos)?$/.test(wordsIn(x))) as Inst[];
 
 afterEach(() => jest.restoreAllMocks());
 
@@ -161,10 +187,14 @@ describe('SHARE-ST-1 the Share tab opens on "New post", an empty postcard', () =
       await start({ user, be });
       const c = pal(false);
       const card = screen.getByTestId('share-card');
-      const shadowed = [card, card.parent].filter(Boolean).some((x) => flat(x!.props.style).boxShadow === photoShadow(false)!.boxShadow);
+      const shadowed = [card, card.parent]
+        .filter(Boolean)
+        .some((x) => flat(x!.props.style).boxShadow === photoShadow(false)!.boxShadow);
       expect({ fill: flat(card.props.style).backgroundColor, shadowed }).toEqual({ fill: c.surface, shadowed: true });
       const words = screenWords();
-      expect(words).not.toMatch(/Share photos|Lots of photos\?|Pick lots of photos|Pick photos|add a note, then pick who gets them/);
+      expect(words).not.toMatch(
+        /Share photos|Lots of photos\?|Pick lots of photos|Pick photos|add a note, then pick who gets them/,
+      );
       expect(screen.queryByRole('header', { name: 'Share photos' })).toBeNull();
       expect(screen.queryByRole('button', { name: /lots of photos|^Pick up to 100/i })).toBeNull();
     });
@@ -179,14 +209,21 @@ describe('SHARE-ST-2 the photo spot is one "Add photos" button', () => {
     const btn = target(100);
     const spot = spotOf();
     expect(titlesIn(spot).map(wordsIn)).toEqual(['Add photos']);
-    expect(spot.findAll((x: Inst) => x.props.name !== undefined && x.props.tintColor !== undefined).length).toBeGreaterThan(0); // the add-photo icon
+    expect(
+      spot.findAll((x: Inst) => x.props.name !== undefined && x.props.tintColor !== undefined).length,
+    ).toBeGreaterThan(0); // the add-photo icon
     const card = screen.getByTestId('share-card');
-    expect({ spotInCard: within(spot, card), spotInButton: within(spot, btn) }).toEqual({ spotInCard: true, spotInButton: true });
+    expect({ spotInCard: within(spot, card), spotInButton: within(spot, btn) }).toEqual({
+      spotInCard: true,
+      spotInButton: true,
+    });
     // Same size and place as the postcard's big photo (4:3, first thing in the card).
     expect(Number(flat(spot.props.style).aspectRatio)).toBeCloseTo(4 / 3);
     expectGrandparentSafe();
     // Only one way in: no other button on the page starts a pick.
-    expect(screen.getAllByRole('button').filter((b) => /photo/i.test(String(b.props.accessibilityLabel ?? '')))).toHaveLength(1);
+    expect(
+      screen.getAllByRole('button').filter((b) => /photo/i.test(String(b.props.accessibilityLabel ?? ''))),
+    ).toHaveLength(1);
   });
 
   it('SHARE-ST-2 an adult parent (Alex) also hears "up to 100 at a time" (no visible helper, SHARE-ST-20)', async () => {
@@ -211,16 +248,22 @@ describe('SHARE-ST-2 the photo spot is one "Add photos" button', () => {
   for (const user of ['chase', 'jo'] as const) {
     it(`SHARE-ST-2 SHARE-ST-21 Easy view and Bigger text (${user}): "Add photos" stays inside the spot (no cut lines, no fixed height)`, async () => {
       const be = user === 'jo' ? relativeCanPost() : undefined;
-      await start({ user, be, kv: prefs(user, { easyView: true, bigText: true }) });
+      await start({ user, be, kv: prefs(user, { easyView: true }) });
       expect(target(10)).toBeTruthy();
       const spot = spotOf();
       const s = flat(spot.props.style);
-      expect({ height: s.height, clipped: s.overflow === 'hidden' && s.height !== undefined }).toEqual({ height: undefined, clipped: false });
+      expect({ height: s.height, clipped: s.overflow === 'hidden' && s.height !== undefined }).toEqual({
+        height: undefined,
+        clipped: false,
+      });
       const titles = titlesIn(spot);
       expect(titles).toHaveLength(1);
       for (const t of titles) {
-        expect({ lines: t.props.numberOfLines, shrink: t.props.adjustsFontSizeToFit ?? false, size: Number(flat(t.props.style).fontSize) >= 21 })
-          .toEqual({ lines: undefined, shrink: false, size: true });
+        expect({
+          lines: t.props.numberOfLines,
+          shrink: t.props.adjustsFontSizeToFit ?? false,
+          size: Number(flat(t.props.style).fontSize) >= 21,
+        }).toEqual({ lines: undefined, shrink: false, size: true });
       }
       expectGrandparentSafe();
     });
@@ -239,7 +282,9 @@ describe('SHARE-ST-4 a parent taps Add photos: one picker, up to 100', () => {
     const big = screen.UNSAFE_getAllByType(Image).find((i) => i.props.accessibilityLabel === 'Photo 1 of 3')!;
     expect(big.props.source).toEqual({ uri: picked[0]!.uri });
     fireEvent.press(screen.getByRole('button', { name: 'Show photo 3' }));
-    expect(screen.UNSAFE_getAllByType(Image).find((i) => i.props.accessibilityLabel === 'Photo 3 of 3')!.props.source).toEqual({ uri: picked[2]!.uri });
+    expect(
+      screen.UNSAFE_getAllByType(Image).find((i) => i.props.accessibilityLabel === 'Photo 3 of 3')!.props.source,
+    ).toEqual({ uri: picked[2]!.uri });
     expect(screen.queryByText(/photos? from \d+ days?/)).toBeNull();
   });
 
@@ -286,13 +331,15 @@ describe('SHARE-ST-5 a relative who can post: one picker, up to 10; bulk never',
     await start({ user: 'ruth', be: relativeCanPost(), deps: { pickPhotos } });
     fireEvent.press(target(10));
     expect(await screen.findByText('1 of 10', {}, slow)).toBeTruthy();
-    expect(screen.UNSAFE_getAllByType(Image).find((i) => i.props.accessibilityLabel === 'Photo 1 of 10')!.props.source).toEqual({ uri: 'file:///pick/1.jpg' });
+    expect(
+      screen.UNSAFE_getAllByType(Image).find((i) => i.props.accessibilityLabel === 'Photo 1 of 10')!.props.source,
+    ).toEqual({ uri: 'file:///pick/1.jpg' });
     expect(screen.getByText('You can send 10 at a time, so 3 photos were left out.')).toBeTruthy();
     expect(screenWords()).not.toMatch(/Pick lots of photos|photos from \d+ day/);
   });
 });
 
-describe('SHARE-ST-6 the postcard\'s Add tile still adds up to 10 for everyone', () => {
+describe("SHARE-ST-6 the postcard's Add tile still adds up to 10 for everyone", () => {
   it('SHARE-ST-6 a parent at 8 adds 5 through the Add tile: 10 kept, HARD-2\'s notice with no "Pick lots of photos" hint', async () => {
     const pickPhotos = jest.fn(async () => ({ items: items(5, 50) }));
     const { pickBulk } = await start({ deps: { pickBulk: jest.fn(async () => ({ assets: assets(8) })), pickPhotos } });
@@ -307,7 +354,10 @@ describe('SHARE-ST-6 the postcard\'s Add tile still adds up to 10 for everyone',
   });
 
   it('SHARE-ST-6 a relative at 9 adds 2 through the Add tile: 10 kept, the same notice', async () => {
-    const pickPhotos = jest.fn().mockResolvedValueOnce({ items: items(9) }).mockResolvedValueOnce({ items: items(2, 50) });
+    const pickPhotos = jest
+      .fn()
+      .mockResolvedValueOnce({ items: items(9) })
+      .mockResolvedValueOnce({ items: items(2, 50) });
     await start({ user: 'ruth', be: relativeCanPost(), deps: { pickPhotos } });
     fireEvent.press(target(10));
     expect(await screen.findByText('1 of 9', {}, slow)).toBeTruthy();
@@ -317,7 +367,7 @@ describe('SHARE-ST-6 the postcard\'s Add tile still adds up to 10 for everyone',
   });
 });
 
-describe('SHARE-ST-7 privacy: a parent\'s 1-10 pick through pickBulk sends no EXIF or GPS (SHARE-2, BETA-BULK-1)', () => {
+describe("SHARE-ST-7 privacy: a parent's 1-10 pick through pickBulk sends no EXIF or GPS (SHARE-2, BETA-BULK-1)", () => {
   it('SHARE-ST-7 (DEC-91) 3 photos with GPS EXIF picked through pickBulk: only uri, size and the date reach the upload; nothing in the backend carries EXIF or GPS', async () => {
     const be = FakeBackend.withFixture();
     const { deps, pickBulk } = await start({ be, deps: { pickBulk: jest.fn(async () => ({ assets: assets(3) })) } });
@@ -330,19 +380,28 @@ describe('SHARE-ST-7 privacy: a parent\'s 1-10 pick through pickBulk sends no EX
     await waitFor(() => expect((deps.prepare as jest.Mock).mock.calls.length).toBe(3), slow);
     const given = (deps.prepare as jest.Mock).mock.calls.map(([i]) => i as Record<string, unknown>);
     for (const i of given) {
-      expect(Object.keys(i).filter((k) => !['uri', 'kind', 'width', 'height', 'durationMs', 'takenAt'].includes(k))).toEqual([]);
+      expect(
+        Object.keys(i).filter((k) => !['uri', 'kind', 'width', 'height', 'durationMs', 'takenAt'].includes(k)),
+      ).toEqual([]);
       expect(JSON.stringify(i)).not.toMatch(/GPS|35\.22|80\.84|Apple|DateTimeOriginal|exif/i);
     }
-    await waitFor(() => expect(Object.values(be.state.posts).filter((p) => p.status === 'published')).toHaveLength(1), slow);
+    await waitFor(
+      () => expect(Object.values(be.state.posts).filter((p) => p.status === 'published')).toHaveLength(1),
+      slow,
+    );
     // T5: leave out ciphertext and keys, which can spell "GPS" by chance; the bytes are checked by the pipeline tests.
     const { objects: _ciphertext, ...meta } = be.state;
-    expect(JSON.stringify(meta, (k, v) => (k === 'dek' ? undefined : v))).not.toMatch(/GPS|35\.22|80\.84|Apple|DateTimeOriginal/);
+    expect(JSON.stringify(meta, (k, v) => (k === 'dek' ? undefined : v))).not.toMatch(
+      /GPS|35\.22|80\.84|Apple|DateTimeOriginal/,
+    );
   });
 
   it('SHARE-ST-7 denied access shows today\'s "Hearth needs your OK" notice on the empty postcard', async () => {
     await start({ deps: { pickBulk: jest.fn(async () => ({ denied: true as const })) } });
     fireEvent.press(target(100));
-    expect(await screen.findByText('Hearth needs your OK to see your photos. Tap "Allow" when your phone asks.', {}, slow)).toBeTruthy();
+    expect(
+      await screen.findByText('Hearth needs your OK to see your photos. Tap "Allow" when your phone asks.', {}, slow),
+    ).toBeTruthy();
     expect(screen.getByRole('header', { name: 'New post' })).toBeTruthy();
     expect(screen.getByTestId('share-card')).toBeTruthy();
     expect(target(100)).toBeTruthy();
@@ -368,7 +427,8 @@ function inset(node: Inst, card: Inst, side: 'Left' | 'Right' | 'Top'): number {
   for (const n of chain(node, card)) {
     const s = flat(n.props.style);
     if (n !== card) total += num(s[`margin${side}`], s[`margin${axis}`], s.margin);
-    if (n !== node) total += num(s[`padding${side}`], s[`padding${axis}`], s.padding) + num(s[`border${side}Width`], s.borderWidth);
+    if (n !== node)
+      total += num(s[`padding${side}`], s[`padding${axis}`], s.padding) + num(s[`border${side}Width`], s.borderWidth);
   }
   return total;
 }
@@ -422,7 +482,9 @@ describe('SHARE-ST-18 nothing moves on by itself', () => {
 
   it('SHARE-ST-18 3 picked with a saved last audience: the postcard waits, nothing picked for you, nothing sent', async () => {
     const be = FakeBackend.withFixture();
-    const kv = memoryKV({ [`hearth.lastAudience.v1.${FIXTURE.users.chase.id}`]: JSON.stringify([FIXTURE.circles.dadSide.id]) });
+    const kv = memoryKV({
+      [`hearth.lastAudience.v1.${FIXTURE.users.chase.id}`]: JSON.stringify([FIXTURE.circles.dadSide.id]),
+    });
     await start({ be, kv, deps: { pickBulk: jest.fn(async () => ({ assets: assets(3) })) } });
     fireEvent.press(target(100));
     expect(await screen.findByText('1 of 3', {}, slow)).toBeTruthy();
@@ -434,7 +496,9 @@ describe('SHARE-ST-18 nothing moves on by itself', () => {
 
   it('SHARE-ST-18 a parent picks 11: bulk review opens and waits for a tap; nothing picked or sent', async () => {
     const be = FakeBackend.withFixture();
-    const kv = memoryKV({ [`hearth.lastAudience.v1.${FIXTURE.users.chase.id}`]: JSON.stringify([FIXTURE.circles.dadSide.id]) });
+    const kv = memoryKV({
+      [`hearth.lastAudience.v1.${FIXTURE.users.chase.id}`]: JSON.stringify([FIXTURE.circles.dadSide.id]),
+    });
     await start({ be, kv, deps: { pickBulk: jest.fn(async () => ({ assets: assets(11) })) } });
     fireEvent.press(target(100));
     expect(await screen.findByRole('button', { name: 'Send 11 photos' }, slow)).toBeTruthy();
@@ -447,7 +511,7 @@ describe('SHARE-ST-18 nothing moves on by itself', () => {
 
 // GUX-R1, GUX-R2, GUX-R3 and GUX-R5 (grandparent-ux on B+) are superseded by round 3 and removed.
 describe('GUX-R4 P2 the stamp reads month, then day (US)', () => {
-  it('GUX-R4 the month comes before the day in the stamp\'s words', async () => {
+  it("GUX-R4 the month comes before the day in the stamp's words", async () => {
     await start();
     const now = new Date();
     const words = wordsIn(screen.getByTestId('share-stamp', { includeHiddenElements: true })).toUpperCase();
@@ -460,10 +524,22 @@ describe('GUX-R4 P2 the stamp reads month, then day (US)', () => {
 // ---------- Round 3, A "Quiet postcard", wordless (Chase, Nov 24, DEC-79 amended): SHARE-ST-19..26 ----------
 // SHARE-ST-27 is Playwright in app/e2e-web/demo.spec.js. Contract at the top of this file.
 const SUBLINES = ['Only the people you pick will see it.', 'For your family, nobody else.'];
-const GONE = [/Add a note \(optional\)/, /To: you pick after your photos/, /To: pick after your photos/, /Up to \d+ at a time/, /^Last shared/, /Add photos first/, /^Your groups/];
+const GONE = [
+  /Add a note \(optional\)/,
+  /To: you pick after your photos/,
+  /To: pick after your photos/,
+  /Up to \d+ at a time/,
+  /^Last shared/,
+  /Add photos first/,
+  /^Your groups/,
+];
 /** The empty card's words, hidden parts included, as a sorted list of tokens. */
 function cardTokens(): string[] {
-  return wordsIn(screen.getByTestId('share-card')).split(' ').filter(Boolean).map((w) => w.toUpperCase()).sort();
+  return wordsIn(screen.getByTestId('share-card'))
+    .split(' ')
+    .filter(Boolean)
+    .map((w) => w.toUpperCase())
+    .sort();
 }
 // DEC-91: no "To:" token any more.
 function allowedTokens(title = 'Add photos'): string[] {
@@ -474,12 +550,17 @@ function allowedTokens(title = 'Add photos'): string[] {
 function extraStops(btn: Inst): Inst[] {
   const card = screen.getByTestId('share-card');
   const nodes = [card, ...(card.findAll(isHost) as Inst[])].filter(isHost);
-  return nodes.filter((n) => n !== btn && (
-    (n.props.accessible === true && String(n.type) !== 'Text')
-    || (n.props.accessibilityRole !== undefined && n.props.accessibilityRole !== 'none')
-    || n.props.role !== undefined
-    || typeof n.props.onResponderGrant === 'function' || typeof n.props.onClick === 'function' || typeof n.props.onPress === 'function'
-    || n.props.focusable === true));
+  return nodes.filter(
+    (n) =>
+      n !== btn &&
+      ((n.props.accessible === true && String(n.type) !== 'Text') ||
+        (n.props.accessibilityRole !== undefined && n.props.accessibilityRole !== 'none') ||
+        n.props.role !== undefined ||
+        typeof n.props.onResponderGrant === 'function' ||
+        typeof n.props.onClick === 'function' ||
+        typeof n.props.onPress === 'function' ||
+        n.props.focusable === true),
+  );
 }
 
 describe('SHARE-ST-19 "New post" with no subline', () => {
@@ -487,7 +568,8 @@ describe('SHARE-ST-19 "New post" with no subline', () => {
     it(`SHARE-ST-19 ${user}: the large title "New post" (header) and no subline at all`, async () => {
       await start({ user, be: user === 'ruth' ? relativeCanPost() : undefined });
       expect(screen.getByRole('header', { name: 'New post' })).toBeTruthy();
-      for (const s of SUBLINES) expect({ s, found: screen.queryByText(s, HIDDEN) !== null }).toEqual({ s, found: false });
+      for (const s of SUBLINES)
+        expect({ s, found: screen.queryByText(s, HIDDEN) !== null }).toEqual({ s, found: false });
     });
   }
 });
@@ -502,18 +584,41 @@ describe('SHARE-ST-20 the photo spot: accent tint, no border, a surface circle, 
       const btn = target(100);
       const spot = spotOf();
       const s = flat(spot.props.style);
-      expect({ ratio: Number(s.aspectRatio).toFixed(3), radius: s.borderRadius, fill: s.backgroundColor, border: Number(s.borderWidth ?? 0), dashed: s.borderStyle === 'dashed' })
-        .toEqual({ ratio: (4 / 3).toFixed(3), radius: 14, fill: c.accentSoft, border: 0, dashed: false });
-      const anyDashed = [btn, ...(btn.findAll(isHost) as Inst[])].filter(isHost).some((x) => flat(x.props.style).borderStyle === 'dashed');
+      expect({
+        ratio: Number(s.aspectRatio).toFixed(3),
+        radius: s.borderRadius,
+        fill: s.backgroundColor,
+        border: Number(s.borderWidth ?? 0),
+        dashed: s.borderStyle === 'dashed',
+      }).toEqual({ ratio: (4 / 3).toFixed(3), radius: 14, fill: c.accentSoft, border: 0, dashed: false });
+      const anyDashed = [btn, ...(btn.findAll(isHost) as Inst[])]
+        .filter(isHost)
+        .some((x) => flat(x.props.style).borderStyle === 'dashed');
       expect(anyDashed).toBe(false);
       const card = screen.getByTestId('share-card');
-      expect({ left: inset(spot, card, 'Left'), right: inset(spot, card, 'Right'), top: inset(spot, card, 'Top') }).toEqual({ left: 12, right: 12, top: 12 });
-      const circle = (spot.findAll(isHost) as Inst[]).find((x) => { const z = flat(x.props.style); return z.width === 52 && z.height === 52; });
-      expect(circle && { radius: flat(circle.props.style).borderRadius, fill: flat(circle.props.style).backgroundColor }).toEqual({ radius: 26, fill: c.surface });
-      expect(circle!.findAll((x: Inst) => x.props.name !== undefined && x.props.tintColor !== undefined).length).toBeGreaterThan(0);
+      expect({
+        left: inset(spot, card, 'Left'),
+        right: inset(spot, card, 'Right'),
+        top: inset(spot, card, 'Top'),
+      }).toEqual({ left: 12, right: 12, top: 12 });
+      const circle = (spot.findAll(isHost) as Inst[]).find((x) => {
+        const z = flat(x.props.style);
+        return z.width === 52 && z.height === 52;
+      });
+      expect(
+        circle && { radius: flat(circle.props.style).borderRadius, fill: flat(circle.props.style).backgroundColor },
+      ).toEqual({ radius: 26, fill: c.surface });
+      expect(
+        circle!.findAll((x: Inst) => x.props.name !== undefined && x.props.tintColor !== undefined).length,
+      ).toBeGreaterThan(0);
       const title = titlesIn(spot)[0];
       const ts = flat(title?.props.style);
-      expect({ size: ts.fontSize, line: ts.lineHeight, font: ts.fontFamily, color: ts.color }).toEqual({ size: 17, line: 22, font: FONT.semibold, color: c.accent });
+      expect({ size: ts.fontSize, line: ts.lineHeight, font: ts.fontFamily, color: ts.color }).toEqual({
+        size: 17,
+        line: 22,
+        font: FONT.semibold,
+        color: c.accent,
+      });
       expect(screen.queryByText(/Up to \d+ at a time/, HIDDEN)).toBeNull();
     });
   }
@@ -522,8 +627,14 @@ describe('SHARE-ST-20 the photo spot: accent tint, no border, a surface circle, 
   it('SHARE-ST-20 SHARE-ST-29 Easy view: "Add photos" is 21 / 26; the circle is 60 px', async () => {
     await start({ kv: prefs('chase', { easyView: true }) });
     const title = titlesIn(spotOf())[0];
-    expect({ size: flat(title?.props.style).fontSize, line: flat(title?.props.style).lineHeight }).toEqual({ size: 21, line: 26 });
-    const circle = (spotOf().findAll(isHost) as Inst[]).find((x) => { const z = flat(x.props.style); return z.width === 60 && z.height === 60; });
+    expect({ size: flat(title?.props.style).fontSize, line: flat(title?.props.style).lineHeight }).toEqual({
+      size: 21,
+      line: 26,
+    });
+    const circle = (spotOf().findAll(isHost) as Inst[]).find((x) => {
+      const z = flat(x.props.style);
+      return z.width === 60 && z.height === 60;
+    });
     expect(circle && flat(circle.props.style).borderRadius).toBe(30);
   });
 });
@@ -550,12 +661,25 @@ describe('SHARE-ST-22 the stamp sits top-right inside the photo spot', () => {
     const { pickBulk } = await start();
     const stamp = screen.getByTestId('share-stamp', HIDDEN);
     const s = flat(stamp.props.style);
-    const rot = (Array.isArray(s.transform) ? (s.transform as Array<Record<string, unknown>>) : []).find((x) => 'rotate' in x);
-    expect({ w: s.width, h: s.height, rot: rot?.rotate }).toEqual({ w: 44, h: 52, rot: '4deg' });
-    expect({ hidden: stamp.props.accessibilityElementsHidden, important: stamp.props.importantForAccessibility })
-      .toEqual({ hidden: true, important: 'no-hide-descendants' });
-    expect({ inSpot: within(stamp, spotOf()), inButton: within(stamp, target(100)) }).toEqual({ inSpot: true, inButton: true });
-    expect({ pos: s.position, top: typeof s.top, right: typeof s.right, left: s.left }).toEqual({ pos: 'absolute', top: 'number', right: 'number', left: undefined });
+    const rot = (Array.isArray(s.transform) ? (s.transform as Array<Record<string, unknown>>) : []).find(
+      (x) => 'rotate' in x,
+    );
+    // BB's DateStamp is at least 44 x 52 and grows with larger text, so the words are never cut (was a fixed 44 x 52).
+    expect({ w: s.minWidth, h: s.minHeight, rot: rot?.rotate }).toEqual({ w: 44, h: 52, rot: '4deg' });
+    expect({
+      hidden: stamp.props.accessibilityElementsHidden,
+      important: stamp.props.importantForAccessibility,
+    }).toEqual({ hidden: true, important: 'no-hide-descendants' });
+    expect({ inSpot: within(stamp, spotOf()), inButton: within(stamp, target(100)) }).toEqual({
+      inSpot: true,
+      inButton: true,
+    });
+    expect({ pos: s.position, top: typeof s.top, right: typeof s.right, left: s.left }).toEqual({
+      pos: 'absolute',
+      top: 'number',
+      right: 'number',
+      left: undefined,
+    });
     expect(stamp.findAll((x: Inst) => typeof x.props.onPress === 'function')).toHaveLength(0);
     const now = new Date();
     const words = wordsIn(stamp).toUpperCase();
@@ -583,8 +707,11 @@ describe('SHARE-ST-23 (DEC-91) below the spot: no ruled lines and no "To:", the 
       expect(screen.queryAllByTestId('share-to-rule', HIDDEN)).toHaveLength(0);
       expect(screen.queryAllByText(TO, HIDDEN)).toHaveLength(0);
       expect(allWords()).not.toMatch(/To:/);
-      for (const g of GONE) expect({ g: String(g), found: screen.queryAllByText(g, HIDDEN).length }).toEqual({ g: String(g), found: 0 });
-      expect(allWords()).not.toMatch(/Everyone|Dad's side|Mom's side|Grandparents|Grandma Jo|Nana Ruth|Grandpa Earl|Alex/);
+      for (const g of GONE)
+        expect({ g: String(g), found: screen.queryAllByText(g, HIDDEN).length }).toEqual({ g: String(g), found: 0 });
+      expect(allWords()).not.toMatch(
+        /Everyone|Dad's side|Mom's side|Grandparents|Grandma Jo|Nana Ruth|Grandpa Earl|Alex/,
+      );
       for (const id of ['share-to', 'share-to-faces', 'share-to-names', 'share-last']) {
         expect({ id, found: screen.queryAllByTestId(id, HIDDEN).length }).toEqual({ id, found: 0 });
       }
@@ -621,7 +748,10 @@ describe('SHARE-ST-24 a tap anywhere on the empty card opens the picker; the car
     await start();
     const btn = target(100);
     expect(within(screen.getByTestId('share-card'), btn) || within(btn, screen.getByTestId('share-card'))).toBe(true);
-    const extra = extraStops(btn).map((n) => `${String(n.type)} ${String(n.props.testID ?? n.props.accessibilityLabel ?? n.props.accessibilityRole ?? '')}`);
+    const extra = extraStops(btn).map(
+      (n) =>
+        `${String(n.type)} ${String(n.props.testID ?? n.props.accessibilityLabel ?? n.props.accessibilityRole ?? '')}`,
+    );
     expect(extra).toEqual([]);
     expectGrandparentSafe();
   });
@@ -649,13 +779,22 @@ describe('SHARE-ST-25 no words under the card', () => {
     fireEvent.press(screen.getByRole('button', { name: /^Send to / }));
     fireEvent.press(await screen.findByRole('button', { name: 'Share another' }, slow)); // DEC-91: the sent page first
     await screen.findByTestId('share-spot', HIDDEN, slow);
-    await waitFor(() => expect(Object.values(be.state.posts).filter((p) => p.status === 'published')).toHaveLength(1), slow);
+    await waitFor(
+      () => expect(Object.values(be.state.posts).filter((p) => p.status === 'published')).toHaveLength(1),
+      slow,
+    );
     await new Promise((r) => setTimeout(r, 50));
-    expect({ last: screen.queryAllByText(/^Last shared/, HIDDEN).length, id: screen.queryAllByTestId('share-last', HIDDEN).length }).toEqual({ last: 0, id: 0 });
+    expect({
+      last: screen.queryAllByText(/^Last shared/, HIDDEN).length,
+      id: screen.queryAllByTestId('share-last', HIDDEN).length,
+    }).toEqual({ last: 0, id: 0 });
     unmount();
     await start({ be, kv });
     await new Promise((r) => setTimeout(r, 50));
-    expect({ last: screen.queryAllByText(/^Last shared/, HIDDEN).length, id: screen.queryAllByTestId('share-last', HIDDEN).length }).toEqual({ last: 0, id: 0 });
+    expect({
+      last: screen.queryAllByText(/^Last shared/, HIDDEN).length,
+      id: screen.queryAllByTestId('share-last', HIDDEN).length,
+    }).toEqual({ last: 0, id: 0 });
     expect(cardTokens()).toEqual(allowedTokens());
   });
 
@@ -666,7 +805,11 @@ describe('SHARE-ST-25 no words under the card', () => {
     });
     await start({ kv });
     await new Promise((r) => setTimeout(r, 50));
-    const page = allWords().split(' ').filter(Boolean).map((w) => w.toUpperCase()).sort();
+    const page = allWords()
+      .split(' ')
+      .filter(Boolean)
+      .map((w) => w.toUpperCase())
+      .sort();
     expect(page).toEqual(['NEW', 'POST', ...allowedTokens()].sort());
   });
 });
@@ -680,7 +823,8 @@ describe('SHARE-ST-26 after a pick, the DEC-73 postcard opens unchanged', () => 
     expect(screen.getByText('Step 1 of 2')).toBeTruthy();
     expect(screen.queryAllByLabelText(/, \d+ (person|people), (not )?picked$/)).toHaveLength(0);
     let cardIsButton = false;
-    for (let p: Inst | null = screen.getByTestId('share-card'); p; p = p.parent) if (p.props.accessibilityRole === 'button' || typeof p.props.onPress === 'function') cardIsButton = true;
+    for (let p: Inst | null = screen.getByTestId('share-card'); p; p = p.parent)
+      if (p.props.accessibilityRole === 'button' || typeof p.props.onPress === 'function') cardIsButton = true;
     expect(cardIsButton).toBe(false);
     expect(screen.queryByTestId('share-spot', HIDDEN)).toBeNull();
     fireEvent.press(screen.getByRole('button', { name: 'Next: who gets it' }));
@@ -707,7 +851,10 @@ describe('SHARE-ST-26 after a pick, the DEC-73 postcard opens unchanged', () => 
 //     (1.34:1 / 1.23:1) fails; no alpha or opacity tricks on c.muted.
 //   - GUX-W5: the filled note field keeps its label/spoken name "Add a note (optional)"; its placeholder is unset or
 //     exactly "Add a note (optional)"; no "Like:" text or placeholder anywhere.
-const hostParent = (n: Inst): Inst | null => { for (let p = n.parent; p; p = p.parent) if (isHost(p)) return p; return null; };
+const hostParent = (n: Inst): Inst | null => {
+  for (let p = n.parent; p; p = p.parent) if (isHost(p)) return p;
+  return null;
+};
 async function filled(count = 3) {
   const r = await start({ deps: { pickBulk: jest.fn(async () => ({ assets: assets(count) })) } });
   fireEvent.press(screen.getByTestId('share-card'));
@@ -729,10 +876,16 @@ describe('GUX-W1 P1 the empty postcard sits in the middle of the space under "Ne
     const s = flat(wrap!.props.style);
     // GUX-T2 (Nov 24) supersedes the centring: flex 1 stays, the card is top-aligned (GUX-T2 below checks justifyContent).
     expect(s.flex).toBe(1);
-    expect({ cardIn: within(screen.getByTestId('share-card'), wrap!), headerIn: within(screen.getByRole('header', { name: 'New post' }), wrap!) })
-      .toEqual({ cardIn: true, headerIn: false });
+    expect({
+      cardIn: within(screen.getByTestId('share-card'), wrap!),
+      headerIn: within(screen.getByRole('header', { name: 'New post' }), wrap!),
+    }).toEqual({ cardIn: true, headerIn: false });
     let grows = false;
-    for (let p: Inst | null = wrap; p; p = p.parent) if (p.props.contentContainerStyle !== undefined) { grows = flat(p.props.contentContainerStyle).flexGrow === 1; break; }
+    for (let p: Inst | null = wrap; p; p = p.parent)
+      if (p.props.contentContainerStyle !== undefined) {
+        grows = flat(p.props.contentContainerStyle).flexGrow === 1;
+        break;
+      }
     expect(grows).toBe(true);
     expect(Number(flat(spotOf().props.style).aspectRatio)).toBeCloseTo(4 / 3);
   });
@@ -746,9 +899,20 @@ describe('GUX-W2 P1 the stamp stays on the filled postcard', () => {
     const s = flat(stamp!.props.style);
     const photo = screen.getByLabelText('Photo 1 of 3');
     const photoBox = hostParent(photo)!;
-    expect({ inCard: within(stamp!, screen.getByTestId('share-card')), overPhoto: within(stamp!, photoBox) }).toEqual({ inCard: true, overPhoto: true });
-    expect({ pos: s.position, top: typeof s.top, right: typeof s.right, left: s.left }).toEqual({ pos: 'absolute', top: 'number', right: 'number', left: undefined });
-    expect({ hidden: stamp!.props.accessibilityElementsHidden, important: stamp!.props.importantForAccessibility }).toEqual({ hidden: true, important: 'no-hide-descendants' });
+    expect({ inCard: within(stamp!, screen.getByTestId('share-card')), overPhoto: within(stamp!, photoBox) }).toEqual({
+      inCard: true,
+      overPhoto: true,
+    });
+    expect({ pos: s.position, top: typeof s.top, right: typeof s.right, left: s.left }).toEqual({
+      pos: 'absolute',
+      top: 'number',
+      right: 'number',
+      left: undefined,
+    });
+    expect({
+      hidden: stamp!.props.accessibilityElementsHidden,
+      important: stamp!.props.importantForAccessibility,
+    }).toEqual({ hidden: true, important: 'no-hide-descendants' });
     expect(stamp!.findAll((x: Inst) => typeof x.props.onPress === 'function')).toHaveLength(0);
   });
 });
@@ -780,7 +944,9 @@ describe('GUX-W5 P2 the filled note field has no example hint', () => {
     await filled(3);
     const input = screen.getByLabelText('Say something, optional');
     expect([undefined, '', 'Say something, optional']).toContain(input.props.placeholder);
-    expect(screen.UNSAFE_queryAllByType(TextInput).filter((x) => /Like:/.test(String(x.props.placeholder ?? '')))).toHaveLength(0);
+    expect(
+      screen.UNSAFE_queryAllByType(TextInput).filter((x) => /Like:/.test(String(x.props.placeholder ?? ''))),
+    ).toHaveLength(0);
     expect(allWords()).not.toMatch(/Like:/);
   });
 });
@@ -810,7 +976,12 @@ describe('GUX-W5 P2 the filled note field has no example hint', () => {
 const KINDS = [
   { k: 'event', word: 'Event', label: 'Add an event', fields: ["What's happening", 'What day', 'Where, optional'] },
   { k: 'news', word: 'News', label: 'Share news', fields: ['Your news'] },
-  { k: 'saying', word: 'Saying', label: 'Add a saying', fields: ['What they said', 'Who said it', 'Age then, optional'] },
+  {
+    k: 'saying',
+    word: 'Saying',
+    label: 'Add a saying',
+    fields: ['What they said', 'Who said it', 'Age then, optional'],
+  },
 ] as const;
 /** The post_kinds switch on for everyone the server would ask about (the screen must still gate by role). */
 function kindsOn(be = FakeBackend.withFixture()): FakeBackend {
@@ -824,7 +995,11 @@ const order = (a: Inst, b: Inst) => {
 };
 const noKinds = () => {
   expect(screen.queryByTestId('share-kinds', HIDDEN)).toBeNull();
-  for (const K of KINDS) expect({ K: K.k, found: screen.queryByRole('button', { name: K.label }) !== null }).toEqual({ K: K.k, found: false });
+  for (const K of KINDS)
+    expect({ K: K.k, found: screen.queryByRole('button', { name: K.label }) !== null }).toEqual({
+      K: K.k,
+      found: false,
+    });
   expect(allWords()).not.toMatch(/\b(Event|News|Saying)\b/);
 };
 
@@ -834,19 +1009,29 @@ describe('SHARE-ST-28 "New post" is title2', () => {
       await start({ kv: prefs('chase', { easyView: easy }) });
       const h = screen.getByRole('header', { name: 'New post' });
       const st = flat(h.props.style);
-      expect({ size: st.fontSize, line: st.lineHeight, font: st.fontFamily }).toEqual({ size: easy ? 26 : 22, line: easy ? 32 : 28, font: FONT.semibold });
+      expect({ size: st.fontSize, line: st.lineHeight, font: st.fontFamily }).toEqual({
+        size: easy ? 26 : 22,
+        line: easy ? 32 : 28,
+        font: FONT.semibold,
+      });
     });
   }
 });
 
 describe('SHARE-ST-29 the empty card at standard sizes', () => {
-  it('SHARE-ST-29 the add-photo icon in the circle is 26 (30 in Easy view)', async () => {
+  it('SHARE-ST-29 the add-photo icon in the circle is 26 (30 in Easy view), scaled with text up to 1.5x', async () => {
     for (const easy of [false, true]) {
       const r = await start({ kv: prefs('chase', { easyView: easy }) });
       const want = easy ? 60 : 52;
-      const circle = (spotOf().findAll(isHost) as Inst[]).find((x) => { const z = flat(x.props.style); return z.width === want && z.height === want; });
+      const circle = (spotOf().findAll(isHost) as Inst[]).find((x) => {
+        const z = flat(x.props.style);
+        return z.width === want && z.height === want;
+      });
       const icon = circle?.findAll((x: Inst) => x.props.tintColor !== undefined && typeof x.props.size === 'number')[0];
-      expect({ easy, size: icon?.props.size }).toEqual({ easy, size: easy ? 30 : 26 });
+      expect({ easy, size: icon?.props.size }).toEqual({
+        easy,
+        size: Math.round((easy ? 30 : 26) * Math.min(Dimensions.get('window').fontScale || 1, 1.5) * 100) / 100,
+      });
       r.unmount();
     }
   });
@@ -869,7 +1054,11 @@ describe('SHARE-ST-31 post_kinds on, a parent: three tiles under the postcard', 
       const c = pal(false);
       const row = await screen.findByTestId('share-kinds', {}, slow);
       const card = screen.getByTestId('share-card');
-      expect({ inside: within(row, card), after: order(card, row), dir: flat(row.props.style).flexDirection }).toEqual({ inside: false, after: true, dir: 'row' });
+      expect({ inside: within(row, card), after: order(card, row), dir: flat(row.props.style).flexDirection }).toEqual({
+        inside: false,
+        after: true,
+        dir: 'row',
+      });
       const tiles = KINDS.map((K) => screen.getByTestId(`share-kind-${K.k}`));
       expect(tiles.every((t) => within(t, row))).toBe(true);
       expect(order(tiles[0]!, tiles[1]!) && order(tiles[1]!, tiles[2]!)).toBe(true);
@@ -877,13 +1066,27 @@ describe('SHARE-ST-31 post_kinds on, a parent: three tiles under the postcard', 
         const t = tiles[i]!;
         expect(screen.getByRole('button', { name: K.label })).toBe(t);
         const st = flat(t.props.style);
-        expect({ k: K.k, fill: st.backgroundColor, radius: st.borderRadius, tall: Number(st.minHeight ?? st.height ?? 0) >= 48, flex: st.flex })
-          .toEqual({ k: K.k, fill: c.surface, radius: 16, tall: true, flex: 1 });
-        expect(t.findAll((x: Inst) => x.props.name !== undefined && x.props.tintColor !== undefined).length).toBeGreaterThan(0);
+        expect({
+          k: K.k,
+          fill: st.backgroundColor,
+          radius: st.borderRadius,
+          tall: Number(st.minHeight ?? st.height ?? 0) >= 48,
+          flex: st.flex,
+        }).toEqual({ k: K.k, fill: c.surface, radius: 16, tall: true, flex: 1 });
+        expect(
+          t.findAll((x: Inst) => x.props.name !== undefined && x.props.tintColor !== undefined).length,
+        ).toBeGreaterThan(0);
         const w = screen.getByTestId(`share-kind-word-${K.k}`);
         const ws = flat(w.props.style);
-        expect({ k: K.k, words: wordsIn(w) || String(w.props.children), size: ws.fontSize, line: ws.lineHeight, font: ws.fontFamily, lines: w.props.numberOfLines, shrink: w.props.adjustsFontSizeToFit ?? false })
-          .toEqual({ k: K.k, words: K.word, size: 17, line: 22, font: FONT.semibold, lines: undefined, shrink: false });
+        expect({
+          k: K.k,
+          words: wordsIn(w) || String(w.props.children),
+          size: ws.fontSize,
+          line: ws.lineHeight,
+          font: ws.fontFamily,
+          lines: w.props.numberOfLines,
+          shrink: w.props.adjustsFontSizeToFit ?? false,
+        }).toEqual({ k: K.k, words: K.word, size: 17, line: 22, font: FONT.semibold, lines: undefined, shrink: false });
         expect(within(w, t)).toBe(true);
       }
       expectGrandparentSafe();
@@ -902,11 +1105,23 @@ describe('SHARE-ST-32 post_kinds on, a parent with Easy view: the tiles stack', 
       const t = tiles[i]!;
       expect(screen.getByRole('button', { name: K.label })).toBe(t);
       const st = flat(t.props.style);
-      const full = st.alignSelf === 'stretch' || st.width === '100%' || (st.width === undefined && st.alignSelf === undefined);
-      expect({ k: K.k, dir: st.flexDirection, tall: Number(st.minHeight ?? st.height ?? 0) >= 60, full }).toEqual({ k: K.k, dir: 'row', tall: true, full: true });
+      const full =
+        st.alignSelf === 'stretch' || st.width === '100%' || (st.width === undefined && st.alignSelf === undefined);
+      expect({ k: K.k, dir: st.flexDirection, tall: Number(st.minHeight ?? st.height ?? 0) >= 60, full }).toEqual({
+        k: K.k,
+        dir: 'row',
+        tall: true,
+        full: true,
+      });
       const w = screen.getByTestId(`share-kind-word-${K.k}`);
       const ws = flat(w.props.style);
-      expect({ size: ws.fontSize, line: ws.lineHeight, font: ws.fontFamily, lines: w.props.numberOfLines, shrink: w.props.adjustsFontSizeToFit ?? false }).toEqual({ size: 21, line: 26, font: FONT.semibold, lines: undefined, shrink: false });
+      expect({
+        size: ws.fontSize,
+        line: ws.lineHeight,
+        font: ws.fontFamily,
+        lines: w.props.numberOfLines,
+        shrink: w.props.adjustsFontSizeToFit ?? false,
+      }).toEqual({ size: 21, line: 26, font: FONT.semibold, lines: undefined, shrink: false });
     }
   });
 });
@@ -930,7 +1145,9 @@ describe('SHARE-ST-31 / SHARE-ST-33 a tap on a kind shows its empty card face (t
       fireEvent.press(await screen.findByRole('button', { name: K.label }, slow));
       const face = await screen.findByTestId(`share-kind-card-${K.k}`, {}, slow);
       const labels = (face.findAll((x: Inst) => x.type === TextInput) as Inst[]).map((x) => x.props.accessibilityLabel);
-      expect(labels).toEqual([{ event: "What's happening?", news: "What's your news?", saying: 'What did they say?' }[K.k]]);
+      expect(labels).toEqual([
+        { event: "What's happening?", news: "What's your news?", saying: 'What did they say?' }[K.k],
+      ]);
       expect(wordsIn(face).split(' ')).not.toContain('To:');
       expect(screen.getByText('Step 1 of 2')).toBeTruthy();
       const pick = screen.getByRole('button', { name: 'Next: who gets it' });
@@ -954,8 +1171,10 @@ describe('GUX-T2 P1 the empty postcard is top-aligned under "New post"', () => {
       await start({ kv: prefs('chase', { look: dark ? 'dark' : 'light' }) });
       const wrap = screen.getByTestId('share-empty-wrap');
       const jc = flat(wrap.props.style).justifyContent;
-      expect({ justifyContent: jc ?? 'unset', topAligned: jc === undefined || jc === 'flex-start' })
-        .toEqual({ justifyContent: jc ?? 'unset', topAligned: true });
+      expect({ justifyContent: jc ?? 'unset', topAligned: jc === undefined || jc === 'flex-start' }).toEqual({
+        justifyContent: jc ?? 'unset',
+        topAligned: true,
+      });
       expect(within(screen.getByTestId('share-card'), wrap)).toBe(true);
     });
   }

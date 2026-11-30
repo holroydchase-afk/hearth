@@ -5,7 +5,7 @@ import { Platform, View } from 'react-native';
 import { ApiError, type ApiErrorCode } from '../api/HearthApi';
 import { messageFor } from '../errors/messages';
 import { useApp, useJobs } from '../state/AppContext';
-import { Button, Card, Txt } from '../ui/kit';
+import { Button, Card, Txt } from '@holroyd/building-blocks/native';
 import { photos } from '../ui/format';
 import { batchLabel, jobLabel, type Job } from '../upload/queue';
 import { JobProblemDetails } from './ProblemDetails';

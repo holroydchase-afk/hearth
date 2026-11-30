@@ -14,7 +14,7 @@ import { FIXTURE, FakeBackend } from '../../api/fake/FakeBackend';
 import { memoryKV } from '../../platform/kv';
 import { seedPost } from '../../test/seed';
 import { expectGrandparentSafe, renderApp, screenWords } from '../../test/renderApp';
-import { paletteFor } from '../../ui/theme';
+import { paletteFor } from '@holroyd/building-blocks/native';
 import { GalleryScreen } from '../../test/redesignScreens';
 
 const { dadSide, momSide, everyone } = FIXTURE.circles;
@@ -38,10 +38,24 @@ const daysBack = (n: number) => {
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const LONG_DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
-const LONG_MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+const LONG_MONTHS = [
+  'January',
+  'February',
+  'March',
+  'April',
+  'May',
+  'June',
+  'July',
+  'August',
+  'September',
+  'October',
+  'November',
+  'December',
+];
 
 type Node = { type: unknown; props: Record<string, unknown> };
-const flat = (s: unknown) => (StyleSheet.flatten(typeof s === 'function' ? s({ pressed: false }) : s) ?? {}) as Record<string, unknown>;
+const flat = (s: unknown) =>
+  (StyleSheet.flatten(typeof s === 'function' ? s({ pressed: false }) : s) ?? {}) as Record<string, unknown>;
 
 /** Move a seeded post back in time (before the last visit, or into an older month). */
 function backdate(be: FakeBackend, id: string, iso: string) {
@@ -49,7 +63,10 @@ function backdate(be: FakeBackend, id: string, iso: string) {
   be.state.posts[id]!.created_at = iso;
 }
 const mediaOf = (be: FakeBackend, postId: string) =>
-  Object.values(be.state.media).filter((m) => m.post === postId).sort((a, b) => a.position - b.position).map((m) => m.id);
+  Object.values(be.state.media)
+    .filter((m) => m.post === postId)
+    .sort((a, b) => a.position - b.position)
+    .map((m) => m.id);
 
 /** All words inside one part of the screen. */
 function wordsIn(root: ReturnType<typeof screen.getByTestId>): string {
@@ -62,21 +79,34 @@ function wordsIn(root: ReturnType<typeof screen.getByTestId>): string {
   return parts.join(' ');
 }
 /** Document order of testIDs, to check what sits above what. */
-const order = () => (screen.UNSAFE_root.findAll((n: Node) => typeof n.type === 'string' && typeof n.props.testID === 'string') as Node[]).map((n) => n.props.testID as string);
+const order = () =>
+  (
+    screen.UNSAFE_root.findAll((n: Node) => typeof n.type === 'string' && typeof n.props.testID === 'string') as Node[]
+  ).map((n) => n.props.testID as string);
 // RD-7 (DEC-59): the one main button is no longer a big filled one but the accent-tinted capsule (RD-4's "main tap
 // word"); "filled" here now means that one highlighted button.
-const FILLED = new Set([paletteFor('ios', false).accentSoft, paletteFor('ios', true).accentSoft, paletteFor('android', false).accentSoft, paletteFor('android', true).accentSoft]);
+const FILLED = new Set([
+  paletteFor('ios', false).accentSoft,
+  paletteFor('ios', true).accentSoft,
+  paletteFor('android', false).accentSoft,
+  paletteFor('android', true).accentSoft,
+]);
 const isFilled = (b: Node) => FILLED.has(flat(b.props.style).backgroundColor as string);
 /** RD-18: Gallery shows photos, not captions; wait for the grid to hold `n` tiles (or any). */
 const gridCount = () => {
   const g = screen.queryByTestId('gallery-grid');
   return g ? within(g).queryAllByTestId(/^gallery-tile-/).length : 0;
 };
-const gridReady = (n?: number) => waitFor(() => (n === undefined ? expect(gridCount()).toBeGreaterThan(0) : expect(gridCount()).toBe(n)));
+const gridReady = (n?: number) =>
+  waitFor(() => (n === undefined ? expect(gridCount()).toBeGreaterThan(0) : expect(gridCount()).toBe(n)));
 const SEE_ALL = { name: /^See all(?! the photos)/ }; // RD-21: the text button that replaced "See the new photos"
 
 /** Jo visited an hour ago; one older post she has seen, then `fresh` new ones from Chase since. */
-async function joWithNew(fresh: Array<{ caption: string; photos?: number; author?: string; circles?: string[] }> = [{ caption: 'Pumpkin patch' }]) {
+async function joWithNew(
+  fresh: Array<{ caption: string; photos?: number; author?: string; circles?: string[] }> = [
+    { caption: 'Pumpkin patch' },
+  ],
+) {
   const be = FakeBackend.withFixture();
   const old = await seedPost(be, { caption: 'Seen last week', circles: [dadSide.id] });
   backdate(be, old.id, ago(7 * 24 * HOUR));
@@ -132,7 +162,10 @@ describe('OPEN New for you card', () => {
   });
 
   it('OPEN-2 RD-20 "From Chase and Alex today" under the New for you heading; the only number is RD-19\'s chip; no "unread"', async () => {
-    const { be, kv } = await joWithNew([{ caption: 'One' }, { caption: 'Two', author: alex.id, circles: [everyone.id] }]);
+    const { be, kv } = await joWithNew([
+      { caption: 'One' },
+      { caption: 'Two', author: alex.id, circles: [everyone.id] },
+    ]);
     await renderApp(<GalleryScreen />, { be, kv, user: 'jo' });
     const card = await screen.findByTestId('new-for-you');
     expect(within(card).getByRole('header', { name: 'New for you' })).toBeTruthy();
@@ -154,21 +187,36 @@ describe('OPEN New for you card', () => {
     const be = FakeBackend.withFixture();
     await seedPost(be, { caption: 'Fresh' });
     const three = daysBack(3);
-    const r = await renderApp(<GalleryScreen />, { be, kv: memoryKV({ [KEY(jo.id)]: three.toISOString() }), user: 'jo' });
-    expect(within(await screen.findByTestId('new-for-you')).getByText(`From Chase since ${LONG_DAYS[three.getDay()]}`)).toBeTruthy();
+    const r = await renderApp(<GalleryScreen />, {
+      be,
+      kv: memoryKV({ [KEY(jo.id)]: three.toISOString() }),
+      user: 'jo',
+    });
+    expect(
+      within(await screen.findByTestId('new-for-you')).getByText(`From Chase since ${LONG_DAYS[three.getDay()]}`),
+    ).toBeTruthy();
     r.unmount();
 
     const ten = daysBack(10);
     await renderApp(<GalleryScreen />, { be, kv: memoryKV({ [KEY(jo.id)]: ten.toISOString() }), user: 'jo' });
-    expect(within(await screen.findByTestId('new-for-you')).getByText(`From Chase since ${MONTHS[ten.getMonth()]} ${ten.getDate()}`)).toBeTruthy();
+    expect(
+      within(await screen.findByTestId('new-for-you')).getByText(
+        `From Chase since ${MONTHS[ten.getMonth()]} ${ten.getDate()}`,
+      ),
+    ).toBeTruthy();
   });
 
   it('OPEN-3 RD-19 RD-21 one tile per new photo, oldest post first; any tile opens the walk at the oldest new post (no collage, no "+N")', async () => {
-    const { be, kv, ids } = await joWithNew([{ caption: 'Three', photos: 3 }, { caption: 'Two more', photos: 2 }]);
+    const { be, kv, ids } = await joWithNew([
+      { caption: 'Three', photos: 3 },
+      { caption: 'Two more', photos: 2 },
+    ]);
     const { nav } = await renderApp(<GalleryScreen />, { be, kv, user: 'jo' });
     const card = await screen.findByTestId('new-for-you');
     const tiles = within(card).getAllByTestId(/^new-tile-/);
-    expect(tiles.map((t) => t.props.testID)).toEqual([...mediaOf(be, ids[0]!), ...mediaOf(be, ids[1]!)].map((m) => `new-tile-${m}`));
+    expect(tiles.map((t) => t.props.testID)).toEqual(
+      [...mediaOf(be, ids[0]!), ...mediaOf(be, ids[1]!)].map((m) => `new-tile-${m}`),
+    );
     expect(within(card).queryByText('+1')).toBeNull();
     expect(within(card).queryByTestId(/^collage-/)).toBeNull();
     expect(tiles[0]!.props.accessibilityLabel).toMatch(/Chase/); // who sent it is never lost
@@ -228,7 +276,9 @@ describe('OPEN-5 last visit on this phone', () => {
     await renderApp(<GalleryScreen />, { be, kv, user: 'jo' });
     expect(await screen.findByTestId('new-for-you')).toBeTruthy();
     await waitFor(() => expect(kv.dump()[KEY(jo.id)]! > before).toBe(true));
-    await act(async () => { await new Promise((r) => setTimeout(r, 0)); });
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 0));
+    });
     expect(screen.getByTestId('new-for-you')).toBeTruthy();
   });
 
@@ -241,7 +291,9 @@ describe('OPEN-5 last visit on this phone', () => {
     jest.spyOn(offApi, 'getFeed').mockRejectedValue(new TypeError('Network request failed'));
     const a = await renderApp(<GalleryScreen />, { be: fresh, kv: emptyKv, user: 'jo', deps: { api: offApi } });
     await waitFor(() => expect(offApi.getFeed).toHaveBeenCalled());
-    await act(async () => { await sleep(50); });
+    await act(async () => {
+      await sleep(50);
+    });
     expect(emptyKv.dump()[KEY(jo.id)]).toBeUndefined();
     a.unmount();
 
@@ -252,7 +304,9 @@ describe('OPEN-5 last visit on this phone', () => {
     jest.spyOn(api, 'getFeed').mockRejectedValue(new TypeError('Network request failed'));
     const b = await renderApp(<GalleryScreen />, { be, kv, user: 'jo', deps: { api } });
     await waitFor(() => expect(api.getFeed).toHaveBeenCalled());
-    await act(async () => { await sleep(50); });
+    await act(async () => {
+      await sleep(50);
+    });
     expect(kv.dump()[KEY(jo.id)]).toBe(before);
     b.unmount();
 
@@ -267,19 +321,29 @@ describe('OPEN-5 last visit on this phone', () => {
     const api = be.clientFor(null, { trackAppSession: true });
     const real = api.getFeed;
     let release!: () => void;
-    const gate = new Promise<void>((r) => { release = r; });
+    const gate = new Promise<void>((r) => {
+      release = r;
+    });
     let held = false;
     jest.spyOn(api, 'getFeed').mockImplementation(async (args) => {
-      if (!held) { held = true; await gate; }
+      if (!held) {
+        held = true;
+        await gate;
+      }
       return real(args);
     });
     const t0 = Date.now();
     await renderApp(<GalleryScreen />, { be, kv, user: 'jo', deps: { api }, waitReady: false });
     await waitFor(() => expect(held).toBe(true));
-    await act(async () => { await sleep(80); });
+    await act(async () => {
+      await sleep(80);
+    });
     expect(kv.dump()[KEY(jo.id)]).toBe(before); // still loading: nothing saved yet
     const releasedAt = Date.now();
-    await act(async () => { release(); await sleep(0); });
+    await act(async () => {
+      release();
+      await sleep(0);
+    });
     await waitFor(() => expect(kv.dump()[KEY(jo.id)]).not.toBe(before));
     const saved = Date.parse(kv.dump()[KEY(jo.id)]!);
     expect(saved).toBeGreaterThanOrEqual(t0);
@@ -316,12 +380,15 @@ describe('OPEN-7/8 one new post at a time', () => {
   function stepButtons(postId: string): Inst[] {
     const card = within(walkNow()).getByTestId(`post-${postId}`);
     const inCard = new Set(card.findAll(isButton));
-    return walkNow().findAll(isButton).filter((b) => !inCard.has(b) && b.props.accessibilityLabel !== 'Back to Gallery');
+    return walkNow()
+      .findAll(isButton)
+      .filter((b) => !inCard.has(b) && b.props.accessibilityLabel !== 'Back to Gallery');
   }
   /** How many other buttons share the nearest row with this one. */
   function rowMates(btn: Inst): number {
     for (let n = btn.parent; n && n !== walkNow(); n = n.parent) {
-      if (typeof n.type === 'string' && flat(n.props.style).flexDirection === 'row') return n.findAll(isButton).length - 1;
+      if (typeof n.type === 'string' && flat(n.props.style).flexDirection === 'row')
+        return n.findAll(isButton).length - 1;
     }
     return 0;
   }
@@ -354,7 +421,11 @@ describe('OPEN-7/8 one new post at a time', () => {
   // "Next first, full-width Previous under it" layout. Next stays the one filled step button, 48 pt, never a bare "Back".
   it('OPEN-7 GUX-R8 Next (Done on the last) is the filled step button; from step 2 "Previous" sits left of it on one row; never a bare "Back"', async () => {
     const { ids } = await openWalk(['One', 'Two', 'Three']);
-    const expected = [[PREV, NEXT], [PREV, NEXT], [PREV, DONE]]; // UX-R2: Previous on every step (off on the first)
+    const expected = [
+      [PREV, NEXT],
+      [PREV, NEXT],
+      [PREV, DONE],
+    ]; // UX-R2: Previous on every step (off on the first)
     const headers: string[] = [];
     for (let step = 0; step < 3; step++) {
       const btns = stepButtons(ids[step]!);
@@ -370,7 +441,12 @@ describe('OPEN-7/8 one new post at a time', () => {
       expect(within(walkNow()).queryByText('Back')).toBeNull();
       expect(within(walkNow()).queryByRole('button', { name: 'Back' })).toBeNull();
       expect(within(walkNow()).getByRole('button', { name: 'Back to Gallery' })).toBeTruthy();
-      headers.push(within(walkNow()).queryAllByRole('header').map((h) => h.props.accessibilityLabel ?? wordsIn(h)).join(' | '));
+      headers.push(
+        within(walkNow())
+          .queryAllByRole('header')
+          .map((h) => h.props.accessibilityLabel ?? wordsIn(h))
+          .join(' | '),
+      );
       if (step < 2) {
         fireEvent.press(forward);
         expect(await within(walkNow()).findByText(['Two', 'Three'][step]!)).toBeTruthy();
@@ -438,19 +514,28 @@ describe('OPEN-9/10 RD-18 the wall is Gallery itself', () => {
     await gridReady(3);
     const wall = screen.getByTestId('gallery-grid');
     const now = new Date();
-    const headers = within(wall).getAllByRole('header').map((h) => h.props.accessibilityLabel ?? wordsIn(h));
+    const headers = within(wall)
+      .getAllByRole('header')
+      .map((h) => h.props.accessibilityLabel ?? wordsIn(h));
     const thisMonth = `${LONG_MONTHS[now.getMonth()]} ${now.getFullYear()}`;
     const oldMonth = `${LONG_MONTHS[back.getMonth()]} ${back.getFullYear()}`;
     expect(headers.filter((h) => h === thisMonth || h === oldMonth)).toEqual([thisMonth, oldMonth]);
-    const tiles = within(wall).getAllByTestId(/^gallery-tile-/).map((t) => t.props.testID as string);
+    const tiles = within(wall)
+      .getAllByTestId(/^gallery-tile-/)
+      .map((t) => t.props.testID as string);
     expect(tiles).toEqual([...mediaOf(be, recent), ...mediaOf(be, old)].map((m) => `gallery-tile-${m}`));
     // Updated Nov 17 for RD-44 (engineer; qa-tdd to confirm): each day opens on one full-width 3:2 photo, then
     // squares three to a row (a third of the row, flex 1 beside two others).
-    const squares = within(wall).getAllByTestId(/^gallery-tile-/).filter((t) => Number(flat(t.props.style).aspectRatio) === 1);
+    const squares = within(wall)
+      .getAllByTestId(/^gallery-tile-/)
+      .filter((t) => Number(flat(t.props.style).aspectRatio) === 1);
     expect(squares.length).toBeGreaterThan(0);
     for (const sq of squares) {
       const w = flat(sq.props.style).width;
-      if (w !== undefined) expect(typeof w === 'string' ? parseFloat(w) <= 34 : Number(w) <= Dimensions.get('window').width / 3).toBe(true);
+      if (w !== undefined)
+        expect(typeof w === 'string' ? parseFloat(w) <= 34 : Number(w) <= Dimensions.get('window').width / 3).toBe(
+          true,
+        );
       else expect(flat(sq.props.style).flex).toBe(1);
     }
   });

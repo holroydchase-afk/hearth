@@ -12,12 +12,13 @@ import { FIXTURE } from '../../api/fake/FakeBackend';
 import { memoryKV } from '../../platform/kv';
 import { MoreScreen } from '../../test/redesignScreens';
 import { renderApp } from '../../test/renderApp';
-import { Choice } from '../../ui/kit';
-import { paletteFor } from '../../ui/theme';
+import { Choice, paletteFor } from '@holroyd/building-blocks/native';
 import { HearthTabBar } from '../TabBar';
 
 type Inst = ReturnType<typeof screen.getByTestId>;
-const flat = (s: unknown) => (StyleSheet.flatten((typeof s === 'function' ? (s as (p: object) => unknown)({ pressed: false }) : s) as never) ?? {}) as Record<string, unknown>;
+const flat = (s: unknown) =>
+  (StyleSheet.flatten((typeof s === 'function' ? (s as (p: object) => unknown)({ pressed: false }) : s) as never) ??
+    {}) as Record<string, unknown>;
 const light = () => paletteFor(Platform.OS as 'ios', false);
 const slow = { timeout: 5000 };
 const LINE = 'Bigger words, and a word under each button at the bottom of the screen.';
@@ -25,9 +26,13 @@ const LINE = 'Bigger words, and a word under each button at the bottom of the sc
 /** The check symbols drawn inside a row, with their tint. EF-HE-2: only the filled ring counts (an empty ring,
  *  `radio_button_unchecked`, sits on every unpicked row). */
 const checks = (row: Inst) =>
-  (row.findAll((n: Inst) => n.type === SymbolView && /checkmark|radio_button_checked/.test(JSON.stringify(n.props.name))) as Inst[]).map((n) => n.props.tintColor);
+  (
+    row.findAll(
+      (n: Inst) => n.type === SymbolView && /checkmark|radio_button_checked/.test(JSON.stringify(n.props.name)),
+    ) as Inst[]
+  ).map((n) => n.props.tintColor);
 
-describe('GUX-R11 (RD-78) Easy view On / Off rows are Light or dark\'s radio rows', () => {
+describe("GUX-R11 (RD-78) Easy view On / Off rows are Light or dark's radio rows", () => {
   async function openEasyView() {
     await renderApp(<MoreScreen />, { waitReady: false, user: 'chase' });
     fireEvent.press(await screen.findByRole('button', { name: 'Easy view, Off' }, slow));
@@ -37,7 +42,10 @@ describe('GUX-R11 (RD-78) Easy view On / Off rows are Light or dark\'s radio row
   it('GUX-R11 the On and Off rows render through Choice kind="radio", like Light or dark', async () => {
     await openEasyView();
     const rows = screen.UNSAFE_getAllByType(Choice).map((c) => ({ label: c.props.label, kind: c.props.kind }));
-    expect(rows).toEqual([{ label: 'On', kind: 'radio' }, { label: 'Off', kind: 'radio' }]);
+    expect(rows).toEqual([
+      { label: 'On', kind: 'radio' },
+      { label: 'Off', kind: 'radio' },
+    ]);
   });
 
   it('GUX-R11 the checked row shows one accent check (c.accent); the other shows none', async () => {
@@ -48,7 +56,10 @@ describe('GUX-R11 (RD-78) Easy view On / Off rows are Light or dark\'s radio row
 
   it('GUX-R11 each row is 48 pt+ and carries aria-checked for the web build, both directions', async () => {
     await openEasyView();
-    for (const [name, checked] of [['On', false], ['Off', true]] as const) {
+    for (const [name, checked] of [
+      ['On', false],
+      ['Off', true],
+    ] as const) {
       const r = screen.getByRole('radio', { name });
       expect({ name, tall: Number(flat(r.props.style).minHeight) >= 48 }).toEqual({ name, tall: true });
       // engineer, flagged for qa-tdd: on a phone React Native's Pressable and View fold aria-checked into
@@ -56,13 +67,17 @@ describe('GUX-R11 (RD-78) Easy view On / Off rows are Light or dark\'s radio row
       // build passes it to the DOM as aria-checked).
       let p: Inst | null = r;
       while (p && p.props['aria-checked'] === undefined) p = p.parent as Inst | null;
-      expect({ name, aria: p?.props['aria-checked'], state: r.props.accessibilityState?.checked }).toEqual({ name, aria: checked, state: checked });
+      expect({ name, aria: p?.props['aria-checked'], state: r.props.accessibilityState?.checked }).toEqual({
+        name,
+        aria: checked,
+        state: checked,
+      });
     }
   });
 });
 
 // EF-HE-4 (Chase, Nov 24): Easy view left Me; it lives only in More, so GUX-R12 now checks More's Easy view page.
-describe('GUX-R12 (RD-78, EF-HE-4) More\'s Easy view page shows the Easy view block', () => {
+describe("GUX-R12 (RD-78, EF-HE-4) More's Easy view page shows the Easy view block", () => {
   const key = `hearth.prefs.v1.${FIXTURE.users.jo.id}`;
   function MoreWithTabs() {
     return (
@@ -84,7 +99,7 @@ describe('GUX-R12 (RD-78, EF-HE-4) More\'s Easy view page shows the Easy view bl
     expect(screen.getByRole('radio', { name: 'Off' }).props.accessibilityState).toMatchObject({ checked: false });
   });
 
-  it('GUX-R12 picking Off on More\'s Easy view page saves easyView=false and the tab words disappear at once', async () => {
+  it("GUX-R12 picking Off on More's Easy view page saves easyView=false and the tab words disappear at once", async () => {
     const kv = memoryKV();
     await renderApp(<MoreWithTabs />, { waitReady: false, user: 'jo', kv });
     await openIt();
@@ -92,9 +107,14 @@ describe('GUX-R12 (RD-78, EF-HE-4) More\'s Easy view page shows the Easy view bl
     const gallery = screen.getByRole('tab', { name: 'Gallery' });
     expect(within(gallery).getByText('Gallery')).toBeTruthy(); // the other direction: On shows the word
     fireEvent.press(screen.getByRole('radio', { name: 'Off' }));
-    await waitFor(() => expect(screen.getByRole('radio', { name: 'Off' }).props.accessibilityState).toMatchObject({ checked: true }));
+    await waitFor(() =>
+      expect(screen.getByRole('radio', { name: 'Off' }).props.accessibilityState).toMatchObject({ checked: true }),
+    );
     for (const word of ['Gallery', 'Feed', 'More']) {
-      expect({ word, shown: within(screen.getByRole('tab', { name: word })).queryByText(word) !== null }).toEqual({ word, shown: false });
+      expect({ word, shown: within(screen.getByRole('tab', { name: word })).queryByText(word) !== null }).toEqual({
+        word,
+        shown: false,
+      });
     }
     await waitFor(() => expect(JSON.parse(kv.dump()[key] ?? '{}')).toMatchObject({ easyView: false }));
   });

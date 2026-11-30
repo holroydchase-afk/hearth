@@ -13,7 +13,6 @@ import React, {
   useSyncExternalStore,
   type ReactNode,
 } from 'react';
-import { ThemeProvider as BBThemeProvider } from '@holroyd/building-blocks/native';
 import { AccessibilityInfo, AppState, Appearance, Platform } from 'react-native';
 import type { HearthApi, Session, Space } from '../api/HearthApi';
 import { FeedStore, clearFeedCache, type FeedState } from '../feed/store';
@@ -24,19 +23,14 @@ import { clearArrivals, recordArrival } from '../notify/latency';
 import { listenForArrivals, pushStatus, registerForPush } from '../notify/push';
 import type { KV } from '../platform/kv';
 import type { PickedAsset } from '../share/bulk';
-import { FONT } from '../ui/fonts';
-import {
-  BigTextContext,
-  LookContext,
-  PhoneA11yContext,
-  ThemeContext,
-  isDark,
-  nativeScheme,
-  type PhoneA11y,
-} from '../ui/theme';
+import { BB_FONTS, HearthIcons } from '../ui/hearthTheme';
+import { isDark, nativeScheme, ThemeProvider as BBThemeProvider } from '@holroyd/building-blocks/native';
 
-// BBT-10: Building Blocks' fonts are Hearth's three family names (one object, so the theme value stays stable).
-const BB_FONTS = { regular: FONT.regular, medium: FONT.medium, semibold: FONT.semibold } as const;
+/** HIG-7 / HIG-8: the phone's accessibility settings that change how Hearth draws (usePhoneA11y keeps it current). */
+interface PhoneA11y {
+  highContrast: boolean;
+  reduceMotion: boolean;
+}
 import { UploadQueue, type Job, type Prepared, type QueueItem } from '../upload/queue';
 import { defaultDataPrefs, loadDataPrefs, saveDataPrefs, type DataPrefs } from './dataPrefs';
 import { defaultPrefs, loadPrefs, savePrefs, serverPrefs, type NotifyChoice, type Prefs } from './prefs';
@@ -510,26 +504,20 @@ export function AppProvider({ deps, children }: { deps: AppDeps; children: React
   );
 
   const themeName = s.space?.role === 'owner' ? s.prefs.theme : 'paper';
+  // BBT-10: Building Blocks' one ThemeProvider (SPEC-BB-THEME): the owner's theme, the look (system follows the phone),
+  // Easy view, the phone's Increase Contrast and Reduce Motion, and Hearth's bundled font.
   return (
     <Ctx.Provider value={value}>
-      <LookContext.Provider value={s.prefs.look}>
-        <ThemeContext.Provider value={themeName}>
-          <BigTextContext.Provider value={s.prefs.easyView}>
-            <PhoneA11yContext.Provider value={a11y}>
-              <BBThemeProvider
-                theme={themeName}
-                dark={isDark(s.prefs.look, scheme)}
-                easyView={s.prefs.easyView}
-                highContrast={a11y.highContrast}
-                reduceMotion={a11y.reduceMotion}
-                fonts={BB_FONTS}
-              >
-                {children}
-              </BBThemeProvider>
-            </PhoneA11yContext.Provider>
-          </BigTextContext.Provider>
-        </ThemeContext.Provider>
-      </LookContext.Provider>
+      <BBThemeProvider
+        theme={themeName}
+        dark={isDark(s.prefs.look, scheme)}
+        easyView={s.prefs.easyView}
+        highContrast={a11y.highContrast}
+        reduceMotion={a11y.reduceMotion}
+        fonts={BB_FONTS}
+      >
+        <HearthIcons>{children}</HearthIcons>
+      </BBThemeProvider>
     </Ctx.Provider>
   );
 }

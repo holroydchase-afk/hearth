@@ -22,3 +22,12 @@ export const FONT_FILES: Record<string, number> = {
   [FONT.medium]: AtkinsonHyperlegibleNext_500Medium,
   [FONT.semibold]: AtkinsonHyperlegibleNext_600SemiBold,
 };
+
+/** REACT-13b: on the web the color emoji fonts come first, so the browser draws the phone-style emoji at the size asked
+ *  for instead of falling back from the text font. iPhone and Android keep the phone's own emoji font (REACT-11). */
+export const EMOJI_WEB_STYLE = {
+  fontFamily: '"Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif',
+} as const;
+
+/** The `--font-body` of docs/design/themes.css (BBT-16): the family Hearth's web users get, with the system as fallback. */
+export const WEB_FONT = { fontFamily: '"Atkinson Hyperlegible Next", system-ui, sans-serif' } as const;

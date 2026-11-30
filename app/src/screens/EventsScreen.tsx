@@ -10,19 +10,40 @@ import type { FeedPost } from '../api/HearthApi';
 import { eventCountWords, eventList, eventPosts, updateWords } from '../feed/events';
 import { eventContributors, eventTimeline, type EventPhoto, type EventTimelineRow } from '../feed/eventTimeline';
 import { loadFailedWords } from '../errors/loadFailed';
-import { BackButton, Button, Card, ErrorState, Txt } from '../ui/kit';
-import { RADIUS, useTheme } from '../ui/theme';
+import { BackButton, Button, Card, ErrorState, RADIUS, Txt, useTheme } from '@holroyd/building-blocks/native';
 import { PhotoSwipe } from './PhotoSwipe';
 import { PostCard } from './PostCard';
 import { useTabBarSpace } from '../ui/tabBarSpace';
 import { useApp, useFeed } from '../state/AppContext';
 
 /** EVT-2: the first post of an event, bigger, under the event's name. */
-export function EventCard({ eventId, eventName, post, onOpen }: { eventId: string; eventName: string; post: FeedPost; onOpen: () => void }) {
+export function EventCard({
+  eventId,
+  eventName,
+  post,
+  onOpen,
+}: {
+  eventId: string;
+  eventName: string;
+  post: FeedPost;
+  onOpen: () => void;
+}) {
   const { c } = useTheme();
   return (
-    <View testID={`event-card-${eventId}`} style={{ gap: 12, padding: 12, borderRadius: RADIUS.medium, borderWidth: 1, borderColor: c.line, backgroundColor: c.bg }}>
-      <Txt variant="title1" role="header">{eventName}</Txt>
+    <View
+      testID={`event-card-${eventId}`}
+      style={{
+        gap: 12,
+        padding: 12,
+        borderRadius: RADIUS.medium,
+        borderWidth: 1,
+        borderColor: c.line,
+        backgroundColor: c.bg,
+      }}
+    >
+      <Txt variant="title1" role="header">
+        {eventName}
+      </Txt>
       <PostCard post={post} />
       <Button variant="secondary" label={`Open ${eventName}`} onPress={onOpen} />
     </View>
@@ -30,11 +51,26 @@ export function EventCard({ eventId, eventName, post, onOpen }: { eventId: strin
 }
 
 /** EVT-3: later posts to an event, as one line that opens it. */
-export function EventUpdate({ eventId, eventName, photoCount, onOpen }: { eventId: string; eventName: string; photoCount: number; onOpen: () => void }) {
+export function EventUpdate({
+  eventId,
+  eventName,
+  photoCount,
+  onOpen,
+}: {
+  eventId: string;
+  eventName: string;
+  photoCount: number;
+  onOpen: () => void;
+}) {
   return (
     <Card testID={`event-update-${eventId}`}>
       <Txt variant="headline">{updateWords(photoCount, eventName)}</Txt>
-      <Button label={`Open ${eventName} to see the new photos`} text="See the new photos" variant="secondary" onPress={onOpen} />
+      <Button
+        label={`Open ${eventName} to see the new photos`}
+        text="See the new photos"
+        variant="secondary"
+        onPress={onOpen}
+      />
     </Card>
   );
 }
@@ -47,7 +83,16 @@ export interface EventsView {
 }
 
 /** EVT-4: the events list, or one event's posts. */
-export function EventsScreen({ posts, view, hasMore, loadingMore, onLoadMore, onOpen, onClose, backTo = 'Gallery' }: {
+export function EventsScreen({
+  posts,
+  view,
+  hasMore,
+  loadingMore,
+  onLoadMore,
+  onOpen,
+  onClose,
+  backTo = 'Gallery',
+}: {
   posts: FeedPost[];
   view: EventsView;
   hasMore: boolean;
@@ -64,10 +109,20 @@ export function EventsScreen({ posts, view, hasMore, loadingMore, onLoadMore, on
   const under = useTabBarSpace(); // RD-109: room under the web's floating tab bar
   // STATES-13: the list is built from the Feed, so a Feed that failed to load is an error here, never "No events yet."
   const failed = useFeed().failed;
-  const more = hasMore ? <Button label="Show older photos" variant="secondary" busy={loadingMore} onPress={onLoadMore} /> : null;
+  const more = hasMore ? (
+    <Button label="Show older photos" variant="secondary" busy={loadingMore} onPress={onLoadMore} />
+  ) : null;
 
   if (view.eventId) {
-    return <EventTimeline posts={eventPosts(posts, view.eventId)} fromList={view.fromList} more={more} onOpen={onOpen} onClose={onClose} />;
+    return (
+      <EventTimeline
+        posts={eventPosts(posts, view.eventId)}
+        fromList={view.fromList}
+        more={more}
+        onOpen={onOpen}
+        onClose={onClose}
+      />
+    );
   }
 
   const list = eventList(posts);
@@ -78,7 +133,9 @@ export function EventsScreen({ posts, view, hasMore, loadingMore, onLoadMore, on
         keyExtractor={(e) => e.eventId}
         renderItem={({ item }) => (
           <Card testID={`event-${item.eventId}`}>
-            <Txt variant="title2" role="header">{item.eventName}</Txt>
+            <Txt variant="title2" role="header">
+              {item.eventName}
+            </Txt>
             <Txt tone="muted">{eventCountWords(item)}</Txt>
             <Button variant="secondary" label={`Open ${item.eventName}`} onPress={() => onOpen(item.eventId)} />
           </Card>
@@ -86,19 +143,33 @@ export function EventsScreen({ posts, view, hasMore, loadingMore, onLoadMore, on
         ListHeaderComponent={
           <View style={{ gap: 12 }}>
             <BackButton to={backTo} onPress={onClose} />
-            <Txt variant="title1" role="header">Events</Txt>
+            <Txt variant="title1" role="header">
+              Events
+            </Txt>
           </View>
         }
-        ListEmptyComponent={failed && posts.length === 0 ? (
-          <ErrorState {...loadFailedWords(failed, { helper: app.helper, photos: true })} onRetry={() => void app.feed?.retry()} />
-        ) : (
-          // EF-HE-6: say what an event is; parents also read how to make one (the real labels).
-          <View style={{ gap: 8 }}>
-            <Txt variant="headline">No events yet.</Txt>
-            <Txt tone="muted">An event is photos from one day, like a birthday or a trip. When someone adds you to one, it shows up here.</Txt>
-            {isParent ? <Txt tone="muted">To make one, open Groups in More, tap New group, and tick "This group is for an event."</Txt> : null}
-          </View>
-        )}
+        ListEmptyComponent={
+          failed && posts.length === 0 ? (
+            <ErrorState
+              {...loadFailedWords(failed, { helper: app.helper, photos: true })}
+              onRetry={() => void app.feed?.retry()}
+            />
+          ) : (
+            // EF-HE-6: say what an event is; parents also read how to make one (the real labels).
+            <View style={{ gap: 8 }}>
+              <Txt variant="headline">No events yet.</Txt>
+              <Txt tone="muted">
+                An event is photos from one day, like a birthday or a trip. When someone adds you to one, it shows up
+                here.
+              </Txt>
+              {isParent ? (
+                <Txt tone="muted">
+                  To make one, open Groups in More, tap New group, and tick "This group is for an event."
+                </Txt>
+              ) : null}
+            </View>
+          )
+        }
         ListFooterComponent={more ?? undefined}
         contentContainerStyle={{ padding: 16, gap: 16, paddingBottom: 32 + under }}
         removeClippedSubviews={false}
@@ -109,7 +180,15 @@ export function EventsScreen({ posts, view, hasMore, loadingMore, onLoadMore, on
 
 /** EVT-7: one moment: "3:10 pm · 14 photos from Mom, Rachel and Sue", a swipe through its photos, and under
  *  each photo who it is from (and its post's caption). */
-function Moment({ row, swipeId, posts }: { row: Extract<EventTimelineRow, { type: 'moment' }>; swipeId: string; posts: FeedPost[] }) {
+function Moment({
+  row,
+  swipeId,
+  posts,
+}: {
+  row: Extract<EventTimelineRow, { type: 'moment' }>;
+  swipeId: string;
+  posts: FeedPost[];
+}) {
   const byMedia = new Map<string, EventPhoto>(row.photos.map((p) => [p.media.media_id, p]));
   return (
     <Card testID={`moment-${swipeId}`} style={{ padding: 0, overflow: 'hidden' }}>
@@ -136,7 +215,13 @@ function Moment({ row, swipeId, posts }: { row: Extract<EventTimelineRow, { type
 }
 
 /** EVT-6..9: inside one event. Oldest first by when taken, a header per day, moments, name buttons, "Added later". */
-function EventTimeline({ posts, fromList, more, onOpen, onClose }: {
+function EventTimeline({
+  posts,
+  fromList,
+  more,
+  onOpen,
+  onClose,
+}: {
   posts: FeedPost[];
   fromList: boolean;
   more: React.ReactNode;
@@ -159,21 +244,43 @@ function EventTimeline({ posts, fromList, more, onOpen, onClose }: {
         data={rows}
         keyExtractor={(r) => `${who ?? 'everyone'}-${r.key}`}
         renderItem={({ item }) =>
-          item.type === 'moment'
-            ? <Moment row={item} swipeId={swipeId(item.key)} posts={posts} />
-            : <Txt variant="title2" role="header">{item.label}</Txt>}
+          item.type === 'moment' ? (
+            <Moment row={item} swipeId={swipeId(item.key)} posts={posts} />
+          ) : (
+            <Txt variant="title2" role="header">
+              {item.label}
+            </Txt>
+          )
+        }
         ListHeaderComponent={
           <View style={{ gap: 12 }}>
-            {fromList
-              ? <BackButton to="Events" label="Back to events" onPress={() => onOpen(null)} />
-              : <BackButton to="Gallery" onPress={onClose} />}
-            <Txt variant="title1" role="header">{name}</Txt>
+            {fromList ? (
+              <BackButton to="Events" label="Back to events" onPress={() => onOpen(null)} />
+            ) : (
+              <BackButton to="Gallery" onPress={onClose} />
+            )}
+            <Txt variant="title1" role="header">
+              {name}
+            </Txt>
             {/* EVT-8: buttons, not gestures. */}
             {people.length > 1 ? (
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-                <Button label="Show everyone's photos" text="Everyone" variant="secondary" selected={who === null} onPress={() => setPerson(null)} />
+                <Button
+                  label="Show everyone's photos"
+                  text="Everyone"
+                  variant="secondary"
+                  selected={who === null}
+                  onPress={() => setPerson(null)}
+                />
                 {people.map((p) => (
-                  <Button key={p.authorId} label={`Show photos from ${p.name}`} text={p.name} variant="secondary" selected={who === p.authorId} onPress={() => setPerson(p.authorId)} />
+                  <Button
+                    key={p.authorId}
+                    label={`Show photos from ${p.name}`}
+                    text={p.name}
+                    variant="secondary"
+                    selected={who === p.authorId}
+                    onPress={() => setPerson(p.authorId)}
+                  />
                 ))}
               </View>
             ) : null}

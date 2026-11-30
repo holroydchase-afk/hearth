@@ -5,14 +5,14 @@
 import React, { useState, type ReactNode } from 'react';
 import { Platform, View, useWindowDimensions } from 'react-native';
 import type { FakeBackend } from '../api/fake/FakeBackend';
-import { Txt } from '../ui/kit';
+import { Txt } from '@holroyd/building-blocks/native';
+import { ThemeOverride } from '../ui/hearthTheme';
 import { DemoActions, DemoBar } from './DemoBar';
 import { DemoDrawer } from './DemoDrawer';
 import { DemoFrame, WIDE } from './DemoFrame';
 import { DEMO_BAR, DEMO_MODE } from './flags';
 import { webStorage } from '../platform/webStorage';
 import { demoKeysToClear } from './seed';
-import { BigTextContext } from '../ui/theme';
 
 const BASE = (process.env.EXPO_BASE_URL ?? '').replace(/\/$/, '');
 const goPhotos = () => window.location.assign(`${BASE}/gallery`);
@@ -24,7 +24,9 @@ function takeRestored(): boolean {
     const was = window.sessionStorage.getItem(RESTORED) === '1';
     window.sessionStorage.removeItem(RESTORED);
     return was;
-  } catch { return false; }
+  } catch {
+    return false;
+  }
 }
 
 // DEMO-SAFARI: saves still landing would bring the old family back, so wait for them first. The photo bytes in
@@ -32,13 +34,19 @@ function takeRestored(): boolean {
 async function startOver(be: FakeBackend) {
   if (be.ready) await be.ready.catch(() => undefined);
   await be.flush?.().catch(() => undefined);
-  try { window.sessionStorage.setItem(RESTORED, '1'); } catch { /* no note, still a fresh family */ }
+  try {
+    window.sessionStorage.setItem(RESTORED, '1');
+  } catch {
+    /* no note, still a fresh family */
+  }
   try {
     const ls = webStorage();
     if (!ls) throw new Error('storage blocked');
     const keys = Array.from({ length: ls.length }, (_, i) => ls.key(i)).filter((k): k is string => k != null);
     for (const k of demoKeysToClear(keys)) ls.removeItem(k);
-  } catch { /* storage blocked: the reload still starts a fresh family in memory */ }
+  } catch {
+    /* storage blocked: the reload still starts a fresh family in memory */
+  }
   goPhotos();
 }
 
@@ -51,9 +59,9 @@ export function DemoChrome({ children }: { children: ReactNode }) {
   // DEMO-DRAWER-1: on the public build (no phone bar) the portfolio's top bar opens the demo's bottom drawer.
   // DEMO-EASY-1: the drawer is the demo's, not the app's, so Easy view doesn't enlarge it.
   const drawer = DEMO_BAR ? null : (
-    <BigTextContext.Provider value={false}>
+    <ThemeOverride easyView={false}>
       <DemoDrawer be={be} reload={goPhotos} startOver={() => void startOver(be)} open={open} />
-    </BigTextContext.Provider>
+    </ThemeOverride>
   );
   // DEMO-BAR-LAPTOP-1 (Chase, Nov 19): on a laptop the story panel already says "demo" and links back, so the bar
   // goes and its controls sit in the panel. The phone keeps the slim bar.
@@ -62,12 +70,12 @@ export function DemoChrome({ children }: { children: ReactNode }) {
       <DemoFrame
         width={width}
         open={open}
-        controls={(
+        controls={
           <View style={{ gap: 8 }}>
             {restored && <Txt variant="headline">Sample data restored.</Txt>}
             <DemoActions be={be} reload={goPhotos} startOver={() => void startOver(be)} />
           </View>
-        )}
+        }
       >
         {children}
         {drawer}
@@ -75,13 +83,19 @@ export function DemoChrome({ children }: { children: ReactNode }) {
     );
   }
   // DEMO-BAR-HIDE-1 (Chase, Nov 27): no bar on the phone for now; where its controls go is being picked.
-  if (!DEMO_BAR) return <View style={{ flex: 1 }}>{children}{drawer}</View>;
+  if (!DEMO_BAR)
+    return (
+      <View style={{ flex: 1 }}>
+        {children}
+        {drawer}
+      </View>
+    );
   return (
     <View style={{ flex: 1 }}>
       {/* DEMO-EASY-1: the demo bar is the demo's, not the app's, so Easy view doesn't enlarge it. */}
-      <BigTextContext.Provider value={false}>
+      <ThemeOverride easyView={false}>
         <DemoBar be={be} reload={goPhotos} startOver={() => void startOver(be)} open={open} restored={restored} />
-      </BigTextContext.Provider>
+      </ThemeOverride>
       <View style={{ flex: 1 }}>{children}</View>
     </View>
   );

@@ -10,7 +10,7 @@ import { memoryKV } from '../../platform/kv';
 import { seedPost } from '../../test/seed';
 import { GalleryScreen } from '../../test/redesignScreens';
 import { renderApp } from '../../test/renderApp';
-import { TYPE } from '../../ui/theme';
+import { TYPE } from '@holroyd/building-blocks/native';
 
 const { dadSide } = FIXTURE.circles;
 const { jo, earl } = FIXTURE.users;
@@ -33,17 +33,15 @@ async function joWithNewAndBirthday() {
   const lastVisit = new Date(Math.max(midnight.getTime(), Date.now() - 3600e3)).toISOString();
   await seedPost(be, { caption: 'Pumpkin patch', circles: [dadSide.id] });
   const now = new Date();
-  await be
-    .clientFor(FIXTURE.users.chase.id)
-    .saveFamilyDate({
-      space: SPACE,
-      id: null,
-      kind: 'birthday',
-      label: null,
-      month: now.getMonth() + 1,
-      day: now.getDate(),
-      memberId: earl.id,
-    });
+  await be.clientFor(FIXTURE.users.chase.id).saveFamilyDate({
+    space: SPACE,
+    id: null,
+    kind: 'birthday',
+    label: null,
+    month: now.getMonth() + 1,
+    day: now.getDate(),
+    memberId: earl.id,
+  });
   const kv = memoryKV({
     [`hearth.lastSeen.v1.${jo.id}`]: lastVisit,
     [`hearth.prefs.v1.${jo.id}`]: JSON.stringify({ easyView: false }),

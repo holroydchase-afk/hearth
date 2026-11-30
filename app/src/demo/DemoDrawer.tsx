@@ -6,9 +6,8 @@
 // 'hearth-demo-drawer-state' {open} on window, so the chip can keep aria-expanded in step. Public demo build, web only.
 import React, { useEffect, useRef, useState } from 'react';
 import { Platform, Pressable, StyleSheet, View } from 'react-native';
-import { Txt } from '../ui/kit';
+import { MIN_TARGET, Txt, useTheme } from '@holroyd/building-blocks/native';
 import type { FakeBackend } from '../api/fake/FakeBackend';
-import { MIN_TARGET, useTheme } from '../ui/theme';
 import { COPY, DemoActions, PHOTO_CREDIT, PORTFOLIO_URL } from './DemoBar';
 
 export const DRAWER_EVENT = 'hearth-demo-drawer';
@@ -17,7 +16,12 @@ const MAX_WIDTH = 560;
 
 type FocusLike = { focus?: () => void };
 
-export function DemoDrawer({ be, reload, startOver, open }: {
+export function DemoDrawer({
+  be,
+  reload,
+  startOver,
+  open,
+}: {
   be: FakeBackend;
   reload: () => void;
   startOver: () => void;
@@ -55,7 +59,9 @@ export function DemoDrawer({ be, reload, startOver, open }: {
   // Esc closes it (WAI-ARIA dialog).
   useEffect(() => {
     if (!web || !shown) return;
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setShown(false); };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setShown(false);
+    };
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
   }, [web, shown]);
@@ -63,7 +69,14 @@ export function DemoDrawer({ be, reload, startOver, open }: {
   if (!web || !shown) return null;
   return (
     <View style={styles.layer} pointerEvents="box-none">
-      <Pressable testID="demo-drawer-scrim" role="button" aria-label="Close demo info" tabIndex={-1} onPress={() => setShown(false)} style={styles.scrim} />
+      <Pressable
+        testID="demo-drawer-scrim"
+        role="button"
+        aria-label="Close demo info"
+        tabIndex={-1}
+        onPress={() => setShown(false)}
+        style={styles.scrim}
+      />
       <View
         testID="demo-drawer-sheet"
         role="dialog"
@@ -74,14 +87,23 @@ export function DemoDrawer({ be, reload, startOver, open }: {
         <View aria-hidden style={[styles.grab, { backgroundColor: c.line }]} />
         <View style={styles.title}>
           <View style={[styles.badge, { borderColor: c.ink }]}>
-            <Txt variant="headline" style={styles.badgeText}>DEMO</Txt>
+            <Txt variant="headline" style={styles.badgeText}>
+              DEMO
+            </Txt>
           </View>
           <Txt variant="headline">Sample data</Txt>
         </View>
         <Txt style={styles.copy}>{COPY}</Txt>
-        <Txt tone="muted" style={styles.copy}>{PHOTO_CREDIT}</Txt>
+        <Txt tone="muted" style={styles.copy}>
+          {PHOTO_CREDIT}
+        </Txt>
         <DemoActions be={be} reload={reload} startOver={startOver} />
-        <Pressable role="link" aria-label="Back to the Hearth case study" onPress={() => open(PORTFOLIO_URL)} style={styles.link}>
+        <Pressable
+          role="link"
+          aria-label="Back to the Hearth case study"
+          onPress={() => open(PORTFOLIO_URL)}
+          style={styles.link}
+        >
           <Txt style={{ color: c.accent }}>← Back to the Hearth case study</Txt>
         </Pressable>
         <Pressable
@@ -99,9 +121,29 @@ export function DemoDrawer({ be, reload, startOver, open }: {
 }
 
 const styles = StyleSheet.create({
-  layer: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, justifyContent: 'flex-end', alignItems: 'center', zIndex: 1000 },
+  layer: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    top: 0,
+    bottom: 0,
+    justifyContent: 'flex-end',
+    alignItems: 'center',
+    zIndex: 1000,
+  },
   scrim: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, backgroundColor: 'rgba(0,0,0,0.45)' },
-  sheet: { width: '100%', maxWidth: MAX_WIDTH, borderTopLeftRadius: 22, borderTopRightRadius: 22, borderWidth: StyleSheet.hairlineWidth, paddingHorizontal: 20, paddingTop: 10, paddingBottom: 22, gap: 10, maxHeight: '88%' },
+  sheet: {
+    width: '100%',
+    maxWidth: MAX_WIDTH,
+    borderTopLeftRadius: 22,
+    borderTopRightRadius: 22,
+    borderWidth: StyleSheet.hairlineWidth,
+    paddingHorizontal: 20,
+    paddingTop: 10,
+    paddingBottom: 22,
+    gap: 10,
+    maxHeight: '88%',
+  },
   grab: { alignSelf: 'center', width: 40, height: 5, borderRadius: 4, marginBottom: 4 },
   title: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   badge: { borderWidth: 1, borderRadius: 999, paddingHorizontal: 8 },

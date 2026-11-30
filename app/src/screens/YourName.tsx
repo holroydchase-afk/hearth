@@ -5,7 +5,7 @@
 import React, { useEffect, useState } from 'react';
 import { ApiError } from '../api/HearthApi';
 import { useApp } from '../state/AppContext';
-import { Button, GroupedSection, Field, Txt } from '../ui/kit';
+import { Button, Field, GroupedSection, Txt } from '@holroyd/building-blocks/native';
 
 export function YourName() {
   const app = useApp();
@@ -17,11 +17,23 @@ export function YourName() {
 
   useEffect(() => {
     let live = true;
-    api.myProfile().then((p) => { if (live && !p.name_set) setAsk(true); }).catch(() => {});
-    return () => { live = false; };
+    api
+      .myProfile()
+      .then((p) => {
+        if (live && !p.name_set) setAsk(true);
+      })
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
   }, [api]);
 
-  if (saved) return <GroupedSection><Txt>{`Saved. Your family will see "${saved}".`}</Txt></GroupedSection>;
+  if (saved)
+    return (
+      <GroupedSection>
+        <Txt>{`Saved. Your family will see "${saved}".`}</Txt>
+      </GroupedSection>
+    );
   if (!ask) return null;
 
   const save = async () => {
@@ -30,15 +42,19 @@ export function YourName() {
       await api.setMyName(name);
       setSaved(name.trim());
     } catch (e) {
-      setMsg(e instanceof ApiError && e.code === '23514'
-        ? 'Use the name your family calls you, like "Chase" or "Grandma June".'
-        : "Didn't save. Try again in a minute.");
+      setMsg(
+        e instanceof ApiError && e.code === '23514'
+          ? 'Use the name your family calls you, like "Chase" or "Grandma June".'
+          : "Didn't save. Try again in a minute.",
+      );
     }
   };
 
   return (
     <GroupedSection>
-      <Txt variant="title2" role="header">What should your family call you?</Txt>
+      <Txt variant="title2" role="header">
+        What should your family call you?
+      </Txt>
       <Txt>Your family sees this name on every photo and message you send.</Txt>
       <Field label="Your name" value={name} onChangeText={setName} placeholder='Like "Chase"' maxLength={40} />
       {msg ? <Txt>{msg}</Txt> : null}

@@ -9,7 +9,7 @@ import { Image, View } from 'react-native';
 import type { Circle } from '../api/HearthApi';
 import { overLimitLine, reviewSummary, skippedVideosLine, type BatchPlan, type PickedAsset } from '../share/bulk';
 import type { HelperLine, SetAsideReason } from '../share/helpers';
-import { Button, Card, Choice, Field, Loading, Screen, Txt } from '../ui/kit';
+import { Button, Card, Choice, Field, Loading, Screen, Txt } from '@holroyd/building-blocks/native';
 import { people, photos } from '../ui/format';
 
 /** R15 photo helpers: what was set aside, in words, each one button from coming back (HELP-R1, HELP-R3). */
@@ -20,7 +20,19 @@ export interface ReviewHelpers {
   onPutBack: (uri: string) => void;
 }
 
-export function BatchReview({ plan, circles, chosen, onToggle, onSend, onCancel, busy, helpers, title, onTitle, status }: {
+export function BatchReview({
+  plan,
+  circles,
+  chosen,
+  onToggle,
+  onSend,
+  onCancel,
+  busy,
+  helpers,
+  title,
+  onTitle,
+  status,
+}: {
   plan: BatchPlan;
   circles: Circle[] | null;
   chosen: string[];
@@ -39,7 +51,9 @@ export function BatchReview({ plan, circles, chosen, onToggle, onSend, onCancel,
   const [changing, setChanging] = useState(chosen.length === 0);
   const [showLeftOut, setShowLeftOut] = useState(false);
   // Everyone first, then the groups (SPEC-GROUPS: 0011 adds a real kind; until then, by name).
-  const list = circles ? [...circles].sort((a, b) => Number(b.name === 'Everyone') - Number(a.name === 'Everyone')) : null;
+  const list = circles
+    ? [...circles].sort((a, b) => Number(b.name === 'Everyone') - Number(a.name === 'Everyone'))
+    : null;
   const names = (list ?? []).filter((g) => chosen.includes(g.circle_id)).map((g) => g.name);
   // Send only to what the screen names: every chosen id must be a loaded group (never unnamed).
   const named = list !== null && chosen.length > 0 && chosen.every((id) => list.some((g) => g.circle_id === id));
@@ -50,7 +64,9 @@ export function BatchReview({ plan, circles, chosen, onToggle, onSend, onCancel,
 
   return (
     <Screen>
-      <Txt variant="title1" role="header">{nothing ? 'No photos to send' : reviewSummary(plan)}</Txt>
+      <Txt variant="title1" role="header">
+        {nothing ? 'No photos to send' : reviewSummary(plan)}
+      </Txt>
       {skipped ? <Txt>{skipped}</Txt> : null}
       {over ? <Txt>{over}</Txt> : null}
       {nothing ? null : (
@@ -65,21 +81,27 @@ export function BatchReview({ plan, circles, chosen, onToggle, onSend, onCancel,
           {changing && list === null ? <Loading words="Loading your groups…" /> : null}
           {changing
             ? (list ?? []).map((g) => (
-              <Choice
-                key={g.circle_id}
-                kind="checkbox"
-                label={`${g.name}, ${people(g.member_count)}`}
-                title={g.name}
-                detail={`${people(g.member_count)}: ${g.member_names.join(', ')}`}
-                checked={chosen.includes(g.circle_id)}
-                onPress={() => onToggle(g.circle_id)}
-              />
-            ))
+                <Choice
+                  key={g.circle_id}
+                  kind="checkbox"
+                  label={`${g.name}, ${people(g.member_count)}`}
+                  title={g.name}
+                  detail={`${people(g.member_count)}: ${g.member_names.join(', ')}`}
+                  checked={chosen.includes(g.circle_id)}
+                  onPress={() => onToggle(g.circle_id)}
+                />
+              ))
             : null}
         </Card>
       )}
       {nothing || !onTitle ? null : (
-        <Field label="Title (optional)" placeholder="Give them a name, like Beach week" value={title ?? ''} onChangeText={onTitle} maxLength={80} />
+        <Field
+          label="Title (optional)"
+          placeholder="Give them a name, like Beach week"
+          value={title ?? ''}
+          onChangeText={onTitle}
+          maxLength={80}
+        />
       )}
       {helpers?.lines.length ? (
         // HELP-ALL-1: every helper line together, under "Send to".
@@ -87,29 +109,59 @@ export function BatchReview({ plan, circles, chosen, onToggle, onSend, onCancel,
           {helpers.lines.map((l) => (
             <View key={l.text} style={{ gap: 8 }}>
               <Txt>{l.text}</Txt>
-              {l.button && l.reason ? <Button label={l.button} variant="secondary" onPress={() => helpers.onSendToo(l.reason!)} /> : null}
+              {l.button && l.reason ? (
+                <Button label={l.button} variant="secondary" onPress={() => helpers.onSendToo(l.reason!)} />
+              ) : null}
             </View>
           ))}
           {helpers.setAside.length ? (
-            <Button label={showLeftOut ? 'Hide what we left out' : 'Show what we left out'} variant="secondary" onPress={() => setShowLeftOut((v) => !v)} />
+            <Button
+              label={showLeftOut ? 'Hide what we left out' : 'Show what we left out'}
+              variant="secondary"
+              onPress={() => setShowLeftOut((v) => !v)}
+            />
           ) : null}
           {showLeftOut ? (
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
               {helpers.setAside.map((a, i) => (
                 <View key={a.uri} style={{ width: 120, gap: 6 }}>
-                  <Image source={{ uri: a.uri }} style={{ width: 120, height: 120, borderRadius: 12 }} accessibilityIgnoresInvertColors />
-                  <Button label={`Put back photo ${i + 1}`} text="Put back" variant="secondary" onPress={() => helpers.onPutBack(a.uri)} />
+                  <Image
+                    source={{ uri: a.uri }}
+                    style={{ width: 120, height: 120, borderRadius: 12 }}
+                    accessibilityIgnoresInvertColors
+                  />
+                  <Button
+                    label={`Put back photo ${i + 1}`}
+                    text="Put back"
+                    variant="secondary"
+                    onPress={() => helpers.onPutBack(a.uri)}
+                  />
                 </View>
               ))}
             </View>
           ) : null}
         </Card>
       ) : null}
-      {status ? <View accessibilityLiveRegion="polite"><Txt tone="muted">{status}</Txt></View> : null}
+      {status ? (
+        <View accessibilityLiveRegion="polite">
+          <Txt tone="muted">{status}</Txt>
+        </View>
+      ) : null}
       {nothing ? null : (
-        <Button variant="secondary" label={`Send ${photos(plan.photoCount)}`} onPress={onSend} disabled={!named} busy={busy} />
+        <Button
+          variant="secondary"
+          label={`Send ${photos(plan.photoCount)}`}
+          onPress={onSend}
+          disabled={!named}
+          busy={busy}
+        />
       )}
-      <Button label="Don't send these photos" text={nothing ? 'Go back' : "Don't send"} variant="secondary" onPress={onCancel} />
+      <Button
+        label="Don't send these photos"
+        text={nothing ? 'Go back' : "Don't send"}
+        variant="secondary"
+        onPress={onCancel}
+      />
     </Screen>
   );
 }

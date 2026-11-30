@@ -5,7 +5,7 @@ import React, { useEffect, useState } from 'react';
 import { messageFor } from '../errors/messages';
 import { useApp } from '../state/AppContext';
 import { suggestEmail } from '@holroyd/building-blocks/app-kit';
-import { Button, Field, Notice, Txt } from '../ui/kit';
+import { Button, Field, Notice, Txt } from '@holroyd/building-blocks/native';
 
 export function EmailCodeFlow({
   onSignedIn,

@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Chase Holroyd
 // SPEC-BB-THEME H1 (BBT-10, BBT-13, BBT-18), written first (red) by qa-tdd.
 // Contract for the engineer:
-//   - BBT-13: app/src/ui/fonts.ts exports FONT and FONT_FILES; ui/theme.ts re-exports the SAME objects (no copy).
+//   - BBT-13: app/src/ui/fonts.ts exports FONT and FONT_FILES; (H2: ui/theme.ts is deleted).
 //   - BBT-10: Hearth's AppProvider also renders Building Blocks' ThemeProvider, so BB's useTheme() inside it returns
 //     theme (owner's pick, else paper), dark (isDark(look, phone scheme)), easyView, highContrast, reduceMotion and
 //     fonts === FONT ({regular, medium, semibold}). Each change flips the BB theme.
@@ -14,7 +14,6 @@ import { AccessibilityInfo, Appearance, Text } from 'react-native';
 import { FIXTURE } from '../../api/fake/FakeBackend';
 import { memoryKV } from '../../platform/kv';
 import { renderApp } from '../../test/renderApp';
-import * as themeMod from '../theme';
 
 // Loaded lazily so a missing ui/fonts.ts fails the BBT-13 tests, not the whole file.
 const fontsMod = new Proxy({} as typeof import('../fonts'), {
@@ -73,9 +72,13 @@ describe('BBT-13 fonts live in ui/fonts.ts', () => {
     });
     expect(Object.keys(fontsMod.FONT_FILES).sort()).toEqual(Object.values(fontsMod.FONT).sort());
   });
-  it('BBT-13 ui/theme.ts FONT and FONT_FILES are the same objects as ui/fonts.ts (no duplicate)', () => {
-    expect(themeMod.FONT).toBe(fontsMod.FONT);
-    expect(themeMod.FONT_FILES).toBe(fontsMod.FONT_FILES);
+  it('BBT-13 (H2) ui/theme.ts is gone, so ui/fonts.ts holds the only FONT and FONT_FILES', () => {
+    expect(require('fs').existsSync(require('path').join(__dirname, '..', 'theme.ts'))).toBe(false);
+    expect(
+      Object.keys(require('../fonts') as object)
+        .filter((k) => /^FONT/.test(k))
+        .sort(),
+    ).toEqual(['FONT', 'FONT_FILES']);
   });
 });
 

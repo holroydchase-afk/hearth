@@ -11,7 +11,8 @@
 //   - The description is one Text: the name in a nested Medium Text, then the words in their own nested Text.
 //   - PostCard keeps testIDs `post-<id>`, `card-head-<id>`, `collage-<id>`, `actions-<id>`, `when-<id>`, `who-<id>`,
 //     `reply-<id>` and the menu sheet `more-<id>`.
-import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react-native';
+import { renderWithTheme } from '../../test/renderWithTheme';
 import React from 'react';
 import { Platform, StyleSheet, Text, TextInput } from 'react-native';
 import { FIXTURE, FakeBackend } from '../../api/fake/FakeBackend';
@@ -19,8 +20,7 @@ import { memoryKV } from '../../platform/kv';
 import { seedPost } from '../../test/seed';
 import { FeedScreen, GalleryScreen } from '../../test/redesignScreens';
 import { expectGrandparentSafe, renderApp } from '../../test/renderApp';
-import { Txt } from '../../ui/kit';
-import { paletteFor, type Colors } from '../../ui/theme';
+import { type Colors, paletteFor, Txt } from '@holroyd/building-blocks/native';
 import { MediaImage } from '../MediaImage';
 
 const { dadSide } = FIXTURE.circles;
@@ -32,10 +32,14 @@ const slow = { timeout: 4000 };
 const light = (): Colors => paletteFor(Platform.OS as 'ios', false);
 
 type Inst = ReturnType<typeof screen.getByTestId>;
-const flat = (s: unknown) => (StyleSheet.flatten((typeof s === 'function' ? (s as (p: object) => unknown)({ pressed: false }) : s) as never) ?? {}) as Record<string, unknown>;
+const flat = (s: unknown) =>
+  (StyleSheet.flatten((typeof s === 'function' ? (s as (p: object) => unknown)({ pressed: false }) : s) as never) ??
+    {}) as Record<string, unknown>;
 /** FONT-3 (DEC-78, qa-tdd Nov 21): the weight is carried by the Atkinson family (Android can't synthesize it), so
  *  read it from the family name; a Text with no Atkinson family reports that instead of a weight. */
-const famWeight = (s: Record<string, unknown>) => /^AtkinsonHyperlegibleNext_(\d00)/.exec(String(s.fontFamily ?? ''))?.[1] ?? `no Atkinson family (fontWeight ${String(s.fontWeight ?? 'none')})`;
+const famWeight = (s: Record<string, unknown>) =>
+  /^AtkinsonHyperlegibleNext_(\d00)/.exec(String(s.fontFamily ?? ''))?.[1] ??
+  `no Atkinson family (fontWeight ${String(s.fontWeight ?? 'none')})`;
 const isHost = (n: Inst) => typeof n.type === 'string';
 const hostOrder = (root: Inst = screen.UNSAFE_root as unknown as Inst) => root.findAll(isHost) as Inst[];
 function textOf(n: Inst): string {
@@ -43,7 +47,8 @@ function textOf(n: Inst): string {
   const walk = (c: unknown) => {
     if (typeof c === 'string' || typeof c === 'number') parts.push(String(c));
     else if (Array.isArray(c)) c.forEach(walk);
-    else if (c && typeof c === 'object' && 'props' in (c as object)) walk((c as { props: { children?: unknown } }).props.children);
+    else if (c && typeof c === 'object' && 'props' in (c as object))
+      walk((c as { props: { children?: unknown } }).props.children);
   };
   walk(n.props.children);
   return parts.join('');
@@ -66,13 +71,22 @@ function cornerOf(tile: Inst): number {
 function isDivider(n: Inst, c: Colors): boolean {
   const s = flat(n.props.style);
   const edge = (w: unknown, col: unknown) => Number(w ?? 0) > 0 && Number(w) <= 1 && col === c.line;
-  return edge(s.borderBottomWidth, s.borderBottomColor ?? s.borderColor) || edge(s.borderTopWidth, s.borderTopColor ?? s.borderColor)
-    || (s.backgroundColor === c.line && Number(s.height ?? 99) <= 1);
+  return (
+    edge(s.borderBottomWidth, s.borderBottomColor ?? s.borderColor) ||
+    edge(s.borderTopWidth, s.borderTopColor ?? s.borderColor) ||
+    (s.backgroundColor === c.line && Number(s.height ?? 99) <= 1)
+  );
 }
-const opaque = (col: unknown) => typeof col === 'string' && !/^transparent$/i.test(col)
-  && !/^rgba\([^)]*,\s*(0?\.\d+|0)\s*\)$/i.test(col) && !/^#[0-9a-f]{6}[0-9a-e][0-9a-f]$/i.test(col);
+const opaque = (col: unknown) =>
+  typeof col === 'string' &&
+  !/^transparent$/i.test(col) &&
+  !/^rgba\([^)]*,\s*(0?\.\d+|0)\s*\)$/i.test(col) &&
+  !/^#[0-9a-f]{6}[0-9a-e][0-9a-f]$/i.test(col);
 const mediaOf = (be: FakeBackend, postId: string) =>
-  Object.values(be.state.media).filter((m) => m.post === postId).sort((a, b) => a.position - b.position).map((m) => m.id);
+  Object.values(be.state.media)
+    .filter((m) => m.post === postId)
+    .sort((a, b) => a.position - b.position)
+    .map((m) => m.id);
 const tileIds = () => within(screen.getByTestId('gallery-grid')).getAllByTestId(/^gallery-tile-/);
 const idOf = (t: Inst) => String(t.props.testID).slice('gallery-tile-'.length);
 
@@ -138,14 +152,21 @@ describe('RD-44 Gallery is a months mosaic, like the newest Apple Photos', () =>
     const square = tileIds()[1]!;
     let gap = 0;
     for (let n: Inst | null = square.parent; n && gap === 0; n = n.parent) {
-      if (isHost(n)) { const st = flat(n.props.style); gap = Number(st.columnGap ?? st.gap ?? 0); }
+      if (isHost(n)) {
+        const st = flat(n.props.style);
+        gap = Number(st.columnGap ?? st.gap ?? 0);
+      }
     }
     expect(gap).toBe(8);
     // UX-R7's negative side margins are gone: nothing in the grid steps outside the screen's 16 pt padding.
     // engineer, flagged for qa-tdd: RD-83's month title backing spans the full width on purpose (pinnedBlock.test),
     // so the month headers are left out; the photos and rows still stay inside.
-    const negative = [grid, ...grid.findAll(isHost)].filter((n) => n.props.accessibilityRole !== 'header').map((n) => flat(n.props.style))
-      .filter((s) => [s.marginHorizontal, s.marginLeft, s.marginRight, s.marginStart, s.marginEnd].some((m) => Number(m ?? 0) < 0));
+    const negative = [grid, ...grid.findAll(isHost)]
+      .filter((n) => n.props.accessibilityRole !== 'header')
+      .map((n) => flat(n.props.style))
+      .filter((s) =>
+        [s.marginHorizontal, s.marginLeft, s.marginRight, s.marginStart, s.marginEnd].some((m) => Number(m ?? 0) < 0),
+      );
     expect(negative).toEqual([]);
   });
 
@@ -162,7 +183,7 @@ describe('RD-44 Gallery is a months mosaic, like the newest Apple Photos', () =>
 });
 
 // =================================================================================================================
-describe('RD-45 the day number sits on each group\'s first photo', () => {
+describe("RD-45 the day number sits on each group's first photo", () => {
   // UX-R13 (review round 2) replaces the day number on each day's wide tile: one wide tile per month, and each group
   // (a day, or a range of quiet days) shows its date once ("Oct 17"). Where it sits is the engineer's call.
   it('UX-R13 RD-45 each group\'s date shows once in the grid, in order: "Oct 17", then "Oct 4"', async () => {
@@ -170,7 +191,10 @@ describe('RD-45 the day number sits on each group\'s first photo', () => {
     await gallery(be, kv);
     await waitFor(() => expect(tileIds().length).toBe(8));
     const words = wordsIn(screen.getByTestId('gallery-grid'));
-    expect(words.match(/\b(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) \d{1,2}(–\d{1,2})?\b/g)).toEqual(['Oct 17', 'Oct 4']);
+    expect(words.match(/\b(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) \d{1,2}(–\d{1,2})?\b/g)).toEqual([
+      'Oct 17',
+      'Oct 4',
+    ]);
   });
 
   it('RD-45 every tile\'s spoken label carries the full date ("October 17", "October 4")', async () => {
@@ -178,8 +202,10 @@ describe('RD-45 the day number sits on each group\'s first photo', () => {
     await gallery(be, kv);
     await waitFor(() => expect(tileIds().length).toBe(8));
     const grid = screen.getByTestId('gallery-grid');
-    for (const m of mediaOf(be, a)) expect(within(grid).getByTestId(`gallery-tile-${m}`).props.accessibilityLabel).toMatch(/\bOctober 17\b/);
-    for (const m of mediaOf(be, c)) expect(within(grid).getByTestId(`gallery-tile-${m}`).props.accessibilityLabel).toMatch(/\bOctober 4\b/);
+    for (const m of mediaOf(be, a))
+      expect(within(grid).getByTestId(`gallery-tile-${m}`).props.accessibilityLabel).toMatch(/\bOctober 17\b/);
+    for (const m of mediaOf(be, c))
+      expect(within(grid).getByTestId(`gallery-tile-${m}`).props.accessibilityLabel).toMatch(/\bOctober 4\b/);
   });
 });
 
@@ -192,7 +218,13 @@ describe('RD-46 no sender lines on the months; New for you stays on top', () => 
     const words = wordsIn(screen.getByTestId('gallery-grid'));
     expect(words).not.toMatch(/\bFrom\b|Chase|Alex|Grandma|Grandpa|Nana/);
     // UX-R13: month names, and each group's date ("Oct 17", "Nov 11–15").
-    expect(words.replace(/October 2025/g, '').replace(/\b(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\b/g, '').replace(/\b\d{1,2}\b|–/g, '').trim()).toBe('');
+    expect(
+      words
+        .replace(/October 2025/g, '')
+        .replace(/\b(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\b/g, '')
+        .replace(/\b\d{1,2}\b|–/g, '')
+        .trim(),
+    ).toBe('');
   });
 
   it('RD-46 with something new, New for you sits above the months (and under the search field)', async () => {
@@ -229,7 +261,7 @@ describe('RD-47 a "Search photos" field under the greeting; no top-right buttons
     expect(wordsIn(screen.UNSAFE_root as unknown as Inst)).toMatch(/Search photos/); // the field shows its words
   });
 
-  it('RD-47 tapping the field opens today\'s Search; Back returns to Gallery', async () => {
+  it("RD-47 tapping the field opens today's Search; Back returns to Gallery", async () => {
     const { be, kv } = await october();
     await gallery(be, kv);
     const field = screen.getAllByLabelText('Search photos').find(isHost)!;
@@ -260,16 +292,27 @@ describe('RD-47 a "Search photos" field under the greeting; no top-right buttons
     await gallery(be, kv);
     const scroll = screen.getByTestId('gallery-scroll');
     await act(async () => {
-      fireEvent.scroll(scroll, { nativeEvent: { contentOffset: { x: 0, y: 600 }, contentSize: { width: 390, height: 3000 }, layoutMeasurement: { width: 390, height: 844 } } });
+      fireEvent.scroll(scroll, {
+        nativeEvent: {
+          contentOffset: { x: 0, y: 600 },
+          contentSize: { width: 390, height: 3000 },
+          layoutMeasurement: { width: 390, height: 844 },
+        },
+      });
     });
     const fields = screen.getAllByLabelText('Search photos').filter(isHost);
-    const inScroll = (n: Inst) => { for (let p: Inst | null = n.parent; p; p = p.parent) if (p === scroll) return true; return false; };
+    const inScroll = (n: Inst) => {
+      for (let p: Inst | null = n.parent; p; p = p.parent) if (p === scroll) return true;
+      return false;
+    };
     const outside = fields.some((f) => !inScroll(f));
     // A sticky header: the scroll's stickyHeaderIndices names the child that holds the field.
     const sticky = (scroll.props.stickyHeaderIndices as number[] | undefined) ?? [];
     const content = scroll.findAll(isHost)[0];
     const kids = (content?.children ?? []) as Inst[];
-    const pinned = sticky.some((i) => kids[i] && fields.some((f) => kids[i] === f || (kids[i] as Inst).findAll(isHost).includes(f)));
+    const pinned = sticky.some(
+      (i) => kids[i] && fields.some((f) => kids[i] === f || (kids[i] as Inst).findAll(isHost).includes(f)),
+    );
     expect({ outside, pinned }).toEqual(expect.objectContaining(outside ? { outside: true } : { pinned: true }));
     expect(outside || pinned).toBe(true);
   });
@@ -278,13 +321,17 @@ describe('RD-47 a "Search photos" field under the greeting; no top-right buttons
 // =================================================================================================================
 async function feedWith(opts: { user?: 'jo' | 'chase'; photos?: number; caption?: string } = {}) {
   const be = FakeBackend.withFixture();
-  const { id } = await seedPost(be, { caption: opts.caption ?? 'First snow!', photos: opts.photos ?? 1, circles: [dadSide.id] });
+  const { id } = await seedPost(be, {
+    caption: opts.caption ?? 'First snow!',
+    photos: opts.photos ?? 1,
+    circles: [dadSide.id],
+  });
   const r = await renderApp(<FeedScreen />, { be, user: opts.user ?? 'jo' });
   const card = await screen.findByTestId(`post-${id}`, {}, slow);
   return { ...r, be, id, card };
 }
 
-describe('RD-48 a Feed post in Instagram\'s order', () => {
+describe("RD-48 a Feed post in Instagram's order", () => {
   it('RD-48 face and name, then photos, reactions, description, time, who can see it, then comments', async () => {
     const { id, card } = await feedWith();
     const who = await within(card).findByTestId(`who-${id}`, {}, slow);
@@ -303,8 +350,11 @@ describe('RD-48 a Feed post in Instagram\'s order', () => {
       comments: at(within(card).getByTestId(`reply-${id}`)),
     };
     const vals = Object.values(seq);
-    expect({ seq, found: vals.every((v) => v >= 0), inOrder: vals.every((v, i) => i === 0 || v > vals[i - 1]!) })
-      .toEqual({ seq, found: true, inOrder: true });
+    expect({
+      seq,
+      found: vals.every((v) => v >= 0),
+      inOrder: vals.every((v, i) => i === 0 || v > vals[i - 1]!),
+    }).toEqual({ seq, found: true, inOrder: true });
   });
 
   // UX-R32 (round 4; engineer, flagged for qa-tdd): replaces RD-48's "Chase First snow!"; the name is on the row above.
@@ -312,7 +362,9 @@ describe('RD-48 a Feed post in Instagram\'s order', () => {
     const { id, card } = await feedWith();
     const desc = within(card).getByTestId(`desc-${id}`);
     expect(textOf(desc).trim()).toBe('First snow!');
-    expect((desc.findAll((n: Inst) => n.type === Text && n !== desc) as Inst[]).some((t) => textOf(t).trim() === 'Chase')).toBe(false);
+    expect(
+      (desc.findAll((n: Inst) => n.type === Text && n !== desc) as Inst[]).some((t) => textOf(t).trim() === 'Chase'),
+    ).toBe(false);
     // The words keep their own nested Text, so "First snow!" is still found by its words (CAP-*, MOMENT-* tests).
     expect(within(card).getByText('First snow!')).toBeTruthy();
     // The words are not repeated anywhere above the photos any more.
@@ -339,9 +391,13 @@ describe('RD-48 a Feed post in Instagram\'s order', () => {
 
   it('RD-49 with no profile photo yet, the face shows the initials', async () => {
     const { id, card } = await feedWith();
-    expect(within(within(card).getByTestId(`card-head-${id}`)).getByText('C', { includeHiddenElements: true })).toBeTruthy();
+    expect(
+      within(within(card).getByTestId(`card-head-${id}`)).getByText('C', { includeHiddenElements: true }),
+    ).toBeTruthy();
   });
-  it.todo('RD-49 a person\'s own round profile photo replaces the initials (blocked: profile photos need a schema and storage call, architect)');
+  it.todo(
+    "RD-49 a person's own round profile photo replaces the initials (blocked: profile photos need a schema and storage call, architect)",
+  );
 });
 
 // =================================================================================================================
@@ -374,7 +430,7 @@ describe('RD-50 a small "⋯" (spoken "Post options") replaces the Options word'
     await waitFor(() => expect(be.state.posts[id]!.deleted).toBe(true));
   });
 
-  it('RD-50 on someone else\'s post: Who can see this only, no Edit description or Delete post', async () => {
+  it("RD-50 on someone else's post: Who can see this only, no Edit description or Delete post", async () => {
     const { id, card } = await feedWith({ user: 'jo' });
     fireEvent.press(within(card).getByRole('button', { name: 'Post options' }));
     const menu = await screen.findByTestId(`more-${id}`);
@@ -385,7 +441,7 @@ describe('RD-50 a small "⋯" (spoken "Post options") replaces the Options word'
 });
 
 // =================================================================================================================
-describe('RD-51 the time on a post reads like Instagram\'s', () => {
+describe("RD-51 the time on a post reads like Instagram's", () => {
   it('RD-51 a post just shared reads "Just now"; three hours back reads "3 hours ago"', async () => {
     const be = FakeBackend.withFixture();
     const fresh = await seedPost(be, { caption: 'Fresh', circles: [dadSide.id] });
@@ -411,12 +467,14 @@ describe('RD-52 no lines between posts: 32 pt of space', () => {
     const c = light();
     const cards = hostOrder().filter((n) => /^post-/.test(String(n.props.testID ?? '')));
     expect(cards.length).toBe(2);
-    const dividers = cards.flatMap((card) => [card, ...card.findAll(isHost)]).filter((n) => isDivider(n as Inst, c))
+    const dividers = cards
+      .flatMap((card) => [card, ...card.findAll(isHost)])
+      .filter((n) => isDivider(n as Inst, c))
       .map((n) => n.props.testID ?? n.type);
     expect(dividers).toEqual([]);
   });
 
-  it('RD-52 posts sit 32 pt apart (the list gap plus the card\'s own outer space)', async () => {
+  it("RD-52 posts sit 32 pt apart (the list gap plus the card's own outer space)", async () => {
     const be = FakeBackend.withFixture();
     await seedPost(be, { caption: 'Lake day', circles: [dadSide.id] });
     await seedPost(be, { caption: 'Cake time', circles: [dadSide.id] });
@@ -425,9 +483,15 @@ describe('RD-52 no lines between posts: 32 pt of space', () => {
     const card = hostOrder().find((n) => /^post-/.test(String(n.props.testID ?? '')))!;
     let list: Inst | null = card.parent;
     while (list && !list.props.contentContainerStyle) list = list.parent;
-    const gap = Number(flat(list?.props.contentContainerStyle).gap ?? flat(list?.props.contentContainerStyle).rowGap ?? 0);
+    const gap = Number(
+      flat(list?.props.contentContainerStyle).gap ?? flat(list?.props.contentContainerStyle).rowGap ?? 0,
+    );
     const s = flat(card.props.style);
-    const outer = gap + Number(s.marginBottom ?? s.marginVertical ?? 0) + Number(s.marginTop ?? s.marginVertical ?? 0) + Number(s.paddingBottom ?? s.paddingVertical ?? 0);
+    const outer =
+      gap +
+      Number(s.marginBottom ?? s.marginVertical ?? 0) +
+      Number(s.marginTop ?? s.marginVertical ?? 0) +
+      Number(s.paddingBottom ?? s.paddingVertical ?? 0);
     expect(outer).toBe(32);
   });
 });
@@ -451,9 +515,17 @@ describe('RD-53 B3: all four emoji in one row, each with its count beside it', (
     const { row } = await reacted();
     await waitFor(() => expect(wordsIn(btn(row, 'Love it'))).toBe('❤️ 2'));
     expect(flat(row.props.style).flexDirection).toBe('row');
-    expect(within(row).getAllByRole('button').map((b) => b.props.accessibilityLabel)).toEqual(['Love it', 'Haha', 'Like it', 'Hooray']);
-    expect({ love: wordsIn(btn(row, 'Love it')), haha: wordsIn(btn(row, 'Haha')), like: wordsIn(btn(row, 'Like it')), hooray: wordsIn(btn(row, 'Hooray')) })
-      .toEqual({ love: '❤️ 2', haha: '😂 1', like: '👍', hooray: '🎉' });
+    expect(
+      within(row)
+        .getAllByRole('button')
+        .map((b) => b.props.accessibilityLabel),
+    ).toEqual(['Love it', 'Haha', 'Like it', 'Hooray']);
+    expect({
+      love: wordsIn(btn(row, 'Love it')),
+      haha: wordsIn(btn(row, 'Haha')),
+      like: wordsIn(btn(row, 'Like it')),
+      hooray: wordsIn(btn(row, 'Hooray')),
+    }).toEqual({ love: '❤️ 2', haha: '😂 1', like: '👍', hooray: '🎉' });
     expect(btn(row, 'Love it').props.accessibilityState.selected).toBe(true);
     expect(btn(row, 'Haha').props.accessibilityState.selected).toBe(false);
   });
@@ -476,7 +548,12 @@ describe('RD-53 B3: all four emoji in one row, each with its count beside it', (
     const { be, id, row } = await reacted();
     await waitFor(() => expect(wordsIn(btn(row, 'Love it'))).toBe('❤️ 2'));
     fireEvent.press(btn(row, 'Like it'));
-    await waitFor(() => expect({ love: wordsIn(btn(row, 'Love it')), like: wordsIn(btn(row, 'Like it')) }).toEqual({ love: '❤️ 1', like: '👍 1' }));
+    await waitFor(() =>
+      expect({ love: wordsIn(btn(row, 'Love it')), like: wordsIn(btn(row, 'Like it')) }).toEqual({
+        love: '❤️ 1',
+        like: '👍 1',
+      }),
+    );
     expect(btn(row, 'Like it').props.accessibilityState.selected).toBe(true);
     expect(be.state.hearts.filter((h) => h.post === id && h.user === jo.id).map((h) => h.emoji)).toEqual(['👍']);
     fireEvent.press(btn(row, 'Like it'));
@@ -499,8 +576,13 @@ describe('RD-54 C1: a rounded mosaic of at most 4 photos', () => {
     while (chip && !(isHost(chip) && flat(chip.props.style).backgroundColor !== undefined)) chip = chip.parent;
     expect(chip).toBeTruthy();
     const cs = flat(chip!.props.style);
-    const fullCover = cs.position === 'absolute' && [cs.top, cs.right, cs.bottom, cs.left].every((v) => Number(v ?? -1) === 0);
-    expect({ opaque: opaque(cs.backgroundColor), fullCover, isTile: chip === tiles[3] }).toEqual({ opaque: true, fullCover: false, isTile: false });
+    const fullCover =
+      cs.position === 'absolute' && [cs.top, cs.right, cs.bottom, cs.left].every((v) => Number(v ?? -1) === 0);
+    expect({ opaque: opaque(cs.backgroundColor), fullCover, isTile: chip === tiles[3] }).toEqual({
+      opaque: true,
+      fullCover: false,
+      isTile: false,
+    });
   });
 
   it('RD-54 four photos: four tiles, no "+N"', async () => {
@@ -512,7 +594,9 @@ describe('RD-54 C1: a rounded mosaic of at most 4 photos', () => {
 
   it('RD-54 every tile has 16 pt corners, like Gallery; tapping one opens that photo', async () => {
     const { id, card, nav } = await feedWith({ photos: 6 });
-    const tiles = within(within(card).getByTestId(`collage-${id}`)).getAllByRole('button', { name: /^Open photo \d of 6/ });
+    const tiles = within(within(card).getByTestId(`collage-${id}`)).getAllByRole('button', {
+      name: /^Open photo \d of 6/,
+    });
     for (const [i, t] of tiles.entries()) expect({ i, corner: cornerOf(t) }).toEqual({ i, corner: 16 });
     fireEvent.press(tiles[2]!);
     expect(nav.openViewer).toHaveBeenLastCalledWith(id, 2);
@@ -530,17 +614,18 @@ describe('RD-54 C1: a rounded mosaic of at most 4 photos', () => {
 // =================================================================================================================
 describe('RD-55 lighter type: no Bold anywhere', () => {
   // qa-tdd, Nov 24 (TYPE-6, DEC-84): largeTitle is 34 in Standard and 38 in Easy view (Jo's default as a viewer).
-  it('RD-55 TYPE-6 the greeting (largeTitle) is Semibold, not Bold: 38 pt in Jo\'s Easy view', async () => {
+  it("RD-55 TYPE-6 the greeting (largeTitle) is Semibold, not Bold: 38 pt in Jo's Easy view", async () => {
     const { be, kv } = await october();
     await gallery(be, kv);
     const h = screen.getByRole('header', { name: GREETING });
-    const t = (h.type as unknown) === Text || (h.type as unknown) === 'Text' ? h : h.findAll((n: Inst) => n.type === Text)[0]!;
+    const t =
+      (h.type as unknown) === Text || (h.type as unknown) === 'Text' ? h : h.findAll((n: Inst) => n.type === Text)[0]!;
     const s = flat(t.props.style);
     expect({ weight: famWeight(s), size: s.fontSize }).toEqual({ weight: '600', size: 38 });
   });
 
-  it('RD-55 TYPE-4 the kit\'s largeTitle is Semibold', async () => {
-    render(<Txt variant="largeTitle">Large title</Txt>);
+  it("RD-55 TYPE-4 the kit's largeTitle is Semibold", async () => {
+    renderWithTheme(<Txt variant="largeTitle">Large title</Txt>);
     expect(famWeight(flat(screen.getByText('Large title').props.style))).toBe('600');
   });
 
@@ -549,9 +634,16 @@ describe('RD-55 lighter type: no Bold anywhere', () => {
     await seedPost(be, { caption: 'At the lake', photos: 6, circles: [dadSide.id] });
     const r = await renderApp(<GalleryScreen />, { be, user: 'jo' });
     await screen.findByRole('header', { name: GREETING }, slow);
-    const heavy = () => (screen.UNSAFE_root.findAll((n: Inst) => n.type === Text) as Inst[])
-      .map((n) => { const st = flat(n.props.style); return { words: textOf(n), w: String(/_(\d00)/.exec(String(st.fontFamily ?? ''))?.[1] ?? st.fontWeight ?? '400') }; })
-      .filter((x) => /^(700|800|900|bold)$/.test(x.w));
+    const heavy = () =>
+      (screen.UNSAFE_root.findAll((n: Inst) => n.type === Text) as Inst[])
+        .map((n) => {
+          const st = flat(n.props.style);
+          return {
+            words: textOf(n),
+            w: String(/_(\d00)/.exec(String(st.fontFamily ?? ''))?.[1] ?? st.fontWeight ?? '400'),
+          };
+        })
+        .filter((x) => /^(700|800|900|bold)$/.test(x.w));
     expect(heavy()).toEqual([]);
     r.unmount();
     await renderApp(<FeedScreen />, { be, user: 'jo' });
@@ -560,4 +652,3 @@ describe('RD-55 lighter type: no Bold anywhere', () => {
     expect(heavy()).toEqual([]);
   });
 });
-

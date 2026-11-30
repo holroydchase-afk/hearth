@@ -3,13 +3,25 @@
 import React, { useEffect, useState } from 'react';
 import { ActivityIndicator, Image, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { useApp } from '../state/AppContext';
-import { Txt } from '../ui/kit';
-import { useTheme } from '../ui/theme';
+import { Txt, useTheme } from '@holroyd/building-blocks/native';
 
 /** Thumbnail first (a small blurry preview), then the full photo. Words while loading. full={false}: the thumb only, sharp (a video's poster).
  *  compact (RD-63, R20): a small square says only "Loading…" (spoken by the spinner), never words that clip. */
-export function MediaImage({ postId, mediaId, style, fit = 'cover', full = true, compact = false, onBlack = false }: {
-  postId: string; mediaId: string; style?: StyleProp<ViewStyle>; fit?: 'cover' | 'contain'; full?: boolean; compact?: boolean;
+export function MediaImage({
+  postId,
+  mediaId,
+  style,
+  fit = 'cover',
+  full = true,
+  compact = false,
+  onBlack = false,
+}: {
+  postId: string;
+  mediaId: string;
+  style?: StyleProp<ViewStyle>;
+  fit?: 'cover' | 'contain';
+  full?: boolean;
+  compact?: boolean;
   /** VIEWER-14: on the full-screen viewer's black backdrop, the loading words and spinner are white. */
   onBlack?: boolean;
 }) {
@@ -26,21 +38,47 @@ export function MediaImage({ postId, mediaId, style, fit = 'cover', full = true,
     setDisplay(null);
     setFailed(false);
     if (!media) return;
-    media.uri(postId, mediaId, 'thumb').then((u) => alive && setThumb(u)).catch(() => {});
-    if (full) media.uri(postId, mediaId, 'display').then((u) => alive && setDisplay(u)).catch(() => alive && setFailed(true));
-    return () => { alive = false; };
+    media
+      .uri(postId, mediaId, 'thumb')
+      .then((u) => alive && setThumb(u))
+      .catch(() => {});
+    if (full)
+      media
+        .uri(postId, mediaId, 'display')
+        .then((u) => alive && setDisplay(u))
+        .catch(() => alive && setFailed(true));
+    return () => {
+      alive = false;
+    };
   }, [media, postId, mediaId, full]);
 
   const uri = display ?? thumb;
   return (
     <View style={[styles.box, { backgroundColor: c.photo }, style]}>
       {uri ? (
-        <Image source={{ uri }} resizeMode={fit} blurRadius={display || !full ? 0 : 6} style={StyleSheet.absoluteFill} accessibilityIgnoresInvertColors />
+        <Image
+          source={{ uri }}
+          resizeMode={fit}
+          blurRadius={display || !full ? 0 : 6}
+          style={StyleSheet.absoluteFill}
+          accessibilityIgnoresInvertColors
+        />
       ) : (
         <View style={styles.center}>
-          {failed ? <Txt tone="muted" style={onBlack ? ON_BLACK : undefined}>{compact ? "Can't show" : "This photo can't be shown right now."}</Txt>
-            : compact ? <ActivityIndicator color={onBlack ? ON_BLACK.color : c.muted} accessibilityLabel="Loading" />
-            : <><ActivityIndicator color={onBlack ? ON_BLACK.color : c.muted} /><Txt tone="muted" style={onBlack ? ON_BLACK : undefined}>Loading the photo…</Txt></>}
+          {failed ? (
+            <Txt tone="muted" style={onBlack ? ON_BLACK : undefined}>
+              {compact ? "Can't show" : "This photo can't be shown right now."}
+            </Txt>
+          ) : compact ? (
+            <ActivityIndicator color={onBlack ? ON_BLACK.color : c.muted} accessibilityLabel="Loading" />
+          ) : (
+            <>
+              <ActivityIndicator color={onBlack ? ON_BLACK.color : c.muted} />
+              <Txt tone="muted" style={onBlack ? ON_BLACK : undefined}>
+                Loading the photo…
+              </Txt>
+            </>
+          )}
         </View>
       )}
     </View>

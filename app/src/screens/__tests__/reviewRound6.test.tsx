@@ -26,18 +26,21 @@ const MIN_TARGET = 48;
 const GUTTER = 16;
 const slow = { timeout: 4000 };
 
-const flat = (s: unknown) => (StyleSheet.flatten((typeof s === 'function' ? (s as (p: object) => unknown)({ pressed: false }) : s) as never) ?? {}) as Record<string, unknown>;
+const flat = (s: unknown) =>
+  (StyleSheet.flatten((typeof s === 'function' ? (s as (p: object) => unknown)({ pressed: false }) : s) as never) ??
+    {}) as Record<string, unknown>;
 const num = (v: unknown) => (typeof v === 'number' ? v : 0);
 
-const kvFor = (user: string, bigText = false) => memoryKV({
-  [SEEN(user)]: new Date(Date.now() + HOUR).toISOString(),
-  [PREFS(user)]: JSON.stringify({ bigText, notify: 'push', look: 'light', color: 'ember' }),
-});
-async function feedCard(user: 'jo', bigText = false) {
+const kvFor = (user: string, easyView = false) =>
+  memoryKV({
+    [SEEN(user)]: new Date(Date.now() + HOUR).toISOString(),
+    [PREFS(user)]: JSON.stringify({ easyView, notify: 'push', look: 'light', color: 'ember' }),
+  });
+async function feedCard(user: 'jo', easyView = false) {
   const be = FakeBackend.withFixture();
   be.state.spaces[FIXTURE.space.id]!.reply_audience = 'everyone';
   const { id } = await seedPost(be, { caption: 'First snow!', circles: [dadSide.id], author: FIXTURE.users.chase.id });
-  await renderApp(<FeedScreen />, { be, kv: kvFor(FIXTURE.users[user].id, bigText), user });
+  await renderApp(<FeedScreen />, { be, kv: kvFor(FIXTURE.users[user].id, easyView), user });
   const card = await screen.findByTestId(`post-${id}`, {}, slow);
   await within(card).findByTestId(`who-${id}`, {}, slow);
   return { be, id, card };
@@ -63,20 +66,23 @@ describe('UX-R40 AC-R40 (P2) the comment input: a 1.3× line, centered on "Post"
   it.each([
     [false, 17, 22],
     [true, 21, 28],
-  ] as const)('UX-R40 AC-R40 bigText=%s: fontSize %i has lineHeight %i and paddingVertical (48 − lineHeight)/2', async (bigText, fontSize, lineHeight) => {
-    const { card } = await feedCard('jo', bigText);
-    const input = flat(within(card).getByLabelText('Add a comment for Chase').props.style);
-    const lh = num(input.lineHeight);
-    expect({
-      fontSize: input.fontSize,
-      lineHeight: input.lineHeight,
-      atLeast13x: lh >= Math.round(1.3 * num(input.fontSize)),
-      paddingVertical: input.paddingVertical ?? input.paddingTop,
-    }).toEqual({ fontSize, lineHeight, atLeast13x: true, paddingVertical: (MIN_TARGET - lineHeight) / 2 });
-  });
+  ] as const)(
+    'UX-R40 AC-R40 easyView=%s: fontSize %i has lineHeight %i and paddingVertical (48 − lineHeight)/2',
+    async (easyView, fontSize, lineHeight) => {
+      const { card } = await feedCard('jo', easyView);
+      const input = flat(within(card).getByLabelText('Add a comment for Chase').props.style);
+      const lh = num(input.lineHeight);
+      expect({
+        fontSize: input.fontSize,
+        lineHeight: input.lineHeight,
+        atLeast13x: lh >= Math.round(1.3 * num(input.fontSize)),
+        paddingVertical: input.paddingVertical ?? input.paddingTop,
+      }).toEqual({ fontSize, lineHeight, atLeast13x: true, paddingVertical: (MIN_TARGET - lineHeight) / 2 });
+    },
+  );
 
-  it.each([false, true])('UX-R40 AC-R40 bigText=%s: the text line centers on "Post" within 1 pt', async (bigText) => {
-    const { id, card } = await feedCard('jo', bigText);
+  it.each([false, true])('UX-R40 AC-R40 easyView=%s: the text line centers on "Post" within 1 pt', async (easyView) => {
+    const { id, card } = await feedCard('jo', easyView);
     const input = flat(within(card).getByLabelText('Add a comment for Chase').props.style);
     const row = within(card).getByTestId(`reply-${id}`);
     const post = flat(within(row).getByRole('button', { name: 'Post' }).props.style);
@@ -88,7 +94,10 @@ describe('UX-R40 AC-R40 (P2) the comment input: a 1.3× line, centered on "Post"
     const textFromBottom = inputH - pv - lh / 2;
     const postH = Math.max(num(post.minHeight), 2 * num(post.paddingVertical) + Math.round(fontSize * 1.2));
     const postFromBottom = postH / 2;
-    expect({ line13x: lh >= Math.round(1.3 * fontSize), centered: Math.abs(textFromBottom - postFromBottom) <= 1, inputH })
-      .toEqual({ line13x: true, centered: true, inputH: MIN_TARGET });
+    expect({
+      line13x: lh >= Math.round(1.3 * fontSize),
+      centered: Math.abs(textFromBottom - postFromBottom) <= 1,
+      inputH,
+    }).toEqual({ line13x: true, centered: true, inputH: MIN_TARGET });
   });
 });

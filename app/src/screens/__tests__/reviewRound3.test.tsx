@@ -24,7 +24,7 @@ import { memoryKV } from '../../platform/kv';
 import { seedPost } from '../../test/seed';
 import { FeedScreen, GalleryScreen } from '../../test/redesignScreens';
 import { renderApp } from '../../test/renderApp';
-import { contrast, paletteFor, type Colors } from '../../ui/theme';
+import { type Colors, contrast, paletteFor } from '@holroyd/building-blocks/native';
 import { namesLine } from '../PostCard';
 
 const { dadSide } = FIXTURE.circles;
@@ -39,10 +39,14 @@ const dark = (): Colors => paletteFor(Platform.OS as 'ios', true);
 const SAME = 'Your comment goes to the same people.';
 
 type Inst = ReturnType<typeof screen.getByTestId>;
-const flat = (s: unknown) => (StyleSheet.flatten((typeof s === 'function' ? (s as (p: object) => unknown)({ pressed: false }) : s) as never) ?? {}) as Record<string, unknown>;
+const flat = (s: unknown) =>
+  (StyleSheet.flatten((typeof s === 'function' ? (s as (p: object) => unknown)({ pressed: false }) : s) as never) ??
+    {}) as Record<string, unknown>;
 /** FONT-3 (DEC-78, qa-tdd Nov 21): the weight is carried by the Atkinson family (Android can't synthesize it), so
  *  read it from the family name; a Text with no Atkinson family reports that instead of a weight. */
-const famWeight = (s: Record<string, unknown>) => /^AtkinsonHyperlegibleNext_(\d00)/.exec(String(s.fontFamily ?? ''))?.[1] ?? `no Atkinson family (fontWeight ${String(s.fontWeight ?? 'none')})`;
+const famWeight = (s: Record<string, unknown>) =>
+  /^AtkinsonHyperlegibleNext_(\d00)/.exec(String(s.fontFamily ?? ''))?.[1] ??
+  `no Atkinson family (fontWeight ${String(s.fontWeight ?? 'none')})`;
 const isHost = (n: Inst) => typeof n.type === 'string';
 const num = (...v: unknown[]) => Number(v.find((x) => typeof x === 'number') ?? 0);
 const TRANSPARENT = /^(transparent|rgba\(\s*\d+,\s*\d+,\s*\d+,\s*0\s*\))$/;
@@ -52,7 +56,8 @@ function textOf(n: Inst): string {
   const walk = (c: unknown) => {
     if (typeof c === 'string' || typeof c === 'number') parts.push(String(c));
     else if (Array.isArray(c)) c.forEach(walk);
-    else if (c && typeof c === 'object' && 'props' in (c as object)) walk((c as { props: { children?: unknown } }).props.children);
+    else if (c && typeof c === 'object' && 'props' in (c as object))
+      walk((c as { props: { children?: unknown } }).props.children);
   };
   walk(n.props.children);
   return parts.join('');
@@ -63,14 +68,28 @@ function wordsStyle(b: Inst, name: string) {
   const s = t ? flat(t.props.style) : {};
   return { color: s.color, weight: famWeight(s) };
 }
-const kvFor = (user: string, opts: { bigText?: boolean; look?: 'system' | 'light' | 'dark' } = {}) => memoryKV({
-  [SEEN(user)]: new Date(Date.now() + HOUR).toISOString(),
-  [PREFS(user)]: JSON.stringify({ bigText: opts.bigText ?? false, notify: 'push', look: opts.look ?? 'light', color: 'ember' }),
-});
-async function feedCard(user: 'jo' | 'chase' | 'earl', opts: { photos?: number; look?: 'light' | 'dark'; title?: string; replies?: 'parents' | 'everyone' } = {}) {
+const kvFor = (user: string, opts: { easyView?: boolean; look?: 'system' | 'light' | 'dark' } = {}) =>
+  memoryKV({
+    [SEEN(user)]: new Date(Date.now() + HOUR).toISOString(),
+    [PREFS(user)]: JSON.stringify({
+      easyView: opts.easyView ?? false,
+      notify: 'push',
+      look: opts.look ?? 'light',
+      color: 'ember',
+    }),
+  });
+async function feedCard(
+  user: 'jo' | 'chase' | 'earl',
+  opts: { photos?: number; look?: 'light' | 'dark'; title?: string; replies?: 'parents' | 'everyone' } = {},
+) {
   const be = FakeBackend.withFixture();
   if (opts.replies) be.state.spaces[FIXTURE.space.id]!.reply_audience = opts.replies;
-  const { id } = await seedPost(be, { caption: 'First snow!', title: opts.title ?? null, photos: opts.photos ?? 1, circles: [dadSide.id] });
+  const { id } = await seedPost(be, {
+    caption: 'First snow!',
+    title: opts.title ?? null,
+    photos: opts.photos ?? 1,
+    circles: [dadSide.id],
+  });
   const r = await renderApp(<FeedScreen />, { be, kv: kvFor(FIXTURE.users[user].id, { look: opts.look }), user });
   const card = await screen.findByTestId(`post-${id}`, {}, slow);
   await within(card).findByTestId(`who-${id}`, {}, slow);
@@ -83,14 +102,21 @@ async function openDelete(card: Inst, id: string) {
 
 // =================================================================================================================
 describe('UX-R24 (P1) RD-67 Delete asks in an iOS-style alert: "Delete this post?", Keep it (bold) and Delete (red text)', () => {
-  it.each([1, 3])('UX-R24 %i photo(s): the title is "Delete this post?" in a dialog over the screen, not inline in the feed', async (photos) => {
-    const { id, card } = await feedCard('chase', { photos });
-    await openDelete(card, id);
-    const title = await screen.findByText('Delete this post?');
-    let inModal = false;
-    for (let p: Inst | null = title; p; p = p.parent) if (p.type === Modal) { inModal = true; break; }
-    expect({ inModal, oldWords: screen.queryByText(/for everyone\?$/) }).toEqual({ inModal: true, oldWords: null });
-  });
+  it.each([1, 3])(
+    'UX-R24 %i photo(s): the title is "Delete this post?" in a dialog over the screen, not inline in the feed',
+    async (photos) => {
+      const { id, card } = await feedCard('chase', { photos });
+      await openDelete(card, id);
+      const title = await screen.findByText('Delete this post?');
+      let inModal = false;
+      for (let p: Inst | null = title; p; p = p.parent)
+        if (p.type === Modal) {
+          inModal = true;
+          break;
+        }
+      expect({ inModal, oldWords: screen.queryByText(/for everyone\?$/) }).toEqual({ inModal: true, oldWords: null });
+    },
+  );
 
   it('UX-R24 two plain text buttons: "Keep it" Semibold (the default) and "Delete" in red Regular text; no filled button', async () => {
     const { id, card } = await feedCard('chase');
@@ -99,12 +125,18 @@ describe('UX-R24 (P1) RD-67 Delete asks in an iOS-style alert: "Delete this post
     const c = light();
     const keep = screen.getByRole('button', { name: 'Keep it' });
     const del = screen.getByRole('button', { name: 'Delete' });
-    const plain = (b: Inst) => { const bg = flat(b.props.style).backgroundColor; return noFill(bg) || bg === c.surface || bg === c.bg; };
+    const plain = (b: Inst) => {
+      const bg = flat(b.props.style).backgroundColor;
+      return noFill(bg) || bg === c.surface || bg === c.bg;
+    };
     const reds = [c.danger, '#D70015', '#FF3B30'];
     expect({
-      keepPlain: plain(keep), delPlain: plain(del),
-      keepWeight: wordsStyle(keep, 'Keep it').weight, keepRed: reds.includes(String(wordsStyle(keep, 'Keep it').color)),
-      delWeight: wordsStyle(del, 'Delete').weight, delRed: reds.includes(String(wordsStyle(del, 'Delete').color)),
+      keepPlain: plain(keep),
+      delPlain: plain(del),
+      keepWeight: wordsStyle(keep, 'Keep it').weight,
+      keepRed: reds.includes(String(wordsStyle(keep, 'Keep it').color)),
+      delWeight: wordsStyle(del, 'Delete').weight,
+      delRed: reds.includes(String(wordsStyle(del, 'Delete').color)),
     }).toEqual({ keepPlain: true, delPlain: true, keepWeight: '600', keepRed: false, delWeight: '400', delRed: true });
     expect(screen.queryByRole('button', { name: /^(Yes, delete|No, keep)/ })).toBeNull();
   });
@@ -130,8 +162,10 @@ describe('UX-R25 (P2) RD-68 12 pt of page-colored space under the sticky month t
     await screen.findByRole('header', { name: GREETING }, slow);
     const head = await screen.findByRole('header', { name: 'October 2025' }, slow);
     const s = flat(head.props.style);
-    expect({ bg: s.backgroundColor, under: num(s.paddingBottom, s.paddingVertical, s.padding) })
-      .toEqual({ bg: light().bg, under: 12 });
+    expect({ bg: s.backgroundColor, under: num(s.paddingBottom, s.paddingVertical, s.padding) }).toEqual({
+      bg: light().bg,
+      under: 12,
+    });
   });
 });
 
@@ -140,7 +174,9 @@ describe('UX-R26 (P2) RD-69 "Your comment goes to the same people." only while c
   it('UX-R26 hidden at rest; shown on focus; hidden again on blur while empty; shown while the field holds words', async () => {
     const { card } = await feedCard('jo', { replies: 'everyone' });
     const field = within(card).getByLabelText('Add a comment for Chase');
-    await act(async () => { await new Promise((r) => setTimeout(r, 50)); }); // let the reader list arrive
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 50));
+    }); // let the reader list arrive
     const shown = () => !!within(card).queryByText(SAME);
     const steps: Record<string, boolean> = { rest: shown() };
     fireEvent(field, 'focus');
@@ -165,7 +201,10 @@ describe('UX-R26 (P2) RD-69 "Your comment goes to the same people." only while c
 
 // =================================================================================================================
 describe('UX-R27 (P2) RD-70 the who-can-see line is one line: at most 2 names, then "and N more"', () => {
-  const v = (...names: string[]) => [{ user_id: 'me', name: 'Me' }, ...names.map((name, i) => ({ user_id: `u${i}`, name }))];
+  const v = (...names: string[]) => [
+    { user_id: 'me', name: 'Me' },
+    ...names.map((name, i) => ({ user_id: `u${i}`, name })),
+  ];
   it('UX-R27 namesLine: 1, 2, 3 and 5 others', () => {
     expect([
       namesLine(v('Alex'), 'me'),
@@ -186,7 +225,11 @@ describe('UX-R27 (P2) RD-70 the who-can-see line is one line: at most 2 names, t
     expect(within(who).getByText('Alex, Chase and 1 more can see this.')).toBeTruthy();
     fireEvent.press(who);
     const sheet = await screen.findByTestId(`who-sheet-${id}`);
-    expect(within(sheet).getAllByTestId('person-name').map((n) => n.props.children)).toEqual(['You', 'Alex', 'Chase', 'Grandma Jo']);
+    expect(
+      within(sheet)
+        .getAllByTestId('person-name')
+        .map((n) => n.props.children),
+    ).toEqual(['You', 'Alex', 'Chase', 'Grandma Jo']);
   });
 });
 
@@ -228,7 +271,9 @@ describe('UX-R29 (P2) RD-72 Delete is iOS red: #FF453A in dark, a 4.5:1 red in l
     const row = within(await screen.findByTestId(`more-${id}`)).getByRole('button', { name: 'Delete post' });
     const color = String(wordsStyle(row, 'Delete post').color);
     const c = light();
-    expect({ red: ['#D70015', c.danger].includes(color), ok: contrast(color, c.surface) >= 4.5 }).toEqual({ red: true, ok: true });
+    expect({ red: ['#D70015', c.danger].includes(color), ok: contrast(color, c.surface) >= 4.5 }).toEqual({
+      red: true,
+      ok: true,
+    });
   });
 });
-

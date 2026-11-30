@@ -1,12 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Chase Holroyd
-// TYPE-5 / TYPE-8 (docs/product/SPEC-TYPE.md, DEC-84): every text size comes from the named scale in ui/theme.ts.
+// TYPE-5 / TYPE-8 (docs/product/SPEC-TYPE.md, DEC-84): every text size comes from the named scale in Building Blocks' tokens (SPEC-BB-THEME moved ui/theme.ts there).
 // Written first (red), Nov 24, by qa-tdd. Contract: see typeScale.test.tsx's header.
 import fs from 'fs';
 import path from 'path';
 
 const SRC = path.join(__dirname, '..', '..');
-const THEME = path.join(SRC, 'ui', 'theme.ts');
 
 function files(dir: string): string[] {
   const out: string[] = [];
@@ -15,7 +14,7 @@ function files(dir: string): string[] {
     if (e.isDirectory()) {
       if (e.name === '__tests__' || e.name === 'node_modules' || p === path.join(SRC, 'test')) continue;
       out.push(...files(p));
-    } else if (/\.tsx?$/.test(e.name) && !/\.test\.tsx?$/.test(e.name) && p !== THEME) out.push(p);
+    } else if (/\.tsx?$/.test(e.name) && !/\.test\.tsx?$/.test(e.name)) out.push(p);
   }
   return out;
 }
@@ -37,11 +36,13 @@ function find(re: RegExp): string[] {
 describe('TYPE-5 lint: no text size outside the named scale', () => {
   it('TYPE-5 the scan sees the app (sanity)', () => {
     expect(files(SRC).length).toBeGreaterThan(50);
-    expect(files(SRC).some((f) => f.endsWith(path.join('ui', 'kit.tsx')))).toBe(true);
-    expect(files(SRC).includes(THEME)).toBe(false);
+    expect(files(SRC).some((f) => f.endsWith(path.join('ui', 'hearthTheme.tsx')))).toBe(true);
+    expect(
+      files(SRC).some((f) => f.endsWith(path.join('ui', 'theme.ts')) || f.endsWith(path.join('ui', 'kit.tsx'))),
+    ).toBe(false);
   });
 
-  it('TYPE-5 no fontSize or lineHeight set to a number literal outside ui/theme.ts', () => {
+  it('TYPE-5 no fontSize or lineHeight set to a number literal anywhere in app/src (the scale comes from Building Blocks)', () => {
     expect(find(/\b(fontSize|lineHeight)\s*:\s*-?\d+/)).toEqual([]);
   });
 
@@ -54,11 +55,8 @@ describe('TYPE-5 lint: no text size outside the named scale', () => {
   });
 });
 
-describe('TYPE-8 text keeps growing with the phone\'s text size', () => {
-  it('TYPE-8 allowFontScaling={false} only on the two STAMP_MARK texts', () => {
-    const all = find(/allowFontScaling=\{false\}/);
-    const stamp = find(/<Text\b[^>]*?allowFontScaling=\{false\}[^>]*?STAMP_MARK[^>]*>|<Text\b[^>]*?STAMP_MARK[^>]*?allowFontScaling=\{false\}[^>]*>/);
-    expect({ total: all.length, onStamp: stamp.length }).toEqual({ total: 2, onStamp: 2 });
+describe("TYPE-8 text keeps growing with the phone's text size", () => {
+  it('TYPE-8 allowFontScaling={false} appears nowhere in app/src: the two STAMP_MARK texts live in the Building Blocks DateStamp now', () => {
+    expect(find(/allowFontScaling=\{false\}/)).toEqual([]);
   });
-
 });

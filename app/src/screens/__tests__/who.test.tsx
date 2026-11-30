@@ -46,12 +46,16 @@ describe('WHO: who can see this post, by name', () => {
     fireEvent.press(within(sender.el).getByRole('button', { name: 'Post options' }));
     expect(within(await screen.findByTestId(`more-${sender.id}`)).getByText(/Grandparents – Dad's side/)).toBeTruthy();
     // WHO-10 / GUX-R6: the sender gets the same names line too
-    expect((await within(sender.el).findByTestId(`who-${sender.id}`)).props.accessibilityLabel).toBe('You, Alex, Grandma Jo and Grandpa Earl can see this');
+    expect((await within(sender.el).findByTestId(`who-${sender.id}`)).props.accessibilityLabel).toBe(
+      'You, Alex, Grandma Jo and Grandpa Earl can see this',
+    );
   });
 
   it('WHO-8 ...and a parent who did not send it sees the names', async () => {
     const { id, el } = await dadSidePost('alex');
-    expect((await within(el).findByTestId(`who-${id}`)).props.accessibilityLabel).toBe('You, Chase, Grandma Jo and Grandpa Earl can see this');
+    expect((await within(el).findByTestId(`who-${id}`)).props.accessibilityLabel).toBe(
+      'You, Chase, Grandma Jo and Grandpa Earl can see this',
+    );
   });
 
   it('WHO-9 a long list names three and counts the rest', async () => {
@@ -66,7 +70,9 @@ describe('WHO: who can see this post, by name', () => {
     const be = FakeBackend.withFixture();
     const { id } = await seedPost(be, { caption: 'At the lake', circles: [dadSide.id] });
     const api = be.clientFor(null, { trackAppSession: true }) as unknown as Record<string, unknown>;
-    api.postViewers = async () => { throw Object.assign(new Error('missing'), { code: 'PGRST202' }); };
+    api.postViewers = async () => {
+      throw Object.assign(new Error('missing'), { code: 'PGRST202' });
+    };
     await renderApp(<PhotosScreen />, { be, user: 'jo', deps: { api: api as never } });
     await screen.findByText('At the lake');
     await waitFor(() => expect(screen.queryByTestId(`who-${id}`)).toBeNull());
@@ -88,10 +94,13 @@ describe('WHO: who can see this post, by name', () => {
     fireEvent.press(await within(el).findByTestId(`who-${id}`));
     const sheet = await screen.findByTestId(`who-sheet-${id}`);
     expect(within(sheet).getByText('Who can see this')).toBeTruthy();
-    expect(within(sheet).getAllByTestId(/^person-(?!name)/).map((p) => within(p).getByTestId('person-name').props.children))
-      .toEqual(['You', 'Alex', 'Chase', 'Grandpa Earl']);
+    expect(
+      within(sheet)
+        .getAllByTestId(/^person-(?!name)/)
+        .map((p) => within(p).getByTestId('person-name').props.children),
+    ).toEqual(['You', 'Alex', 'Chase', 'Grandpa Earl']);
     expect(within(sheet).queryByText(/Grandparents|Dad's side/)).toBeNull();
-    fireEvent.press(within(sheet).getByRole('button', { name: 'Close who can see this' }));
+    fireEvent.press(within(sheet).getByRole('button', { name: 'Close' }));
     await waitFor(() => expect(screen.queryByTestId(`who-sheet-${id}`)).toBeNull());
   });
 

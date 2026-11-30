@@ -6,12 +6,13 @@ import { fireEvent, render, screen } from '@testing-library/react-native';
 import React from 'react';
 import { StyleSheet, Text } from 'react-native';
 import { HearthTabBar, floatingTabBar, nextMinimized, type TabName } from '../TabBar';
-import { Screen } from '../../ui/kit';
-import { PhoneA11yContext } from '../../ui/theme';
+import { Screen } from '@holroyd/building-blocks/native';
 import { TabBarSpaceContext, TAB_BAR_FLOAT_SPACE } from '../../ui/tabBarSpace';
+import { renderWithTheme } from '../../test/renderWithTheme';
 
 const flat = (s: unknown) => StyleSheet.flatten(s as never) as Record<string, unknown>;
-const tablist = () => screen.UNSAFE_root.findAll((n) => typeof n.type === 'string' && n.props.accessibilityRole === 'tablist')[0]!;
+const tablist = () =>
+  screen.UNSAFE_root.findAll((n) => typeof n.type === 'string' && n.props.accessibilityRole === 'tablist')[0]!;
 
 describe('RD-108 web lookalike of the floating glass tab bar', () => {
   it('RD-108 floats only on the web with Easy view Off', () => {
@@ -44,14 +45,24 @@ describe('RD-108 web lookalike of the floating glass tab bar', () => {
   });
 
   it('RD-109 a screen leaves room at the bottom for the floating bar, and none without it', () => {
-    const { unmount } = render(<TabBarSpaceContext.Provider value={TAB_BAR_FLOAT_SPACE}><Screen><Text>x</Text></Screen></TabBarSpaceContext.Provider>);
+    const { unmount } = render(
+      <TabBarSpaceContext.Provider value={TAB_BAR_FLOAT_SPACE}>
+        <Screen>
+          <Text>x</Text>
+        </Screen>
+      </TabBarSpaceContext.Provider>,
+    );
     const pad = () => {
       const sv = screen.UNSAFE_getByType(require('react-native').ScrollView);
       return flat(sv.props.contentContainerStyle).paddingBottom as number;
     };
     expect(pad()).toBeGreaterThanOrEqual(TAB_BAR_FLOAT_SPACE);
     unmount();
-    render(<Screen><Text>x</Text></Screen>);
+    render(
+      <Screen>
+        <Text>x</Text>
+      </Screen>,
+    );
     expect(pad()).toBeLessThan(TAB_BAR_FLOAT_SPACE);
   });
 
@@ -66,7 +77,16 @@ describe('RD-108 web lookalike of the floating glass tab bar', () => {
   });
 
   it('RD-110 shrunk, the bar is a small glass oval holding only the picked tab, spoken "<tab>, show all tabs"', () => {
-    render(<HearthTabBar role="owner" current={'feed' as string as TabName} onNavigate={() => {}} floating minimized onExpand={() => {}} />);
+    render(
+      <HearthTabBar
+        role="owner"
+        current={'feed' as string as TabName}
+        onNavigate={() => {}}
+        floating
+        minimized
+        onExpand={() => {}}
+      />,
+    );
     const s = flat(tablist().props.style);
     expect(s.maxWidth).toBe(64);
     expect({ left: s.left, right: s.right }).toEqual({ left: 16, right: 16 }); // pinned left by its max width
@@ -81,7 +101,16 @@ describe('RD-108 web lookalike of the floating glass tab bar', () => {
   it('RD-110-R1 tapping the shrunk oval brings the full bar back and does not act as a tap on the tab', () => {
     const expand = jest.fn();
     const go = jest.fn();
-    render(<HearthTabBar role="owner" current={'more' as string as TabName} onNavigate={go} floating minimized onExpand={expand} />);
+    render(
+      <HearthTabBar
+        role="owner"
+        current={'more' as string as TabName}
+        onNavigate={go}
+        floating
+        minimized
+        onExpand={expand}
+      />,
+    );
     fireEvent.press(screen.getAllByRole('tab')[0]!);
     expect(expand).toHaveBeenCalledTimes(1);
     expect(go).not.toHaveBeenCalled();
@@ -90,15 +119,28 @@ describe('RD-108 web lookalike of the floating glass tab bar', () => {
   // RD-110-R4: the width change can really animate (a max width that is a length both ways, not "auto"), and with
   // Reduce Motion there is no animation at all.
   it('RD-110-R4 the shrink animates between two lengths; Reduce Motion turns the animation off', () => {
-    const { unmount } = render(<HearthTabBar role="owner" current={'gallery' as string as TabName} onNavigate={() => {}} floating minimized={false} />);
+    const { unmount } = render(
+      <HearthTabBar
+        role="owner"
+        current={'gallery' as string as TabName}
+        onNavigate={() => {}}
+        floating
+        minimized={false}
+      />,
+    );
     const full = flat(tablist().props.style);
     expect(String(full.maxWidth)).toMatch(/^calc\(100% - 32px\)$/);
     expect(String(full.transition)).toMatch(/max-width 220ms/);
     unmount();
-    render(
-      <PhoneA11yContext.Provider value={{ highContrast: false, reduceMotion: true }}>
-        <HearthTabBar role="owner" current={'gallery' as string as TabName} onNavigate={() => {}} floating minimized={false} />
-      </PhoneA11yContext.Provider>,
+    renderWithTheme(
+      <HearthTabBar
+        role="owner"
+        current={'gallery' as string as TabName}
+        onNavigate={() => {}}
+        floating
+        minimized={false}
+      />,
+      { reduceMotion: true },
     );
     expect(flat(tablist().props.style).transition).toBeUndefined();
   });
