@@ -90,6 +90,7 @@ export type ApiErrorCode =
   | 'UNKNOWN';
 
 /** Hearth's ApiError: the package's error with the code narrowed to Hearth's union (FAKE-BB-2). */
+// eslint-disable-next-line @typescript-eslint/no-unsafe-declaration-merging -- type-only narrowing of the inherited code; no runtime field
 export class ApiError extends BbApiError {
   /** UX-G7: only invite_preview's 22023 sets this (the inviter's name, for "Ask Chase for a new one."). */
   constructor(code: ApiErrorCode, message?: string, inviter?: string) {
@@ -101,6 +102,7 @@ export class ApiError extends BbApiError {
 }
 
 // Type-only narrowing of the inherited string code (no runtime field, so Babel needs no 'declare').
+// eslint-disable-next-line @typescript-eslint/no-unsafe-declaration-merging -- see the class above
 export interface ApiError {
   readonly code: ApiErrorCode;
 }
