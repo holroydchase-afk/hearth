@@ -12,11 +12,20 @@
 // the scroll offset. Its backing spans the full width in the page color, and RD-82's shade sits under it while pinned.
 // The layout itself is feed/gallery.ts (pure, unit tested).
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { Animated, Platform, Pressable, StyleSheet, Text, View, type LayoutChangeEvent, type ViewStyle } from 'react-native';
+import {
+  Animated,
+  Platform,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+  type LayoutChangeEvent,
+  type ViewStyle,
+} from 'react-native';
 import type { FeedPost } from '../api/HearthApi';
 import { galleryMonths, mosaicRows, type GridMonth, type GridTile } from '../feed/gallery';
 import { useNav } from '../state/nav';
-import { MIN_TARGET, RADIUS, SPACE, FONT, photoShadow, useTheme } from '../ui/theme';
+import { MIN_TARGET, photoShadow, RADIUS, SPACE, useTheme } from '@holroyd/building-blocks/native';
 import { MediaImage } from './MediaImage';
 
 const GAP = SPACE.sm;
@@ -29,7 +38,8 @@ function usePlace(relayout: number) {
   const [place, setPlace] = useState<{ y: number; h: number } | null>(null);
   const read = () => {
     const el = ref.current as unknown as { offsetTop?: number; offsetHeight?: number } | null;
-    if (Platform.OS === 'web' && el && typeof el.offsetTop === 'number') setPlace({ y: el.offsetTop, h: el.offsetHeight ?? 0 });
+    if (Platform.OS === 'web' && el && typeof el.offsetTop === 'number')
+      setPlace({ y: el.offsetTop, h: el.offsetHeight ?? 0 });
   };
   useEffect(read, [relayout]);
   const onLayout = (e: LayoutChangeEvent) => {
@@ -42,17 +52,30 @@ function usePlace(relayout: number) {
 /** scrollY: the Gallery scroll's offset; pinAt: how far down the pinned search field ends (the month sticks there);
  *  relayout: changes whenever the scroll's content changes size; onPinned: whether a month title is pinned now (the
  *  bar's own shade hides then, RD-83). */
-export function GalleryGrid({ posts, scrollY, pinAt = 0, relayout = 0, onPinned }: {
-  posts: FeedPost[]; scrollY?: Animated.Value; pinAt?: number; relayout?: number; onPinned?: (pinned: boolean) => void;
+export function GalleryGrid({
+  posts,
+  scrollY,
+  pinAt = 0,
+  relayout = 0,
+  onPinned,
+}: {
+  posts: FeedPost[];
+  scrollY?: Animated.Value;
+  pinAt?: number;
+  relayout?: number;
+  onPinned?: (pinned: boolean) => void;
 }) {
   const months = galleryMonths(posts);
   const grid = usePlace(relayout);
   const pinned = useRef(new Set<string>());
   const report = useRef(onPinned);
-  useLayoutEffect(() => { report.current = onPinned; });
+  useLayoutEffect(() => {
+    report.current = onPinned;
+  });
   const onPin = useRef((key: string, on: boolean) => {
     const before = pinned.current.size > 0;
-    if (on) pinned.current.add(key); else pinned.current.delete(key);
+    if (on) pinned.current.add(key);
+    else pinned.current.delete(key);
     if (before !== pinned.current.size > 0) report.current?.(!before);
   }).current;
   return (
@@ -60,7 +83,14 @@ export function GalleryGrid({ posts, scrollY, pinAt = 0, relayout = 0, onPinned 
     <View ref={grid.ref} testID="gallery-grid" style={{ gap: SPACE.xl }} onLayout={grid.onLayout}>
       {/* eslint-disable-next-line react-hooks/refs -- a gesture handler object (PanResponder) or a place ref is built once and handed to a View; its callbacks read refs only when a touch happens, never during render (Nov 26) */}
       {months.map((m) => (
-        <Month key={m.key} m={m} relayout={relayout} pinAt={pinAt} onPin={onPin} stick={scrollY && grid.place ? { scrollY, gridY: grid.place.y, pinAt } : null} />
+        <Month
+          key={m.key}
+          m={m}
+          relayout={relayout}
+          pinAt={pinAt}
+          onPin={onPin}
+          stick={scrollY && grid.place ? { scrollY, gridY: grid.place.y, pinAt } : null}
+        />
       ))}
     </View>
   );
@@ -68,11 +98,20 @@ export function GalleryGrid({ posts, scrollY, pinAt = 0, relayout = 0, onPinned 
 
 const WEB = Platform.OS === 'web';
 
-function Month({ m, stick, relayout, pinAt, onPin }: {
-  m: GridMonth; stick: { scrollY: Animated.Value; gridY: number; pinAt: number } | null; relayout: number; pinAt: number;
+function Month({
+  m,
+  stick,
+  relayout,
+  pinAt,
+  onPin,
+}: {
+  m: GridMonth;
+  stick: { scrollY: Animated.Value; gridY: number; pinAt: number } | null;
+  relayout: number;
+  pinAt: number;
   onPin: (key: string, on: boolean) => void;
 }) {
-  const { c, type, dark } = useTheme();
+  const { c, text, dark } = useTheme();
   const nav = useNav();
   const { ref, place: box, onLayout } = usePlace(relayout);
   const [headH, setHeadH] = useState(0);
@@ -87,7 +126,9 @@ function Month({ m, stick, relayout, pinAt, onPin }: {
     const id = scrollY.addListener(({ value }) => setPinned(value >= from && value <= from + span));
     return () => scrollY.removeListener(id);
   }, [scrollY, from, span]);
-  useEffect(() => { onPin(m.key, pinned); }, [onPin, m.key, pinned]);
+  useEffect(() => {
+    onPin(m.key, pinned);
+  }, [onPin, m.key, pinned]);
   useEffect(() => () => onPin(m.key, false), [onPin, m.key]);
   // On a phone the title moves down with the scroll; on the web the browser's sticky does it (RD-83).
   let shift: Animated.AnimatedInterpolation<number> | 0 = 0;
@@ -106,7 +147,14 @@ function Month({ m, stick, relayout, pinAt, onPin }: {
         onPress={() => nav.openViewer(x.postId, x.index)}
         style={[styles.tile, { backgroundColor: c.photo }, x.wide ? styles.wide : styles.square]}
       >
-        <MediaImage postId={x.postId} mediaId={x.mediaId} fit="cover" full={x.wide} compact={!x.wide} style={{ flex: 1 }} />
+        <MediaImage
+          postId={x.postId}
+          mediaId={x.mediaId}
+          fit="cover"
+          full={x.wide}
+          compact={!x.wide}
+          style={{ flex: 1 }}
+        />
       </Pressable>
     </View>
   );
@@ -121,21 +169,32 @@ function Month({ m, stick, relayout, pinAt, onPin }: {
         onLayout={(e) => setHeadH(e.nativeEvent.layout.height)}
         style={[styles.head, { backgroundColor: c.bg }, WEB ? sticky : { transform: [{ translateY: shift }] }]}
       >
-        <Text style={{ ...type.title2, color: c.ink }}>{m.title}</Text>
+        <Text style={{ ...text('title2'), color: c.ink }}>{m.title}</Text>
         {/* RD-82 / RD-83: while this title is pinned, the bar's shade sits under it (the bottom of the pinned block). */}
-        {pinned ? <View testID="search-bar-shade" pointerEvents="none" accessible={false} style={[shadeLine(dark), { backgroundColor: c.line }]} /> : null}
+        {pinned ? (
+          <View
+            testID="search-bar-shade"
+            pointerEvents="none"
+            accessible={false}
+            style={[shadeLine(dark), { backgroundColor: c.line }]}
+          />
+        ) : null}
       </Animated.View>
       {m.groups.map((g) => (
         <View key={g.key} style={{ gap: GAP }}>
           {/* RD-56: the group's date, once ("Oct 17", "Nov 11–15"); each tile's spoken label has the full date. */}
-          <Text testID="gallery-day-label" style={{ ...type.subheadline, fontFamily: FONT.semibold, color: c.ink }}>{g.label}</Text>
-          {mosaicRows(g.tiles, ACROSS).map((row) => (
-            row[0]!.wide ? tile(row[0]!) : (
+          <Text testID="gallery-day-label" style={{ ...text('subheadline', true), color: c.ink }}>
+            {g.label}
+          </Text>
+          {mosaicRows(g.tiles, ACROSS).map((row) =>
+            row[0]!.wide ? (
+              tile(row[0]!)
+            ) : (
               <View key={row[0]!.mediaId} testID="gallery-grid-row" style={styles.row}>
                 {row.map(tile)}
               </View>
-            )
-          ))}
+            ),
+          )}
         </View>
       ))}
     </View>
@@ -158,9 +217,19 @@ const styles = StyleSheet.create({
 /** RD-82: a hairline with a soft shadow under the pinned block (shared with PhotosScreen's search bar).
  *  DARK-ELEV-3: in dark it is the plain hairline, no shadow. */
 const HAIRLINE: ViewStyle = {
-  position: 'absolute', left: 0, right: 0, bottom: -StyleSheet.hairlineWidth, height: StyleSheet.hairlineWidth,
+  position: 'absolute',
+  left: 0,
+  right: 0,
+  bottom: -StyleSheet.hairlineWidth,
+  height: StyleSheet.hairlineWidth,
 };
-const SHADE: ViewStyle = { ...HAIRLINE, shadowColor: '#000', shadowOpacity: 0.12, shadowRadius: 3, shadowOffset: { width: 0, height: 2 } };
+const SHADE: ViewStyle = {
+  ...HAIRLINE,
+  shadowColor: '#000',
+  shadowOpacity: 0.12,
+  shadowRadius: 3,
+  shadowOffset: { width: 0, height: 2 },
+};
 export function shadeLine(dark: boolean): ViewStyle {
   return dark ? HAIRLINE : SHADE;
 }

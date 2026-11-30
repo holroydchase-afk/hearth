@@ -16,15 +16,23 @@ import { seedPost } from '../../test/seed';
 import { FeedScreen, GalleryScreen, MoreScreen, greeting, titleMotion } from '../../test/redesignScreens';
 import { expectGrandparentSafe, renderApp, screenWords } from '../../test/renderApp';
 import { tapSearchField } from '../../test/galleryEntry';
-import { BigTextContext, paletteFor } from '../../ui/theme';
+import { paletteFor } from '@holroyd/building-blocks/native';
 import { MeScreen } from '../MeScreen';
 import { HearthTabBar, TAB_ICONS, tabsFor } from '../TabBar';
+import { renderWithTheme } from '../../test/renderWithTheme';
 
 // 1b adds `newMessages` and the new tab names; typed loosely so this file typechecks before they exist.
-const TabBar = HearthTabBar as unknown as React.ComponentType<{ role: Role; current: string; onNavigate: (t: string) => void; newMessages?: number }>;
+const TabBar = HearthTabBar as unknown as React.ComponentType<{
+  role: Role;
+  current: string;
+  onNavigate: (t: string) => void;
+  newMessages?: number;
+}>;
 const icons = TAB_ICONS as unknown as Record<string, { sf: string; md: string } | undefined>;
 const light = () => paletteFor(Platform.OS as 'ios', false);
-const flat = (s: unknown) => (StyleSheet.flatten((typeof s === 'function' ? (s as (p: object) => unknown)({ pressed: false }) : s) as never) ?? {}) as Record<string, unknown>;
+const flat = (s: unknown) =>
+  (StyleSheet.flatten((typeof s === 'function' ? (s as (p: object) => unknown)({ pressed: false }) : s) as never) ??
+    {}) as Record<string, unknown>;
 const GREETING = /^Good (morning|afternoon|evening)/;
 const GROUP_NAMES = /Grandparents –|Dad's side|Mom's side/;
 const G = FIXTURE.circles.dadSide.id;
@@ -32,9 +40,14 @@ const slow = { timeout: 5000 };
 
 /** The More screen's rows, top to bottom, by their word (a row's spoken name may add ", 2 new"). */
 const moreRows = () => screen.getAllByRole('button').map((b) => String(b.props.accessibilityLabel).split(',')[0]);
-const scrollTo = (y: number) => fireEvent.scroll(screen.getByTestId('gallery-scroll'), {
-  nativeEvent: { contentOffset: { x: 0, y }, contentSize: { width: 390, height: 3000 }, layoutMeasurement: { width: 390, height: 844 } },
-});
+const scrollTo = (y: number) =>
+  fireEvent.scroll(screen.getByTestId('gallery-scroll'), {
+    nativeEvent: {
+      contentOffset: { x: 0, y },
+      contentSize: { width: 390, height: 3000 },
+      layoutMeasurement: { width: 390, height: 844 },
+    },
+  });
 
 async function withPosts() {
   const be = FakeBackend.withFixture();
@@ -46,11 +59,14 @@ async function withPosts() {
 describe('RD-9 tabs', () => {
   // engineer, flagged for qa-tdd: the word under each icon shows with Easy view On (RD-77, DEC-66 supersedes RD-9's
   // "each with its word"); Off (icons only) is covered in easyView.test.tsx.
-  it('RD-9 a parent\'s tabs read Gallery, Share, Feed, More, in that order, each with an icon and (Easy view On) its word', () => {
+  it("RD-9 a parent's tabs read Gallery, Share, Feed, More, in that order, each with an icon and (Easy view On) its word", () => {
     for (const role of ['owner', 'adult'] as const) {
-      expect({ role, tabs: tabsFor(role).map((t) => t.label) }).toEqual({ role, tabs: ['Gallery', 'Share', 'Feed', 'More'] });
+      expect({ role, tabs: tabsFor(role).map((t) => t.label) }).toEqual({
+        role,
+        tabs: ['Gallery', 'Share', 'Feed', 'More'],
+      });
     }
-    render(<BigTextContext.Provider value><TabBar role="owner" current="gallery" onNavigate={() => {}} /></BigTextContext.Provider>);
+    renderWithTheme(<TabBar role="owner" current="gallery" onNavigate={() => {}} />, { easyView: true });
     const tabs = screen.getAllByRole('tab');
     expect(tabs.map((t) => t.props.accessibilityLabel)).toEqual(['Gallery', 'Share', 'Feed', 'More']);
     for (const [i, word] of ['Gallery', 'Share', 'Feed', 'More'].entries()) {
@@ -61,7 +77,7 @@ describe('RD-9 tabs', () => {
     expectGrandparentSafe();
   });
 
-  it('RD-9 a viewer\'s tabs read Gallery, Feed, More (no Share)', () => {
+  it("RD-9 a viewer's tabs read Gallery, Feed, More (no Share)", () => {
     expect(tabsFor('viewer').map((t) => t.label)).toEqual(['Gallery', 'Feed', 'More']);
     render(<TabBar role="viewer" current="gallery" onNavigate={() => {}} />);
     expect(screen.getAllByRole('tab').map((t) => t.props.accessibilityLabel)).toEqual(['Gallery', 'Feed', 'More']);
@@ -72,7 +88,8 @@ describe('RD-9 tabs', () => {
   it('RD-9 every tab has an SF Symbol and a Material icon; the old tabs are gone', () => {
     const names = [...tabsFor('owner'), ...tabsFor('viewer')].map((t) => t.name as string);
     expect([...new Set(names)].sort()).toEqual(['feed', 'gallery', 'more', 'share']);
-    for (const n of names) expect({ n, icon: icons[n] }).toEqual({ n, icon: { sf: expect.any(String), md: expect.any(String) } });
+    for (const n of names)
+      expect({ n, icon: icons[n] }).toEqual({ n, icon: { sf: expect.any(String), md: expect.any(String) } });
     for (const old of ['photos', 'groups', 'me', 'help']) expect(icons[old]).toBeUndefined();
   });
 
@@ -92,9 +109,12 @@ describe('RD-11 greeting', () => {
   const at = (h: number, m = 0) => new Date(2026, 10, 15, h, m);
 
   it.each([
-    [0, 0, 'Good morning, Grandma Jo'], [11, 59, 'Good morning, Grandma Jo'],
-    [12, 0, 'Good afternoon, Grandma Jo'], [16, 59, 'Good afternoon, Grandma Jo'],
-    [17, 0, 'Good evening, Grandma Jo'], [23, 59, 'Good evening, Grandma Jo'],
+    [0, 0, 'Good morning, Grandma Jo'],
+    [11, 59, 'Good morning, Grandma Jo'],
+    [12, 0, 'Good afternoon, Grandma Jo'],
+    [16, 59, 'Good afternoon, Grandma Jo'],
+    [17, 0, 'Good evening, Grandma Jo'],
+    [23, 59, 'Good evening, Grandma Jo'],
   ])('RD-11 at %i:%i it reads "%s"', (h, m, words) => {
     expect(greeting(at(h, m), 'Grandma Jo')).toBe(words);
   });
@@ -109,12 +129,14 @@ describe('RD-11 greeting', () => {
   it('RD-11 Gallery at rest: a large title greets her by the name the family gave her', async () => {
     await renderApp(<GalleryScreen />, { be: await withPosts(), user: 'jo' });
     const title = await screen.findByRole('header', { name: GREETING });
-    expect(title.props.accessibilityLabel ?? title.props.children).toMatch(/^Good (morning|afternoon|evening), Grandma Jo$/);
+    expect(title.props.accessibilityLabel ?? title.props.children).toMatch(
+      /^Good (morning|afternoon|evening), Grandma Jo$/,
+    );
     expect(Number(flat(title.props.style).fontSize)).toBeGreaterThanOrEqual(28); // the large title
     expect(screen.queryByRole('header', { name: /^Photos of/ })).toBeNull(); // the greeting replaces the old title
   });
 
-  it('RD-11 a person whose name isn\'t set yet gets the greeting alone, never an email', async () => {
+  it("RD-11 a person whose name isn't set yet gets the greeting alone, never an email", async () => {
     const be = await withPosts();
     (be.state.users[FIXTURE.users.jo.id] as { nameSet?: boolean }).nameSet = false;
     await renderApp(<GalleryScreen />, { be, user: 'jo' });
@@ -131,12 +153,16 @@ describe('RD-12 the greeting folds into the top bar', () => {
     const bar = screen.getByTestId('top-bar');
     expect(flat(bar.props.style).backgroundColor).toBe(light().bg); // DS-6: solid, the screen's own color
     expect(screen.queryByTestId('top-bar-title')).toBeNull(); // at rest the big greeting shows, not the small one
-    act(() => { scrollTo(240); });
+    act(() => {
+      scrollTo(240);
+    });
     const small = await screen.findByTestId('top-bar-title');
     expect(within(screen.getByTestId('top-bar')).getByText(GREETING)).toBeTruthy();
     expect(Number(flat(small.props.style).fontSize)).toBeGreaterThanOrEqual(17); // DS-2 even folded
     expect(flat(screen.getByTestId('top-bar').props.style).backgroundColor).toBe(light().bg);
-    act(() => { scrollTo(0); });
+    act(() => {
+      scrollTo(0);
+    });
     await waitFor(() => expect(screen.queryByTestId('top-bar-title')).toBeNull());
     expect(screen.getByRole('header', { name: GREETING })).toBeTruthy();
   });
@@ -175,7 +201,9 @@ describe('RD-13 top bar (superseded by RD-47)', () => {
 describe('RD-14 new messages on More', () => {
   // engineer, flagged for qa-tdd: the viewer's default Easy view On shows the word (RD-77); RD-76 covers Off.
   it('RD-14 a new message puts an accent dot on More\'s tab, spoken "More, new message"; the word stays More', () => {
-    const r = render(<BigTextContext.Provider value><TabBar role="viewer" current="gallery" onNavigate={() => {}} newMessages={2} /></BigTextContext.Provider>);
+    const r = renderWithTheme(<TabBar role="viewer" current="gallery" onNavigate={() => {}} newMessages={2} />, {
+      easyView: true,
+    });
     const more = screen.getByRole('tab', { name: 'More, new message' });
     expect(within(more).getByText('More')).toBeTruthy();
     const dot = within(more).getByTestId('more-dot');
@@ -208,13 +236,24 @@ describe('RD-14 new messages on More', () => {
 describe('RD-15 More', () => {
   // engineer, flagged for qa-tdd: RD-78 (DEC-66) renames Bigger text to Easy view in the same place.
   // engineer, flagged for qa-tdd: CAL-14 (SPEC-LIFE-CALENDAR) adds Birthdays after Events for every role.
-  const ALL = ['Messages', 'Groups', 'Events', 'Birthdays', 'Easy view', 'Light or dark', 'Videos and data', 'Theme', 'Me', 'Help'];
+  const ALL = [
+    'Messages',
+    'Groups',
+    'Events',
+    'Birthdays',
+    'Easy view',
+    'Light or dark',
+    'Videos and data',
+    'Theme',
+    'Me',
+    'Help',
+  ];
 
   it.each([
     ['owner', 'chase', ALL],
     ['adult', 'alex', ALL.filter((r) => r !== 'Theme')],
     ['viewer', 'jo', ALL.filter((r) => r !== 'Groups' && r !== 'Theme')],
-  ] as const)('RD-15 / RD-16 the %s\'s More: big rows in the spec\'s order', async (_role, user, rows) => {
+  ] as const)("RD-15 / RD-16 the %s's More: big rows in the spec's order", async (_role, user, rows) => {
     await renderApp(<MoreScreen />, { user });
     expect(await screen.findByRole('header', { name: 'More' })).toBeTruthy();
     expect(moreRows()).toEqual(rows);
@@ -222,7 +261,9 @@ describe('RD-15 More', () => {
       const word = String(b.props.accessibilityLabel).split(',')[0]!;
       expect(within(b).getByText(word)).toBeTruthy();
       expect(Number(flat(b.props.style).minHeight)).toBeGreaterThanOrEqual(48);
-      const symbols = within(b).UNSAFE_getAllByType(SymbolView).map((s) => (s.props as { name: { ios: string } }).name.ios);
+      const symbols = within(b)
+        .UNSAFE_getAllByType(SymbolView)
+        .map((s) => (s.props as { name: { ios: string } }).name.ios);
       expect({ word, symbols }).toEqual({ word, symbols: [expect.any(String), expect.stringMatching(/chevron/)] }); // icon, word, chevron
     }
     expectGrandparentSafe();
@@ -237,18 +278,21 @@ describe('RD-15 More', () => {
     ['Theme', { header: 'Theme' }],
     ['Me', { header: 'Me' }],
     ['Help', { header: 'Help' }],
-  ] as const)('RD-15 More → %s opens today\'s screen with a Back word button that returns to More', async (row, shows) => {
-    await renderApp(<MoreScreen />, { user: 'chase' });
-    fireEvent.press(await screen.findByRole('button', { name: new RegExp(`^${row}(,|$)`) }));
-    expect(await screen.findByRole('header', { name: shows.header }, slow)).toBeTruthy();
-    expect(screen.queryByRole('header', { name: 'More' })).toBeNull(); // fills the screen in place of the menu
-    const back = screen.getByRole('button', { name: 'Back to More' });
-    expect(within(back).getByText(/(^|‹ ?)More$/)).toBeTruthy(); // GUX-R1: shows "‹ More", spoken "Back to More"
-    fireEvent.press(back);
-    expect(await screen.findByRole('header', { name: 'More' })).toBeTruthy();
-  });
+  ] as const)(
+    "RD-15 More → %s opens today's screen with a Back word button that returns to More",
+    async (row, shows) => {
+      await renderApp(<MoreScreen />, { user: 'chase' });
+      fireEvent.press(await screen.findByRole('button', { name: new RegExp(`^${row}(,|$)`) }));
+      expect(await screen.findByRole('header', { name: shows.header }, slow)).toBeTruthy();
+      expect(screen.queryByRole('header', { name: 'More' })).toBeNull(); // fills the screen in place of the menu
+      const back = screen.getByRole('button', { name: 'Back to More' });
+      expect(within(back).getByText(/(^|‹ ?)More$/)).toBeTruthy(); // GUX-R1: shows "‹ More", spoken "Back to More"
+      fireEvent.press(back);
+      expect(await screen.findByRole('header', { name: 'More' })).toBeTruthy();
+    },
+  );
 
-  it('RD-15 / RD-24 → RD-97 Theme (was Family color) lives in More: the owner\'s Me has no picker', async () => {
+  it("RD-15 / RD-24 → RD-97 Theme (was Family color) lives in More: the owner's Me has no picker", async () => {
     await renderApp(<MeScreen />, { user: 'chase' });
     expect(await screen.findByRole('header', { name: 'Me' })).toBeTruthy();
     expect(screen.queryByRole('header', { name: 'Theme' })).toBeNull();
@@ -291,7 +335,7 @@ describe('RD-16 no group names past More for anyone but parents', () => {
 });
 
 describe('RD-17 Feed', () => {
-  it('RD-17 Feed keeps today\'s posts list: newest first, reactions, who can see it by name, replies', async () => {
+  it("RD-17 Feed keeps today's posts list: newest first, reactions, who can see it by name, replies", async () => {
     await renderApp(<FeedScreen />, { be: await withPosts(), user: 'jo' });
     expect(await screen.findByText('Lake day')).toBeTruthy();
     const words = screenWords();

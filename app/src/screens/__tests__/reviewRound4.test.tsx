@@ -26,7 +26,7 @@ import { memoryKV } from '../../platform/kv';
 import { seedPost } from '../../test/seed';
 import { FeedScreen } from '../../test/redesignScreens';
 import { renderApp } from '../../test/renderApp';
-import { paletteFor, type Colors } from '../../ui/theme';
+import { type Colors, paletteFor } from '@holroyd/building-blocks/native';
 
 const { dadSide, momSide } = FIXTURE.circles;
 const SEEN = (u: string) => `hearth.lastSeen.v1.${u}`;
@@ -37,14 +37,17 @@ const GROUP = /Grandparents|Dad's side|Mom's side/;
 const light = (os: string = Platform.OS): Colors => paletteFor(os as 'ios', false);
 
 type Inst = ReturnType<typeof screen.getByTestId>;
-const flat = (s: unknown) => (StyleSheet.flatten((typeof s === 'function' ? (s as (p: object) => unknown)({ pressed: false }) : s) as never) ?? {}) as Record<string, unknown>;
+const flat = (s: unknown) =>
+  (StyleSheet.flatten((typeof s === 'function' ? (s as (p: object) => unknown)({ pressed: false }) : s) as never) ??
+    {}) as Record<string, unknown>;
 const num = (v: unknown) => (typeof v === 'number' ? v : 0);
 function textOf(n: Inst): string {
   const parts: string[] = [];
   const walk = (c: unknown) => {
     if (typeof c === 'string' || typeof c === 'number') parts.push(String(c));
     else if (Array.isArray(c)) c.forEach(walk);
-    else if (c && typeof c === 'object' && 'props' in (c as object)) walk((c as { props: { children?: unknown } }).props.children);
+    else if (c && typeof c === 'object' && 'props' in (c as object))
+      walk((c as { props: { children?: unknown } }).props.children);
   };
   walk(n.props.children);
   return parts.join('');
@@ -55,23 +58,33 @@ const hosts = (root: Inst) => root.findAll((n: Inst) => typeof n.type === 'strin
 function texts(root: Inst): { node: Inst; words: string }[] {
   const all = hosts(root).filter((n) => (n.type as unknown) === 'Text');
   const inner = new Set<Inst>();
-  for (const n of all) for (const m of n.findAll((x: Inst) => x !== n && (x.type as unknown) === 'Text') as Inst[]) inner.add(m);
-  return all.filter((n) => !inner.has(n)).map((node) => ({ node, words: textOf(node) })).filter((x) => x.words.trim());
+  for (const n of all)
+    for (const m of n.findAll((x: Inst) => x !== n && (x.type as unknown) === 'Text') as Inst[]) inner.add(m);
+  return all
+    .filter((n) => !inner.has(n))
+    .map((node) => ({ node, words: textOf(node) }))
+    .filter((x) => x.words.trim());
 }
 
-const kvFor = (user: string, bigText = false) => memoryKV({
-  [SEEN(user)]: new Date(Date.now() + HOUR).toISOString(),
-  [PREFS(user)]: JSON.stringify({ bigText, notify: 'push', look: 'light', color: 'ember' }),
-});
+const kvFor = (user: string, easyView = false) =>
+  memoryKV({
+    [SEEN(user)]: new Date(Date.now() + HOUR).toISOString(),
+    [PREFS(user)]: JSON.stringify({ easyView, notify: 'push', look: 'light', color: 'ember' }),
+  });
 type Who = 'jo' | 'chase' | 'earl' | 'alex';
-async function feedCard(user: Who, opts: { title?: string; author?: Who; circle?: string; bigText?: boolean; replies?: 'everyone' } = {}) {
+async function feedCard(
+  user: Who,
+  opts: { title?: string; author?: Who; circle?: string; easyView?: boolean; replies?: 'everyone' } = {},
+) {
   const be = FakeBackend.withFixture();
   if (opts.replies) be.state.spaces[FIXTURE.space.id]!.reply_audience = opts.replies;
   const { id } = await seedPost(be, {
-    caption: 'First snow!', title: opts.title ?? null, circles: [opts.circle ?? dadSide.id],
+    caption: 'First snow!',
+    title: opts.title ?? null,
+    circles: [opts.circle ?? dadSide.id],
     author: FIXTURE.users[opts.author ?? 'chase'].id,
   });
-  const r = await renderApp(<FeedScreen />, { be, kv: kvFor(FIXTURE.users[user].id, opts.bigText), user });
+  const r = await renderApp(<FeedScreen />, { be, kv: kvFor(FIXTURE.users[user].id, opts.easyView), user });
   const card = await screen.findByTestId(`post-${id}`, {}, slow);
   await within(card).findByTestId(`who-${id}`, {}, slow);
   return { ...r, be, id, card };
@@ -93,10 +106,16 @@ describe('UX-R31 (P1) the comment field on the web: no square browser outline; a
   const quiet = () => ({ addEventListener: jest.fn(), removeEventListener: jest.fn() });
   beforeAll(() => {
     if (!g.window) return;
-    had = { visualViewport: g.window.visualViewport, addEventListener: g.window.addEventListener, removeEventListener: g.window.removeEventListener };
+    had = {
+      visualViewport: g.window.visualViewport,
+      addEventListener: g.window.addEventListener,
+      removeEventListener: g.window.removeEventListener,
+    };
     Object.assign(g.window, { visualViewport: quiet(), ...quiet() });
   });
-  afterAll(() => { if (g.window && had) Object.assign(g.window, had); });
+  afterAll(() => {
+    if (g.window && had) Object.assign(g.window, had);
+  });
 
   it('UX-R31 web: the text input turns the browser outline off; focus draws a 2 pt accent ring with the same corners', async () => {
     jest.replaceProperty(Platform, 'OS', 'web');
@@ -113,9 +132,18 @@ describe('UX-R31 (P1) the comment field on the web: no square browser outline; a
     expect({
       noOutline: input.outlineStyle === 'none' || input.outlineWidth === 0,
       restRing: atRest.borderColor === c.accent,
-      focusColor: focused.borderColor, focusWidth: focused.borderWidth, sameCorners: focused.borderRadius === atRest.borderRadius,
+      focusColor: focused.borderColor,
+      focusWidth: focused.borderWidth,
+      sameCorners: focused.borderRadius === atRest.borderRadius,
       blurRing: blurred.borderColor === c.accent,
-    }).toEqual({ noOutline: true, restRing: false, focusColor: c.accent, focusWidth: 2, sameCorners: true, blurRing: false });
+    }).toEqual({
+      noOutline: true,
+      restRing: false,
+      focusColor: c.accent,
+      focusWidth: 2,
+      sameCorners: true,
+      blurRing: false,
+    });
   });
 });
 
@@ -149,15 +177,18 @@ describe('UX-R33 (P2) Post options on your own post: "Shared with <group>, N peo
     }).toEqual({ heading: false, first: shared, order: [0, 1, 2] });
   });
 
-  it.each(['jo', 'earl'] as const)('UX-R33 DEC-49 other direction: %s\'s Post options on Chase\'s post names no group and has no Edit or Delete', async (user) => {
-    const { id, card } = await feedCard(user);
-    const sheet = await openOptions(card, id);
-    expect({
-      group: texts(sheet).some((x) => GROUP.test(x.words)),
-      edit: within(sheet).queryByRole('button', { name: 'Edit description' }) !== null,
-      del: within(sheet).queryByRole('button', { name: 'Delete post' }) !== null,
-    }).toEqual({ group: false, edit: false, del: false });
-  });
+  it.each(['jo', 'earl'] as const)(
+    "UX-R33 DEC-49 other direction: %s's Post options on Chase's post names no group and has no Edit or Delete",
+    async (user) => {
+      const { id, card } = await feedCard(user);
+      const sheet = await openOptions(card, id);
+      expect({
+        group: texts(sheet).some((x) => GROUP.test(x.words)),
+        edit: within(sheet).queryByRole('button', { name: 'Edit description' }) !== null,
+        del: within(sheet).queryByRole('button', { name: 'Delete post' }) !== null,
+      }).toEqual({ group: false, edit: false, del: false });
+    },
+  );
 });
 
 // =================================================================================================================
@@ -178,7 +209,9 @@ describe('UX-R34 (P2) the names are in the normal text color, not green, and the
     fireEvent.press(within(card).getByTestId(`who-${id}`));
     const sheet = await screen.findByTestId(`who-sheet-${id}`);
     const c = light();
-    const colors = within(sheet).getAllByTestId('person-name').map((n) => flat(n.props.style).color);
+    const colors = within(sheet)
+      .getAllByTestId('person-name')
+      .map((n) => flat(n.props.style).color);
     expect({
       names: colors.every((x) => x === c.ink),
       green: texts(sheet).some((x) => flat(x.node.props.style).color === c.safe),
@@ -204,13 +237,14 @@ describe('UX-R35 (P2) Bigger text: one name then "and N more"; 12 pt above the w
   }
 
   it('UX-R35 Grandma Jo in Bigger text reads one name and "2 more"', async () => {
-    const { id, card } = await feedCard('jo', { bigText: true });
-    expect(textOf(hosts(within(card).getByTestId(`who-${id}`)).find((n) => (n.type as unknown) === 'Text')!))
-      .toMatch(/^[^,]+ and 2 more can see this\.$/);
+    const { id, card } = await feedCard('jo', { easyView: true });
+    expect(textOf(hosts(within(card).getByTestId(`who-${id}`)).find((n) => (n.type as unknown) === 'Text')!)).toMatch(
+      /^[^,]+ and 2 more can see this\.$/,
+    );
   });
 
-  it.each([false, true])('UX-R35 bigText=%s: 12 pt above the who-can-see words', async (bigText) => {
-    const { id, card } = await feedCard('jo', { bigText });
+  it.each([false, true])('UX-R35 easyView=%s: 12 pt above the who-can-see words', async (easyView) => {
+    const { id, card } = await feedCard('jo', { easyView });
     expect(gapAbove(within(card).getByTestId(`who-${id}`))).toBe(12);
   });
 });

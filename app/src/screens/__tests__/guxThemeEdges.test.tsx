@@ -10,23 +10,37 @@
 //   - GUX-R19: each Theme radio shows a split swatch, testID `swatch-<theme>`, at least 48 x 48 pt, holding two
 //     side-by-side parts: `swatch-<theme>-page` (that theme's c.bg) and `swatch-<theme>-accent` (its c.accent),
 //     for the current light/dark. The accent part is not nested inside the page part (no dot on a disc).
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { fireEvent, screen } from '@testing-library/react-native';
 import React from 'react';
 import { StyleSheet } from 'react-native';
 import { FIXTURE } from '../../api/fake/FakeBackend';
 import { memoryKV } from '../../platform/kv';
 import { MoreScreen } from '../../test/redesignScreens';
 import { renderApp } from '../../test/renderApp';
-import { contrast, LookContext, paletteFor, PhoneA11yContext, ThemeContext, type Colors, type ThemeName } from '../../ui/theme';
+import { type Colors, contrast, paletteFor, type ThemeName } from '@holroyd/building-blocks/native';
 import { HearthTabBar } from '../TabBar';
+import { renderWithTheme } from '../../test/renderWithTheme';
 
 // qa-tdd, Nov 23: FRUIT-1 (DEC-80) replaces the three DEC-68 themes with Paper plus nine fruits.
-const THEMES = ['paper', 'avocado', 'pomegranate', 'blood-orange', 'kiwi', 'fig', 'dragon-fruit', 'watermelon', 'beet', 'red-cabbage'] as ThemeName[];
+const THEMES = [
+  'paper',
+  'avocado',
+  'pomegranate',
+  'blood-orange',
+  'kiwi',
+  'fig',
+  'dragon-fruit',
+  'watermelon',
+  'beet',
+  'red-cabbage',
+] as ThemeName[];
 const lookName = (dark: boolean) => (dark ? 'dark' : 'light');
 const slow = { timeout: 5000 };
 const { chase } = FIXTURE.users;
 type Inst = ReturnType<typeof screen.getByTestId>;
-const flat = (s: unknown) => (StyleSheet.flatten((typeof s === 'function' ? (s as (p: object) => unknown)({ pressed: false }) : s) as never) ?? {}) as Record<string, unknown>;
+const flat = (s: unknown) =>
+  (StyleSheet.flatten((typeof s === 'function' ? (s as (p: object) => unknown)({ pressed: false }) : s) as never) ??
+    {}) as Record<string, unknown>;
 const isHost = (n: Inst) => typeof n.type === 'string';
 const tabLine = (c: Colors) => (c as unknown as Record<string, string | undefined>).tabLine;
 
@@ -40,22 +54,28 @@ describe('GUX-R18 the tab bar boundary reads in every theme', () => {
         it(`GUX-R18 (${label}) c.tabLine is >= 3:1 against the tab bar (surface) and the page (bg)`, () => {
           const c = paletteFor('ios', dark, theme, high);
           const line = tabLine(c);
-          expect({ hasTabLine: typeof line === 'string' && /^#[0-9A-F]{6}$/i.test(line) }).toEqual({ hasTabLine: true });
+          expect({ hasTabLine: typeof line === 'string' && /^#[0-9A-F]{6}$/i.test(line) }).toEqual({
+            hasTabLine: true,
+          });
           const r = (x: string) => Math.round(contrast(line!, x) * 100) / 100;
-          expect({ onSurface: r(c.surface) >= 3, onPage: r(c.bg) >= 3, surface: r(c.surface), page: r(c.bg) })
-            .toEqual({ onSurface: true, onPage: true, surface: r(c.surface), page: r(c.bg) });
+          expect({ onSurface: r(c.surface) >= 3, onPage: r(c.bg) >= 3, surface: r(c.surface), page: r(c.bg) }).toEqual({
+            onSurface: true,
+            onPage: true,
+            surface: r(c.surface),
+            page: r(c.bg),
+          });
         });
 
         it(`GUX-R18 (${label}) the tab bar's top border is c.tabLine, 1 px`, () => {
           const c = paletteFor('ios', dark, theme, high);
-          render(
-            <PhoneA11yContext.Provider value={{ highContrast: high, reduceMotion: false }}>
-              <LookContext.Provider value={dark ? 'dark' : 'light'}>
-                <ThemeContext.Provider value={theme}><HearthTabBar role="owner" current="gallery" onNavigate={() => {}} /></ThemeContext.Provider>
-              </LookContext.Provider>
-            </PhoneA11yContext.Provider>,
+          renderWithTheme(<HearthTabBar role="owner" current="gallery" onNavigate={() => {}} />, {
+            theme,
+            dark,
+            highContrast: high,
+          });
+          const bar = (screen.UNSAFE_root.findAll(isHost) as Inst[]).find(
+            (n) => n.props.accessibilityRole === 'tablist',
           );
-          const bar = (screen.UNSAFE_root.findAll(isHost) as Inst[]).find((n) => n.props.accessibilityRole === 'tablist');
           const st = flat(bar!.props.style);
           expect({
             topWidth: Number(st.borderTopWidth ?? st.borderWidth ?? 0),
@@ -67,7 +87,10 @@ describe('GUX-R18 the tab bar boundary reads in every theme', () => {
   }
 
   it('GUX-R18 c.line itself stays as it was (other dividers stay subtle)', () => {
-    expect([paletteFor('ios', false, 'paper').line, paletteFor('ios', true, 'paper').line]).toEqual(['#E3DED4', '#2E2B27']);
+    expect([paletteFor('ios', false, 'paper').line, paletteFor('ios', true, 'paper').line]).toEqual([
+      '#E3DED4',
+      '#2E2B27',
+    ]);
   });
 });
 
@@ -88,7 +111,8 @@ describe('GUX-R19 each Theme option shows a split swatch: page and accent', () =
         const page = screen.queryByTestId(`swatch-${theme}-page`);
         const accent = screen.queryByTestId(`swatch-${theme}-accent`);
         const s = sw ? flat(sw.props.style) : {};
-        const within = (outer: Inst | null, inner: Inst | null) => !!outer && !!inner && (outer.findAll(isHost) as Inst[]).includes(inner);
+        const within = (outer: Inst | null, inner: Inst | null) =>
+          !!outer && !!inner && (outer.findAll(isHost) as Inst[]).includes(inner);
         expect({
           theme,
           swatch: !!sw,
@@ -98,9 +122,13 @@ describe('GUX-R19 each Theme option shows a split swatch: page and accent', () =
           bothInSwatch: within(sw, page) && within(sw, accent),
           split: !!page && !!accent && !within(page, accent) && !within(accent, page),
         }).toEqual({
-          theme, swatch: true, big: true,
-          pageColor: p.bg.toUpperCase(), accentColor: p.accent.toUpperCase(),
-          bothInSwatch: true, split: true,
+          theme,
+          swatch: true,
+          big: true,
+          pageColor: p.bg.toUpperCase(),
+          accentColor: p.accent.toUpperCase(),
+          bothInSwatch: true,
+          split: true,
         });
       }
     }, 20000);

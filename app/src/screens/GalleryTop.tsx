@@ -10,8 +10,8 @@ import React, { useEffect, useState } from 'react';
 import { Animated, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useApp } from '../state/AppContext';
 import { greeting } from '@holroyd/building-blocks/app-kit';
-import { SystemIcon, Txt } from '../ui/kit';
-import { MIN_TARGET, RADIUS, SPACE, useTheme } from '../ui/theme';
+import { MIN_TARGET, RADIUS, SPACE, Txt, useTheme } from '@holroyd/building-blocks/native';
+import { SystemIcon } from '../ui/SystemIcon';
 
 /** How the greeting moves between large and small. */
 export function titleMotion(reduceMotion: boolean): 'fade' | 'shrink' {
@@ -57,11 +57,11 @@ export function LargeGreeting({ words, scrollY }: { words: string; scrollY: Anim
     titleMotion(reduceMotion) === 'fade'
       ? { opacity: fade }
       : { opacity: fade, transform: [{ scale }], transformOrigin: 'left center' as const };
-  const { c, type } = useTheme();
+  const { c, text } = useTheme();
   return (
     <Animated.View style={style}>
       {/* RD-55 / TYPE-6: Apple's Large Title (34 pt, Easy view 38), SemiBold (never Bold). */}
-      <Text accessibilityRole="header" {...{ 'aria-level': 1 }} style={{ ...type.largeTitle, color: c.ink }}>
+      <Text accessibilityRole="header" {...{ 'aria-level': 1 }} style={{ ...text('largeTitle'), color: c.ink }}>
         {words}
       </Text>
     </Animated.View>

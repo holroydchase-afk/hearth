@@ -13,7 +13,7 @@ import { memoryKV } from '../../platform/kv';
 import { seedPost } from '../../test/seed';
 import { GalleryScreen } from '../../test/redesignScreens';
 import { renderApp } from '../../test/renderApp';
-import { paletteFor } from '../../ui/theme';
+import { paletteFor } from '@holroyd/building-blocks/native';
 
 type Inst = ReturnType<typeof screen.getByTestId>;
 const flat = (s: unknown) => (StyleSheet.flatten(s as never) ?? {}) as Record<string, number | string | undefined>;
@@ -26,13 +26,25 @@ const slow = { timeout: 5000 };
 async function gallery() {
   const be = FakeBackend.withFixture();
   for (const caption of ['Pumpkin patch', 'Hay ride', 'Lake day']) await seedPost(be, { caption, photos: 2 });
-  await renderApp(<GalleryScreen />, { be, user: 'jo', waitReady: false, kv: memoryKV({ [`hearth.lastSeen.v1.${FIXTURE.users.jo.id}`]: new Date(Date.now() - 3 * 864e5).toISOString() }) });
+  await renderApp(<GalleryScreen />, {
+    be,
+    user: 'jo',
+    waitReady: false,
+    kv: memoryKV({ [`hearth.lastSeen.v1.${FIXTURE.users.jo.id}`]: new Date(Date.now() - 3 * 864e5).toISOString() }),
+  });
   await screen.findByLabelText('Search photos', {}, slow);
   return screen.getByTestId('gallery-scroll');
 }
-const scrollTo = async (scroll: Inst, y: number) => act(async () => {
-  fireEvent.scroll(scroll, { nativeEvent: { contentOffset: { x: 0, y }, contentSize: { width: 390, height: 3000 }, layoutMeasurement: { width: 390, height: 844 } } });
-});
+const scrollTo = async (scroll: Inst, y: number) =>
+  act(async () => {
+    fireEvent.scroll(scroll, {
+      nativeEvent: {
+        contentOffset: { x: 0, y },
+        contentSize: { width: 390, height: 3000 },
+        layoutMeasurement: { width: 390, height: 844 },
+      },
+    });
+  });
 
 /** The scroll's sticky child that holds the search field: the bar's backing. */
 function backing(scroll: Inst): Inst {

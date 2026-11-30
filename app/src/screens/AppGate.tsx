@@ -5,7 +5,7 @@ import { View } from 'react-native';
 import { isPhoneOnly } from '../api/phone';
 import { useApp } from '../state/AppContext';
 import { useNav } from '../state/nav';
-import { Button, Card, Loading, Screen, Txt } from '../ui/kit';
+import { Button, Card, Loading, Screen, Txt } from '@holroyd/building-blocks/native';
 import { InviteCodeEntry } from './InviteCodeEntry';
 import { StartFamily } from './StartFamily';
 
@@ -24,21 +24,34 @@ export function AppGate() {
   useEffect(() => {
     if (!noSpace) return;
     let live = true;
-    api.canStartFamily().then((ok) => { if (live) setCanStart(ok === true); }).catch(() => { if (live) setCanStart(false); });
-    return () => { live = false; };
+    api
+      .canStartFamily()
+      .then((ok) => {
+        if (live) setCanStart(ok === true);
+      })
+      .catch(() => {
+        if (live) setCanStart(false);
+      });
+    return () => {
+      live = false;
+    };
   }, [noSpace, api]);
   if (app.status === 'ready') return null;
   if (app.status === 'loading') {
     return (
       <View testID="app-loading" style={{ flex: 1 }}>
-        <Screen scroll={false}><Loading words="Opening Hearth…" /></Screen>
+        <Screen scroll={false}>
+          <Loading words="Opening Hearth…" />
+        </Screen>
       </View>
     );
   }
   if (app.status === 'signedOut') {
     return (
       <Screen>
-        <Txt variant="title1" role="header">Hearth</Txt>
+        <Txt variant="title1" role="header">
+          Hearth
+        </Txt>
         <Txt>Private photos for your family. Only people your family invites can see them.</Txt>
         <Card>
           <Txt variant="title2">New here?</Txt>
@@ -57,7 +70,9 @@ export function AppGate() {
     return (
       <Screen>
         <Card>
-          <Txt variant="title2" role="header">Can't reach Hearth</Txt>
+          <Txt variant="title2" role="header">
+            Can't reach Hearth
+          </Txt>
           <Txt>Check that your phone has Wi-Fi or a signal, then try again.</Txt>
           <Button label="Try again" onPress={() => void app.reload()} />
         </Card>
@@ -68,18 +83,31 @@ export function AppGate() {
   return (
     <Screen>
       <Card>
-        <Txt variant="title2" role="header">Almost there</Txt>
-        <Txt>You're signed in, but you're not part of a family on Hearth yet. Type the invite code from your family's text or email.</Txt>
+        <Txt variant="title2" role="header">
+          Almost there
+        </Txt>
+        <Txt>
+          You're signed in, but you're not part of a family on Hearth yet. Type the invite code from your family's text
+          or email.
+        </Txt>
         <InviteCodeEntry />
         <Txt tone="muted">No code? Ask the person who invited you to send a new one.</Txt>
         {/* BETA-SMS-12: a relative who used to sign in by email isn't stranded in an empty text account. */}
         {isPhoneOnly(app.session) ? (
           <>
             <Txt>Signed in with email before?</Txt>
-            <Button label="Use email instead" variant="secondary" onPress={() => { void app.signOut().then(() => nav.goSignIn({ with: 'email' })); }} />
+            <Button
+              label="Use email instead"
+              variant="secondary"
+              onPress={() => {
+                void app.signOut().then(() => nav.goSignIn({ with: 'email' }));
+              }}
+            />
           </>
         ) : null}
-        {startable ? <Button label="I'm a parent: start a family" variant="secondary" onPress={() => setStarting(true)} /> : null}
+        {startable ? (
+          <Button label="I'm a parent: start a family" variant="secondary" onPress={() => setStarting(true)} />
+        ) : null}
         <Button label="Sign out of Hearth" variant="secondary" onPress={() => void app.signOut()} />
       </Card>
     </Screen>

@@ -13,20 +13,30 @@ import { Modal, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { cantPlayVideo } from '../errors/messages';
 import { useApp } from '../state/AppContext';
-import { Button, Txt } from '../ui/kit';
-import { LookContext, useTheme } from '../ui/theme';
+import { Button, Txt, useTheme } from '@holroyd/building-blocks/native';
+import { ThemeOverride } from '../ui/hearthTheme';
 
 /** keepFile (DEC-87): opened from a Feed video already playing quietly, whose card still owns the decrypted file and
  *  lets it go when it stops; so closing this doesn't delete the file under it. */
 export function VideoPlayer(props: { postId: string; mediaId: string; onClose: () => void; keepFile?: boolean }) {
   return (
-    <LookContext.Provider value="dark">
+    <ThemeOverride dark>
       <DarkPlayer {...props} />
-    </LookContext.Provider>
+    </ThemeOverride>
   );
 }
 
-function DarkPlayer({ postId, mediaId, onClose, keepFile = false }: { postId: string; mediaId: string; onClose: () => void; keepFile?: boolean }) {
+function DarkPlayer({
+  postId,
+  mediaId,
+  onClose,
+  keepFile = false,
+}: {
+  postId: string;
+  mediaId: string;
+  onClose: () => void;
+  keepFile?: boolean;
+}) {
   const { media, helper } = useApp();
   const { c } = useTheme();
   const [uri, setUri] = useState<string | null>(null);
@@ -38,13 +48,26 @@ function DarkPlayer({ postId, mediaId, onClose, keepFile = false }: { postId: st
     // eslint-disable-next-line react-hooks/set-state-in-effect -- loads data and resets its state when the id changes; a keyed remount would change when the old picture clears, so the refactor waits for a phone check (TRACKER R113) (Nov 26)
     setUri(null);
     setFailed(false);
-    if (!media) { setFailed(true); return; }
-    media.videoUri(postId, mediaId).then((u) => alive && setUri(u)).catch(() => alive && setFailed(true));
-    return () => { alive = false; };
+    if (!media) {
+      setFailed(true);
+      return;
+    }
+    media
+      .videoUri(postId, mediaId)
+      .then((u) => alive && setUri(u))
+      .catch(() => alive && setFailed(true));
+    return () => {
+      alive = false;
+    };
   }, [media, postId, mediaId, attempt]);
 
   // The decrypted file goes when the player closes.
-  useEffect(() => () => { if (!keepFile) media?.releaseVideo(mediaId); }, [media, mediaId]); // eslint-disable-line react-hooks/exhaustive-deps -- releases the decrypted file when the player closes or the video changes; keepFile is read at close time and must not re-run the cleanup
+  useEffect(
+    () => () => {
+      if (!keepFile) media?.releaseVideo(mediaId);
+    },
+    [media, mediaId],
+  ); // eslint-disable-line react-hooks/exhaustive-deps -- releases the decrypted file when the player closes or the video changes; keepFile is read at close time and must not re-run the cleanup
 
   const tryAgain = () => {
     media?.releaseVideo(mediaId);
@@ -52,14 +75,28 @@ function DarkPlayer({ postId, mediaId, onClose, keepFile = false }: { postId: st
   };
 
   return (
-    <Modal visible animationType="fade" presentationStyle="fullScreen" onRequestClose={onClose} supportedOrientations={['portrait', 'landscape']}>
+    <Modal
+      visible
+      animationType="fade"
+      presentationStyle="fullScreen"
+      onRequestClose={onClose}
+      supportedOrientations={['portrait', 'landscape']}
+    >
       <SafeAreaView edges={['top', 'bottom', 'left', 'right']} style={[styles.screen, { backgroundColor: c.bg }]}>
         <View style={styles.top}>
-          <Button label="Close the video" text="Close" icon={{ sf: 'xmark', md: 'close' }} variant="secondary" onPress={onClose} />
+          <Button
+            label="Close the video"
+            text="Close"
+            icon={{ sf: 'xmark', md: 'close' }}
+            variant="secondary"
+            onPress={onClose}
+          />
         </View>
         {failed ? (
           <View style={styles.center}>
-            <Txt style={{ textAlign: 'center' }} role="alert">{cantPlayVideo(helper)}</Txt>
+            <Txt style={{ textAlign: 'center' }} role="alert">
+              {cantPlayVideo(helper)}
+            </Txt>
             <Button variant="secondary" label="Try again" onPress={tryAgain} />
           </View>
         ) : uri ? (
@@ -85,7 +122,9 @@ function Playing({ uri, onError }: { uri: string; onError: () => void }) {
 
   useEffect(() => {
     const subs = [
-      player.addListener('statusChange', ({ status }) => { if (status === 'error') onError(); }),
+      player.addListener('statusChange', ({ status }) => {
+        if (status === 'error') onError();
+      }),
       player.addListener('playingChange', ({ isPlaying: p }) => setPlaying(p)),
     ];
     return () => subs.forEach((x) => x.remove());
@@ -103,12 +142,44 @@ function Playing({ uri, onError }: { uri: string; onError: () => void }) {
         <VideoView player={player} style={StyleSheet.absoluteFill} contentFit="contain" nativeControls={false} />
       </View>
       <View style={styles.controls}>
-        {isPlaying
-          ? <Button variant="secondary" label="Pause the video" text="Pause" icon={{ sf: 'pause', md: 'pause' }} style={{ flex: 1 }} onPress={() => player.pause()} />
-          : <Button variant="secondary" label="Play the video" text="Play" icon={{ sf: 'play', md: 'play_arrow' }} style={{ flex: 1 }} onPress={() => player.play()} />}
-        {muted
-          ? <Button label="Turn sound on" text="Sound on" icon={{ sf: 'speaker.wave.2', md: 'volume_up' }} variant="secondary" style={{ flex: 1 }} onPress={toggleSound} />
-          : <Button label="Turn sound off" text="Sound off" icon={{ sf: 'speaker.slash', md: 'volume_off' }} variant="secondary" style={{ flex: 1 }} onPress={toggleSound} />}
+        {isPlaying ? (
+          <Button
+            variant="secondary"
+            label="Pause the video"
+            text="Pause"
+            icon={{ sf: 'pause', md: 'pause' }}
+            style={{ flex: 1 }}
+            onPress={() => player.pause()}
+          />
+        ) : (
+          <Button
+            variant="secondary"
+            label="Play the video"
+            text="Play"
+            icon={{ sf: 'play', md: 'play_arrow' }}
+            style={{ flex: 1 }}
+            onPress={() => player.play()}
+          />
+        )}
+        {muted ? (
+          <Button
+            label="Turn sound on"
+            text="Sound on"
+            icon={{ sf: 'speaker.wave.2', md: 'volume_up' }}
+            variant="secondary"
+            style={{ flex: 1 }}
+            onPress={toggleSound}
+          />
+        ) : (
+          <Button
+            label="Turn sound off"
+            text="Sound off"
+            icon={{ sf: 'speaker.slash', md: 'volume_off' }}
+            variant="secondary"
+            style={{ flex: 1 }}
+            onPress={toggleSound}
+          />
+        )}
       </View>
     </>
   );

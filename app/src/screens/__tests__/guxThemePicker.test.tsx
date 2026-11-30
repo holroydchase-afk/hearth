@@ -26,9 +26,20 @@ import { memoryKV } from '../../platform/kv';
 import { seedPost } from '../../test/seed';
 import { FeedScreen, MoreScreen } from '../../test/redesignScreens';
 import { renderApp } from '../../test/renderApp';
-import { paletteFor, useTheme, type Colors, type ThemeName } from '../../ui/theme';
+import { type Colors, paletteFor, type ThemeName, useTheme } from '@holroyd/building-blocks/native';
 
-const THEMES = ['paper', 'avocado', 'pomegranate', 'blood-orange', 'kiwi', 'fig', 'dragon-fruit', 'watermelon', 'beet', 'red-cabbage'] as ThemeName[];
+const THEMES = [
+  'paper',
+  'avocado',
+  'pomegranate',
+  'blood-orange',
+  'kiwi',
+  'fig',
+  'dragon-fruit',
+  'watermelon',
+  'beet',
+  'red-cabbage',
+] as ThemeName[];
 const CRIMSON = ['pomegranate', 'blood-orange', 'fig', 'watermelon', 'beet'] as ThemeName[];
 const lookName = (dark: boolean) => (dark ? 'dark' : 'light');
 const slow = { timeout: 5000 };
@@ -36,13 +47,16 @@ const HOUR = 3600e3;
 const { chase, alex } = FIXTURE.users;
 const { dadSide } = FIXTURE.circles;
 const PREFS = (id: string) => `hearth.prefs.v1.${id}`;
-const kvFor = (id: string, dark: boolean, saved: Record<string, unknown> = {}) => memoryKV({
-  [`hearth.lastSeen.v1.${id}`]: new Date(Date.now() - HOUR).toISOString(),
-  [PREFS(id)]: JSON.stringify({ look: lookName(dark), easyView: false, notify: 'push', ...saved }),
-});
+const kvFor = (id: string, dark: boolean, saved: Record<string, unknown> = {}) =>
+  memoryKV({
+    [`hearth.lastSeen.v1.${id}`]: new Date(Date.now() - HOUR).toISOString(),
+    [PREFS(id)]: JSON.stringify({ look: lookName(dark), easyView: false, notify: 'push', ...saved }),
+  });
 const pal = (dark: boolean, n: ThemeName): Colors => paletteFor(Platform.OS as 'ios', dark, n);
 type Inst = ReturnType<typeof screen.getByTestId>;
-const flat = (s: unknown) => (StyleSheet.flatten((typeof s === 'function' ? (s as (p: object) => unknown)({ pressed: false }) : s) as never) ?? {}) as Record<string, unknown>;
+const flat = (s: unknown) =>
+  (StyleSheet.flatten((typeof s === 'function' ? (s as (p: object) => unknown)({ pressed: false }) : s) as never) ??
+    {}) as Record<string, unknown>;
 const isHost = (n: Inst) => typeof n.type === 'string';
 const bgOf = (id: string) => {
   const n = screen.queryByTestId(id);
@@ -53,7 +67,8 @@ function textOf(n: Inst): string {
   const walk = (c: unknown) => {
     if (typeof c === 'string' || typeof c === 'number') parts.push(String(c));
     else if (Array.isArray(c)) c.forEach(walk);
-    else if (c && typeof c === 'object' && 'props' in (c as object)) walk((c as { props: { children?: unknown } }).props.children);
+    else if (c && typeof c === 'object' && 'props' in (c as object))
+      walk((c as { props: { children?: unknown } }).props.children);
   };
   walk(n.props.children);
   return parts.join('');
@@ -75,8 +90,20 @@ describe('GUX-R30 each theme swatch shows page, fill and accent', () => {
     it(`GUX-R30 (${lookName(dark)}) every row's swatch has three parts: the theme's page, fill and accent`, async () => {
       await renderApp(<MoreScreen />, { user: 'chase', kv: kvFor(chase.id, dark) });
       await openTheme();
-      const got = THEMES.map((n) => ({ n, page: bgOf(`swatch-${n}-page`), fill: bgOf(`swatch-${n}-fill`), accent: bgOf(`swatch-${n}-accent`) }));
-      expect(got).toEqual(THEMES.map((n) => ({ n, page: pal(dark, n).bg.toUpperCase(), fill: pal(dark, n).fill.toUpperCase(), accent: pal(dark, n).accent.toUpperCase() })));
+      const got = THEMES.map((n) => ({
+        n,
+        page: bgOf(`swatch-${n}-page`),
+        fill: bgOf(`swatch-${n}-fill`),
+        accent: bgOf(`swatch-${n}-accent`),
+      }));
+      expect(got).toEqual(
+        THEMES.map((n) => ({
+          n,
+          page: pal(dark, n).bg.toUpperCase(),
+          fill: pal(dark, n).fill.toUpperCase(),
+          accent: pal(dark, n).accent.toUpperCase(),
+        })),
+      );
       for (const n of THEMES) {
         const s = flat(screen.getByTestId(`swatch-${n}`).props.style);
         expect({ n, w: Number(s.width ?? 0) >= 48, h: Number(s.height ?? 0) >= 48 }).toEqual({ n, w: true, h: true });
@@ -95,14 +122,22 @@ describe('GUX-R30 each theme swatch shows page, fill and accent', () => {
 
 // ---------- GUX-R31 (guard) ----------
 describe('GUX-R31 Delete is never colour-only, in every theme', () => {
-  const trashIn = (n: Inst) => (n.findAll((x: Inst) => x.type === SymbolView) as Inst[])
-    .filter((s) => /trash|delete/.test(JSON.stringify(s.props.name)));
+  const trashIn = (n: Inst) =>
+    (n.findAll((x: Inst) => x.type === SymbolView) as Inst[]).filter((s) =>
+      /trash|delete/.test(JSON.stringify(s.props.name)),
+    );
   for (const theme of THEMES) {
     for (const dark of [false, true]) {
       it(`GUX-R31 (${theme}, ${lookName(dark)}) Post options "Delete post" has words and the trash icon; its alert's button says "Delete"`, async () => {
         const be = FakeBackend.withFixture();
         const { id } = await seedPost(be, { caption: 'First snow!', photos: 1, circles: [dadSide.id] });
-        await renderApp(<><FeedScreen /><Probe /></>, { be, user: 'chase', kv: kvFor(chase.id, dark, { theme }) });
+        await renderApp(
+          <>
+            <FeedScreen />
+            <Probe />
+          </>,
+          { be, user: 'chase', kv: kvFor(chase.id, dark, { theme }) },
+        );
         expect(String(screen.getByTestId('probe').props.children)).toBe(pal(dark, theme).bg);
         const card = await screen.findByTestId(`post-${id}`, {}, slow);
         fireEvent.press(within(card).getByRole('button', { name: 'Post options' }));
@@ -126,9 +161,15 @@ describe('GUX-R32 the "this phone only" note sits above the list', () => {
     await openTheme();
     const hosts = screen.UNSAFE_root.findAll(isHost) as Inst[];
     // QA-R1 resolved (Nov 23): staff-pm picked the second sentence, true even with a second owner.
-    const noteAt = hosts.findIndex((n) => String(n.type) === 'Text' && /^Only this phone changes\. Other people keep their own colors\.$/.test(textOf(n)));
+    const noteAt = hosts.findIndex(
+      (n) =>
+        String(n.type) === 'Text' && /^Only this phone changes\. Other people keep their own colors\.$/.test(textOf(n)),
+    );
     const firstRow = hosts.findIndex((n) => n.props.accessibilityRole === 'radio');
-    expect({ note: noteAt >= 0, aboveList: noteAt >= 0 && firstRow >= 0 && noteAt < firstRow }).toEqual({ note: true, aboveList: true });
+    expect({ note: noteAt >= 0, aboveList: noteAt >= 0 && firstRow >= 0 && noteAt < firstRow }).toEqual({
+      note: true,
+      aboveList: true,
+    });
   }, 20000);
 
   // Fact check behind the flag above (holds today): a second owner's own pick is theirs, so "Everyone else still
@@ -137,7 +178,10 @@ describe('GUX-R32 the "this phone only" note sits above the list', () => {
     const be = FakeBackend.withFixture();
     be.state.members.find((m) => m.user === alex.id)!.role = 'owner';
     await renderApp(<Probe />, { be, user: 'alex', kv: kvFor(alex.id, false, { theme: 'avocado' }) });
-    await waitFor(() => expect(String(screen.getByTestId('probe').props.children)).toBe(pal(false, 'avocado').bg), slow);
+    await waitFor(
+      () => expect(String(screen.getByTestId('probe').props.children)).toBe(pal(false, 'avocado').bg),
+      slow,
+    );
   }, 20000);
 });
 
@@ -147,7 +191,9 @@ describe('GUX-R33 the first theme reads "Paper (standard)"', () => {
     await renderApp(<MoreScreen />, { user: 'chase', kv: kvFor(chase.id, false) });
     await openTheme();
     const first = screen.getAllByRole('radio')[0]!;
-    expect({ label: first.props.accessibilityLabel, words: !!within(first).queryByText('Paper (standard)') })
-      .toEqual({ label: 'Paper (standard) theme', words: true });
+    expect({ label: first.props.accessibilityLabel, words: !!within(first).queryByText('Paper (standard)') }).toEqual({
+      label: 'Paper (standard) theme',
+      words: true,
+    });
   }, 20000);
 });

@@ -10,9 +10,19 @@ import type { TimelinePost } from '../api/HearthApi';
 import { TimelineStore, startOfNextYear, timelineRows, type TimelineRow } from '../feed/timeline';
 import { useApp, useFeed, useSaveData } from '../state/AppContext';
 import { loadFailedWords, type LoadFailure } from '../errors/loadFailed';
-import { BackButton, Button, Card, EmptyState, ErrorState, Loading, Notice, Txt } from '../ui/kit';
+import {
+  BackButton,
+  Button,
+  Card,
+  EmptyState,
+  ErrorState,
+  Loading,
+  MIN_TARGET,
+  Notice,
+  Txt,
+  useTheme,
+} from '@holroyd/building-blocks/native';
 import { photos, shortDate } from '../ui/format';
-import { MIN_TARGET, useTheme } from '../ui/theme';
 import { MediaImage } from './MediaImage';
 import { VideoPoster } from './VideoPoster';
 import { PostCard } from './PostCard';
@@ -21,7 +31,15 @@ import { useTabBarSpace } from '../ui/tabBarSpace';
 const SHOW_INLINE = 4;
 
 /** backTo: the place word on Back (RD-47: opened from Feed's Older photos card it reads "Back to Feed"). */
-export function TimelineScreen({ startAt, onClose, backTo = 'Gallery' }: { startAt: string | null; onClose: () => void; backTo?: string }) {
+export function TimelineScreen({
+  startAt,
+  onClose,
+  backTo = 'Gallery',
+}: {
+  startAt: string | null;
+  onClose: () => void;
+  backTo?: string;
+}) {
   const app = useApp();
   const { c } = useTheme();
   const under = useTabBarSpace(); // RD-109: room under the web's floating tab bar
@@ -35,7 +53,9 @@ export function TimelineScreen({ startAt, onClose, backTo = 'Gallery' }: { start
   const [openId, setOpenId] = useState<string | null>(null);
   const feedState = useFeed();
 
-  useEffect(() => { void store.open(startAt); }, [store, startAt]);
+  useEffect(() => {
+    void store.open(startAt);
+  }, [store, startAt]);
 
   // Android (Grandaddy, Pawpaw): the phone's Back button steps back inside Hearth, never out of it: from a post or
   // the year list to the photos here; from the photos, Feed's stack takes it back to Feed (ENG-R6).
@@ -55,8 +75,10 @@ export function TimelineScreen({ startAt, onClose, backTo = 'Gallery' }: { start
   };
 
   if (openId) {
-    const post = feedState.posts.find((p) => p.post_id === openId) ?? feedState.opened[openId]
-      ?? state.posts.find((p) => p.post_id === openId);
+    const post =
+      feedState.posts.find((p) => p.post_id === openId) ??
+      feedState.opened[openId] ??
+      state.posts.find((p) => p.post_id === openId);
     return (
       <SafeAreaView edges={['top', 'left', 'right']} style={{ flex: 1, backgroundColor: c.bg }}>
         <FlatList
@@ -64,7 +86,12 @@ export function TimelineScreen({ startAt, onClose, backTo = 'Gallery' }: { start
           keyExtractor={(p) => p.post_id}
           ListHeaderComponent={
             <View style={{ gap: 12 }}>
-              <Button label="Back to the photos by date" text="Back" variant="secondary" onPress={() => setOpenId(null)} />
+              <Button
+                label="Back to the photos by date"
+                text="Back"
+                variant="secondary"
+                onPress={() => setOpenId(null)}
+              />
             </View>
           }
           renderItem={({ item }) => <PostCard post={item} />}
@@ -94,10 +121,17 @@ export function TimelineScreen({ startAt, onClose, backTo = 'Gallery' }: { start
   const header = (
     <View style={{ gap: 12 }}>
       <BackButton to={backTo} onPress={onClose} />
-      <Txt variant="title1" role="header">Photos by date</Txt>
+      <Txt variant="title1" role="header">
+        Photos by date
+      </Txt>
       {years ? null : <Button variant="secondary" label="Pick a year" onPress={showYears} />}
       {!years && state.startAt && !emptyAtMonth ? (
-        <Button label="Show the newest photos first" text="Show the newest first" variant="secondary" onPress={() => void store.open(null)} />
+        <Button
+          label="Show the newest photos first"
+          text="Show the newest first"
+          variant="secondary"
+          onPress={() => void store.open(null)}
+        />
       ) : null}
       {state.notice ? <Notice text={state.notice} onClose={() => store.clearNotice()} /> : null}
     </View>
@@ -112,8 +146,15 @@ export function TimelineScreen({ startAt, onClose, backTo = 'Gallery' }: { start
           ListHeaderComponent={
             <View style={{ gap: 12 }}>
               {header}
-              <Txt variant="title2" role="header">Which year?</Txt>
-              <Button label="Go back to the photos" text="Go back" variant="secondary" onPress={() => setYears(false)} />
+              <Txt variant="title2" role="header">
+                Which year?
+              </Txt>
+              <Button
+                label="Go back to the photos"
+                text="Go back"
+                variant="secondary"
+                onPress={() => setYears(false)}
+              />
             </View>
           }
           renderItem={({ item }) => (
@@ -125,9 +166,13 @@ export function TimelineScreen({ startAt, onClose, backTo = 'Gallery' }: { start
             />
           )}
           ListEmptyComponent={
-            state.years === null ? <Loading words="Loading the years…" />
-              : state.yearsFailed ? failedState(state.yearsFailed, () => void store.loadYears())
-                : <Txt tone="muted">No photos yet.</Txt>
+            state.years === null ? (
+              <Loading words="Loading the years…" />
+            ) : state.yearsFailed ? (
+              failedState(state.yearsFailed, () => void store.loadYears())
+            ) : (
+              <Txt tone="muted">No photos yet.</Txt>
+            )
           }
           contentContainerStyle={{ padding: 16, gap: 12, paddingBottom: 32 + under }}
         />
@@ -142,25 +187,46 @@ export function TimelineScreen({ startAt, onClose, backTo = 'Gallery' }: { start
         data={rows}
         keyExtractor={(r) => r.key}
         renderItem={({ item }) =>
-          item.type === 'month'
-            ? <Txt variant="title1" role="header" style={{ marginTop: 8 }}>{item.label}</Txt>
-            : <TimelineCard post={item.post} onOpen={() => openPost(item.post)} />}
+          item.type === 'month' ? (
+            <Txt variant="title1" role="header" style={{ marginTop: 8 }}>
+              {item.label}
+            </Txt>
+          ) : (
+            <TimelineCard post={item.post} onOpen={() => openPost(item.post)} />
+          )
+        }
         ListHeaderComponent={header}
         ListEmptyComponent={
-          state.failed && state.status === 'idle' ? failedState(state.failed, () => void store.open(state.startAt))
-            : !state.loaded ? <Loading words="Loading the photos…" />
-              : state.startAt ? (
-                <View style={{ gap: 12 }}>
-                  <Txt tone="muted">No photos before that month.</Txt>
-                  <Button variant="tinted" label="Show the newest photos first" text="Show the newest first" onPress={() => void store.open(null)} />
-                </View>
-              ) : (
-                <EmptyState title="No photos yet" line="Photos show up here by the day they were taken." button={{ label: 'Go back', onPress: onClose }} />
-              )
+          state.failed && state.status === 'idle' ? (
+            failedState(state.failed, () => void store.open(state.startAt))
+          ) : !state.loaded ? (
+            <Loading words="Loading the photos…" />
+          ) : state.startAt ? (
+            <View style={{ gap: 12 }}>
+              <Txt tone="muted">No photos before that month.</Txt>
+              <Button
+                variant="tinted"
+                label="Show the newest photos first"
+                text="Show the newest first"
+                onPress={() => void store.open(null)}
+              />
+            </View>
+          ) : (
+            <EmptyState
+              title="No photos yet"
+              line="Photos show up here by the day they were taken."
+              button={{ label: 'Go back', onPress: onClose }}
+            />
+          )
         }
         ListFooterComponent={
           state.hasMore ? (
-            <Button label="Show older photos" variant="secondary" busy={state.status === 'loadingMore'} onPress={() => void store.loadMore()} />
+            <Button
+              label="Show older photos"
+              variant="secondary"
+              busy={state.status === 'loadingMore'}
+              onPress={() => void store.loadMore()}
+            />
           ) : undefined
         }
         onEndReached={() => void store.loadMore()}
@@ -178,7 +244,9 @@ export function TimelineCard({ post, onOpen }: { post: TimelinePost; onOpen: () 
   const [all, setAll] = useState(false);
   const ready = post.media.filter((m) => m.status === 'ready');
   const shown = all ? ready : ready.slice(0, SHOW_INLINE);
-  const when = post.taken_at ? `Taken ${shortDate(post.taken_at)}, ${new Date(post.taken_at).getFullYear()}` : `Shared ${shortDate(post.published_at)}`;
+  const when = post.taken_at
+    ? `Taken ${shortDate(post.taken_at)}, ${new Date(post.taken_at).getFullYear()}`
+    : `Shared ${shortDate(post.published_at)}`;
   return (
     <Card testID={`timeline-${post.post_id}`} style={{ padding: 0, overflow: 'hidden' }}>
       <View style={{ padding: 16, gap: 4 }}>
@@ -188,20 +256,35 @@ export function TimelineCard({ post, onOpen }: { post: TimelinePost; onOpen: () 
       {shown.map((m) => (
         <View
           key={m.media_id}
-          style={{ width: '100%', aspectRatio: m.width && m.height ? Math.max(0.6, Math.min(1.8, m.width / m.height)) : 4 / 3, minHeight: MIN_TARGET }}
+          style={{
+            width: '100%',
+            aspectRatio: m.width && m.height ? Math.max(0.6, Math.min(1.8, m.width / m.height)) : 4 / 3,
+            minHeight: MIN_TARGET,
+          }}
         >
-          {m.kind === 'video'
-            ? <VideoPoster postId={post.post_id} mediaId={m.media_id} style={{ flex: 1 }} />
-            : <MediaImage postId={post.post_id} mediaId={m.media_id} full={!saveData} style={{ flex: 1 }} />}
+          {m.kind === 'video' ? (
+            <VideoPoster postId={post.post_id} mediaId={m.media_id} style={{ flex: 1 }} />
+          ) : (
+            <MediaImage postId={post.post_id} mediaId={m.media_id} full={!saveData} style={{ flex: 1 }} />
+          )}
         </View>
       ))}
       <View style={{ padding: 16, gap: 12 }}>
         {ready.length > SHOW_INLINE && !all ? (
           <Button label={`Show all ${photos(ready.length)}`} variant="secondary" onPress={() => setAll(true)} />
         ) : null}
-        {post.title ? <Txt variant="title2" role="header">{post.title}</Txt> : null}
+        {post.title ? (
+          <Txt variant="title2" role="header">
+            {post.title}
+          </Txt>
+        ) : null}
         {post.caption ? <Txt>{post.caption}</Txt> : null}
-        <Button label={`Open ${post.author_name}'s post to love it or write back`} text="Open this post" variant="secondary" onPress={onOpen} />
+        <Button
+          label={`Open ${post.author_name}'s post to love it or write back`}
+          text="Open this post"
+          variant="secondary"
+          onPress={onOpen}
+        />
       </View>
     </Card>
   );

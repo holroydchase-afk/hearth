@@ -6,8 +6,7 @@
 import React from 'react';
 import { View } from 'react-native';
 import { useApp } from '../state/AppContext';
-import { Button, Screen, Txt } from '../ui/kit';
-import { RADIUS } from '../ui/theme';
+import { Button, RADIUS, Screen, Txt } from '@holroyd/building-blocks/native';
 
 const ANSWER = { minHeight: 56, borderRadius: RADIUS.pill, alignSelf: 'stretch' as const };
 
@@ -19,7 +18,9 @@ export function DataQuestion({ onDone }: { onDone: () => void }) {
   };
   return (
     <Screen>
-      <Txt variant="title2" role="header">Does your phone plan come with only a little data?</Txt>
+      <Txt variant="title2" role="header">
+        Does your phone plan come with only a little data?
+      </Txt>
       <Txt>Prepaid plans often do. Hearth can use less of it, so it lasts the month.</Txt>
       <View style={{ gap: 16 }}>
         <Button variant="secondary" label="Yes, use less data" style={ANSWER} onPress={() => answer(true)} />

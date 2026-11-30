@@ -7,7 +7,7 @@ import { DEMO_MODE } from '../demo/flags';
 import { useApp } from '../state/AppContext';
 import { dateWords } from '../calendar/dates';
 import { useFamilyDates } from '../calendar/useFamilyDates';
-import { BackButton, Button, GroupedSection, Screen, Txt } from '../ui/kit';
+import { BackButton, Button, GroupedSection, Screen, Txt } from '@holroyd/building-blocks/native';
 import { AppGate } from './AppGate';
 import { PRIVACY } from './Birthdays';
 import { NoticeTiming } from './NoticeTiming';
@@ -28,8 +28,15 @@ function WhoYouAre() {
   useEffect(() => {
     if (!DEMO_MODE) return;
     let live = true;
-    app.deps.api.myProfile().then((p) => { if (live) setName(p.display_name); }).catch(() => {});
-    return () => { live = false; };
+    app.deps.api
+      .myProfile()
+      .then((p) => {
+        if (live) setName(p.display_name);
+      })
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
   }, [app.deps.api]);
   if (!DEMO_MODE) {
     const s = app.session;
@@ -49,10 +56,16 @@ function MyBirthday() {
   const mine = cal.dates.find((d) => d.member_id === me);
   return (
     <GroupedSection testID="my-birthday">
-      <Txt variant="title2" role="header">My birthday</Txt>
+      <Txt variant="title2" role="header">
+        My birthday
+      </Txt>
       <Txt>{mine ? `Your birthday is ${dateWords(mine.month, mine.day)}.` : "Your birthday isn't added yet."}</Txt>
       <Txt tone="muted">{PRIVACY}</Txt>
-      <Button label={mine ? 'Change my birthday' : 'Add my birthday'} variant="secondary" onPress={() => router.push('/more/birthdays?add=mine')} />
+      <Button
+        label={mine ? 'Change my birthday' : 'Add my birthday'}
+        variant="secondary"
+        onPress={() => router.push('/more/birthdays?add=mine')}
+      />
     </GroupedSection>
   );
 }
@@ -62,11 +75,17 @@ function MeReady({ onBack }: { onBack?: () => void }) {
   return (
     <Screen>
       {onBack ? <BackButton to="More" onPress={onBack} /> : null}
-      <Txt variant="title1" role="header">Me</Txt>
+      <Txt variant="title1" role="header">
+        Me
+      </Txt>
       <GroupedSection>
         <WhoYouAre />
         {/* RD-15: viewers reach Me from More too, so say what each can do. */}
-        <Txt tone="muted">{app.space?.can_post ? 'You can share photos and choose who sees them.' : 'You can look at photos and write back.'}</Txt>
+        <Txt tone="muted">
+          {app.space?.can_post
+            ? 'You can share photos and choose who sees them.'
+            : 'You can look at photos and write back.'}
+        </Txt>
       </GroupedSection>
       <MyBirthday />
       {/* EF-HE-4 (Chase, Nov 24): Easy view and Light or dark live only in More, like Theme (RD-97). */}

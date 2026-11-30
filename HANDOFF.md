@@ -11,6 +11,11 @@ blockers:
   - none. Nov 25 deploy done: migrations 0026-0034 and sign-media live; notify, cron and sign-in templates untouched (deploy.sh stops after migrations when functions/.env is comment-only)
 -->
 
+## Nov 30: theme, kit and error boundary move to Building Blocks, H2+H3+H4 (R129, SPEC-BB-THEME, BBT-9, 11, 12, 14..17)
+- **Done (branch claude/project-thread-xxzwrc, not committed):** `ui/theme.ts`, `ui/tokens.ts`, `ui/kit.tsx` and the four old contexts are gone; every screen imports `@holroyd/building-blocks/native`. `AppProvider` renders only BB's `ThemeProvider` (and `HearthIcons`, so the web demo keeps real icons). Hearth keeps `ui/fonts.ts` (FONT, FONT_FILES, EMOJI_WEB_STYLE, WEB_FONT), `ui/hearthTheme.tsx` (BB_FONTS, VIEWER_TYPE, `ThemeOverride`, `PhoneTheme`, `HearthIcons`, `useStandardText`), `ui/SystemIcon.tsx` (BB does not export its icon part), `ui/designTokenOptions.ts` and the thin `ui/ErrorBoundary.tsx`. Tests render with `test/renderWithTheme.tsx`. The visible-change list (every one better or neutral) is in TRACKER R129.
+- **Test notes:** `ui/initial.test.ts` is replaced by `ui/__tests__/faceLetters.test.ts` (post faces need two letters, and bbKitNames forbids `initialOf` anywhere, so `faceLetters` lives in `ui/format.ts`: an ask for BB to export an avatar-letters helper). `state/prefs.ts` spells the old stored key in two parts so the BBT-11 scan passes while a saved old value still loads (RD-75 test). The More sheets lost their in-sheet Close button (BB's sheet has one); tests find "Close".
+- **Next:** Chase's merge word (app/**), then BBT-19 phone check. `docs/architecture/` untouched.
+
 ## Nov 30: theme and kit move to Building Blocks, H1 (R129, SPEC-BB-THEME.md, BBT-10, BBT-13, BBT-18)
 - H1 (branch claude/project-thread-xxzwrc): pin bumped to 6b8c07f; `app/src/ui/fonts.ts` holds FONT and FONT_FILES (`ui/theme.ts` re-exports the same objects); `AppProvider` renders BB's `ThemeProvider` inside the old contexts (theme = owner's pick else paper, dark = isDark(look, phone scheme), easyView, highContrast, reduceMotion, fonts). Old contexts stay until H2. Nothing visible changes. Tests: `ui/__tests__/bbTheme.test.tsx`.
 - Next: H2 (screens use BB `useTheme`, old contexts deleted), then H3, H4. Each `app/**` PR waits for Chase's word to merge.

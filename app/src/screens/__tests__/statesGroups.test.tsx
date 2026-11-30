@@ -6,12 +6,21 @@ import { StyleSheet } from 'react-native';
 import React from 'react';
 import { FakeBackend } from '../../api/fake/FakeBackend';
 import type { Circle } from '../../api/types';
-import { paletteFor } from '../../ui/theme';
+import { paletteFor } from '@holroyd/building-blocks/native';
 import { expectGrandparentSafe, renderApp } from '../../test/renderApp';
 import { apiFor, offline } from '../../test/states';
 import { GroupsScreen } from '../GroupsScreen';
 
-const circle = (id: string, name: string, extra: Partial<Circle> = {}): Circle => ({ circle_id: id, name, member_count: 1, member_names: ['Chase'], kind: 'group', parent_ids: [], comment_mode: 'private', ...extra });
+const circle = (id: string, name: string, extra: Partial<Circle> = {}): Circle => ({
+  circle_id: id,
+  name,
+  member_count: 1,
+  member_names: ['Chase'],
+  kind: 'group',
+  parent_ids: [],
+  comment_mode: 'private',
+  ...extra,
+});
 const withCircles = async (be: FakeBackend, list: Circle[]) => {
   const api = apiFor(be, 'chase');
   jest.spyOn(api, 'myCircles').mockResolvedValue(list);
@@ -24,7 +33,9 @@ describe('STATES-15 Groups load fails', () => {
     const api = apiFor(be, 'chase');
     const spy = jest.spyOn(api, 'myCircles').mockRejectedValueOnce(offline());
     await renderApp(<GroupsScreen />, { be, user: 'chase', deps: { api } });
-    expect(await screen.findByText('No signal right now. Check your Wi-Fi or signal, then tap Try again.')).toBeTruthy();
+    expect(
+      await screen.findByText('No signal right now. Check your Wi-Fi or signal, then tap Try again.'),
+    ).toBeTruthy();
     expect(screen.queryByText(/photos are safe/)).toBeNull();
     expect(screen.queryByText('OK, hide this message')).toBeNull();
     expect(screen.queryByRole('button', { name: 'New group' })).toBeNull();
@@ -43,7 +54,11 @@ describe('STATES-16 no groups yet', () => {
     const api = await withCircles(be, []);
     await renderApp(<GroupsScreen />, { be, user: 'chase', deps: { api } });
     expect(await screen.findByText('No groups yet')).toBeTruthy();
-    expect(screen.getByText('A group is the people who get a photo, like Grandparents or Cousins. Make one to choose who sees your photos.')).toBeTruthy();
+    expect(
+      screen.getByText(
+        'A group is the people who get a photo, like Grandparents or Cousins. Make one to choose who sees your photos.',
+      ),
+    ).toBeTruthy();
     fireEvent.press(screen.getByRole('button', { name: 'Make a group' }));
     expect(await screen.findByRole('button', { name: 'Make the group' })).toBeTruthy();
   });
@@ -52,15 +67,26 @@ describe('STATES-16 no groups yet', () => {
 describe('STATES-17 "New group" is a tinted capsule', () => {
   const bg = (name: string) => {
     const el = screen.getByRole('button', { name });
-    return (StyleSheet.flatten(typeof el.props.style === 'function' ? el.props.style({ pressed: false }) : el.props.style) ?? {}) as { backgroundColor?: string; minHeight?: number; alignSelf?: string };
+    return (StyleSheet.flatten(
+      typeof el.props.style === 'function' ? el.props.style({ pressed: false }) : el.props.style,
+    ) ?? {}) as { backgroundColor?: string; minHeight?: number; alignSelf?: string };
   };
   it('STATES-17 with groups: "New group" is not the filled accent button; it is the soft accent capsule, 48 pt', async () => {
     await renderApp(<GroupsScreen />, { user: 'chase' });
     await screen.findByRole('button', { name: 'New group' });
     const s = bg('New group');
-    const accents = [paletteFor('ios', false).accent, paletteFor('android', false).accent, paletteFor('ios', true).accent];
+    const accents = [
+      paletteFor('ios', false).accent,
+      paletteFor('android', false).accent,
+      paletteFor('ios', true).accent,
+    ];
     expect(accents).not.toContain(s.backgroundColor);
-    expect([paletteFor('ios', false).accentSoft, paletteFor('android', false).accentSoft, paletteFor('ios', true).accentSoft, paletteFor('android', true).accentSoft]).toContain(s.backgroundColor);
+    expect([
+      paletteFor('ios', false).accentSoft,
+      paletteFor('android', false).accentSoft,
+      paletteFor('ios', true).accentSoft,
+      paletteFor('android', true).accentSoft,
+    ]).toContain(s.backgroundColor);
     expect(s.alignSelf).toBe('flex-start');
     expect(Number(s.minHeight)).toBeGreaterThanOrEqual(48);
     expectGrandparentSafe();
@@ -96,7 +122,10 @@ describe('STATES-18 a group that cannot take an invite', () => {
 
   it('STATES-18 when no group can take one: the line says make a group first, and "Make a group" shows', async () => {
     const be = FakeBackend.withFixture();
-    const api = await withCircles(be, [circle('p', 'Grandparents'), circle('e', 'Birthday', { kind: 'event', parent_ids: ['p'] })]);
+    const api = await withCircles(be, [
+      circle('p', 'Grandparents'),
+      circle('e', 'Birthday', { kind: 'event', parent_ids: ['p'] }),
+    ]);
     await renderApp(<GroupsScreen />, { be, user: 'chase', deps: { api } });
     await screen.findByText('Grandparents');
     expect(screen.getByText('To invite someone, first make a group, then tap Invite someone under it.')).toBeTruthy();

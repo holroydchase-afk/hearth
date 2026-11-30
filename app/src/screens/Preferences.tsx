@@ -7,10 +7,25 @@ import { useApp } from '../state/AppContext';
 import { HELPER_FEATURES } from '../share/helpers';
 import type { NotifyChoice } from '../state/prefs';
 import { Pressable, StyleSheet, View } from 'react-native';
-import { MIN_TARGET, paletteFor, useTheme, type ScreenLook, type ThemeName } from '../ui/theme';
-import { AlertDialog, Button, GroupedSection, Choice, Notice, SystemIcon, Txt } from '../ui/kit';
+import {
+  AlertDialog,
+  Button,
+  Choice,
+  GroupedSection,
+  MIN_TARGET,
+  Notice,
+  paletteFor,
+  type ScreenLook,
+  type ThemeName,
+  Txt,
+  useTheme,
+} from '@holroyd/building-blocks/native';
+import { SystemIcon } from '../ui/SystemIcon';
 
-const EASY: { id: 'on' | 'off'; title: string }[] = [{ id: 'on', title: 'On' }, { id: 'off', title: 'Off' }];
+const EASY: { id: 'on' | 'off'; title: string }[] = [
+  { id: 'on', title: 'On' },
+  { id: 'off', title: 'Off' },
+];
 
 /** RD-78 (DEC-66): Easy view's page under More: one line, then On and Off rows with a check on the current one (like
  *  Light or dark). Picking one changes the tabs and text at once and saves it for this person on this phone. */
@@ -18,11 +33,22 @@ export function EasyView({ heading = false }: { heading?: boolean }) {
   const { prefs, setPrefs } = useApp();
   return (
     <GroupedSection>
-      {heading ? <Txt variant="title2" role="header">Easy view</Txt> : null}
+      {heading ? (
+        <Txt variant="title2" role="header">
+          Easy view
+        </Txt>
+      ) : null}
       <Txt>Bigger words, and a word under each button at the bottom of the screen.</Txt>
       {/* GUX-R11: the same radio rows as Light or dark (kit Choice): an accent check on the picked one, 48 pt+. */}
       {EASY.map((k) => (
-        <Choice key={k.id} kind="radio" label={k.title} title={k.title} checked={prefs.easyView === (k.id === 'on')} onPress={() => setPrefs({ easyView: k.id === 'on' })} />
+        <Choice
+          key={k.id}
+          kind="radio"
+          label={k.title}
+          title={k.title}
+          checked={prefs.easyView === (k.id === 'on')}
+          onPress={() => setPrefs({ easyView: k.id === 'on' })}
+        />
       ))}
     </GroupedSection>
   );
@@ -36,8 +62,10 @@ export function VideosAndData() {
   const { reduceMotion } = useTheme();
   const saving = dataPrefs.saveData === true;
   const blocked = saving || reduceMotion;
-  const line = saving ? 'Off while Save data is on.'
-    : reduceMotion ? 'Off because your phone is set to reduce motion.'
+  const line = saving
+    ? 'Off while Save data is on.'
+    : reduceMotion
+      ? 'Off because your phone is set to reduce motion.'
       : 'Videos in the Feed play quietly, without sound. Tap one to hear it.';
   return (
     <GroupedSection>
@@ -63,7 +91,11 @@ export function VideosAndData() {
 }
 
 const LOOKS: { id: ScreenLook; title: string; detail: string }[] = [
-  { id: 'system', title: 'Same as my phone (Recommended)', detail: 'Light in the day, dark at night if your phone does that.' },
+  {
+    id: 'system',
+    title: 'Same as my phone (Recommended)',
+    detail: 'Light in the day, dark at night if your phone does that.',
+  },
   { id: 'light', title: 'Light screen', detail: 'Dark words on a white screen.' },
   { id: 'dark', title: 'Dark screen', detail: 'Light words on a dark screen. Easier on the eyes at night.' },
 ];
@@ -73,9 +105,21 @@ export function LightOrDark({ heading = true }: { heading?: boolean }) {
   const { prefs, setPrefs } = useApp();
   return (
     <GroupedSection>
-      {heading ? <Txt variant="title2" role="header">Light or dark screen</Txt> : null}
+      {heading ? (
+        <Txt variant="title2" role="header">
+          Light or dark screen
+        </Txt>
+      ) : null}
       {LOOKS.map((l) => (
-        <Choice key={l.id} kind="radio" label={l.title} title={l.title} detail={l.detail} checked={prefs.look === l.id} onPress={() => setPrefs({ look: l.id })} />
+        <Choice
+          key={l.id}
+          kind="radio"
+          label={l.title}
+          title={l.title}
+          detail={l.detail}
+          checked={prefs.look === l.id}
+          onPress={() => setPrefs({ look: l.id })}
+        />
       ))}
     </GroupedSection>
   );
@@ -103,7 +147,11 @@ export function ThemePicker({ heading = true }: { heading?: boolean }) {
   if (!space || space.role !== 'owner') return null;
   return (
     <GroupedSection>
-      {heading ? <Txt variant="title2" role="header">Theme</Txt> : null}
+      {heading ? (
+        <Txt variant="title2" role="header">
+          Theme
+        </Txt>
+      ) : null}
       {THEMES.map((k) => {
         const on = prefs.theme === k.id;
         const swatch = paletteFor('ios', dark, k.id);
@@ -137,14 +185,33 @@ const CHECK = { sf: 'checkmark', md: 'check' };
 
 const styles = StyleSheet.create({
   row: { minHeight: MIN_TARGET + 4, minWidth: MIN_TARGET, flexDirection: 'row', alignItems: 'center', gap: 12 },
-  swatch: { width: MIN_TARGET, height: MIN_TARGET, borderRadius: 12, borderWidth: StyleSheet.hairlineWidth, flexDirection: 'row', overflow: 'hidden' },
+  swatch: {
+    width: MIN_TARGET,
+    height: MIN_TARGET,
+    borderRadius: 12,
+    borderWidth: StyleSheet.hairlineWidth,
+    flexDirection: 'row',
+    overflow: 'hidden',
+  },
   half: { flex: 1 },
 });
 
 const CHOICES: { id: NotifyChoice; title: string; saved: string }[] = [
-  { id: 'push', title: 'A sound on your phone when there are new photos (Recommended)', saved: 'Saved. Your phone will make a sound when there are new photos.' },
-  { id: 'evening', title: "An email every evening with the day's new photos", saved: "Saved. We'll email you every evening when there are new photos." },
-  { id: 'sunday', title: 'An email every Sunday morning', saved: "Saved. We'll email you on Sunday mornings when there are new photos." },
+  {
+    id: 'push',
+    title: 'A sound on your phone when there are new photos (Recommended)',
+    saved: 'Saved. Your phone will make a sound when there are new photos.',
+  },
+  {
+    id: 'evening',
+    title: "An email every evening with the day's new photos",
+    saved: "Saved. We'll email you every evening when there are new photos.",
+  },
+  {
+    id: 'sunday',
+    title: 'An email every Sunday morning',
+    saved: "Saved. We'll email you on Sunday mornings when there are new photos.",
+  },
 ];
 
 export function HowToTell() {
@@ -154,8 +221,12 @@ export function HowToTell() {
   const phoneOnly = isPhoneOnly(session);
   return (
     <GroupedSection>
-      <Txt variant="title2" role="header">How should we tell you about new photos?</Txt>
-      {phoneOnly ? <Txt>You sign in with a text, so Hearth tells you about new photos on this phone, not by email.</Txt> : null}
+      <Txt variant="title2" role="header">
+        How should we tell you about new photos?
+      </Txt>
+      {phoneOnly ? (
+        <Txt>You sign in with a text, so Hearth tells you about new photos on this phone, not by email.</Txt>
+      ) : null}
       {CHOICES.filter((c) => !phoneOnly || c.id === 'push').map((c) => (
         <Choice
           key={c.id}
@@ -165,9 +236,13 @@ export function HowToTell() {
           checked={prefs.notify === c.id}
           onPress={() => {
             setSaved(null);
-            void saveNotify(c.id).then((ok) => setSaved(ok
-              ? { text: c.saved, good: true }
-              : { text: "Didn't save. Check your signal, then tap your choice again.", good: false }));
+            void saveNotify(c.id).then((ok) =>
+              setSaved(
+                ok
+                  ? { text: c.saved, good: true }
+                  : { text: "Didn't save. Check your signal, then tap your choice again.", good: false },
+              ),
+            );
           }}
         />
       ))}
@@ -177,8 +252,16 @@ export function HowToTell() {
 }
 
 const HELPERS = [
-  { feature: HELPER_FEATURES.duplicates, title: 'Set aside repeats', detail: 'The same photo twice, look-alikes, and photos sent in the last 30 days.' },
-  { feature: HELPER_FEATURES.screensBlur, title: 'Set aside screenshots and blurry photos', detail: "Pictures of a phone's screen, and photos that came out blurry." },
+  {
+    feature: HELPER_FEATURES.duplicates,
+    title: 'Set aside repeats',
+    detail: 'The same photo twice, look-alikes, and photos sent in the last 30 days.',
+  },
+  {
+    feature: HELPER_FEATURES.screensBlur,
+    title: 'Set aside screenshots and blurry photos',
+    detail: "Pictures of a phone's screen, and photos that came out blurry.",
+  },
 ];
 
 /** HELP-R6 (R17): the family's owner turns the photo helpers off and on for everyone who shares (DEC-18). */
@@ -189,8 +272,13 @@ export function PhotoHelpers() {
   if (!space || space.role !== 'owner') return null;
   return (
     <GroupedSection>
-      <Txt variant="title2" role="header">Photo helpers</Txt>
-      <Txt tone="muted">When anyone picks 4 or more photos to send, Hearth can set some aside first. Each one has a Put back button. Nothing is deleted from the phone. These switches are for the whole family.</Txt>
+      <Txt variant="title2" role="header">
+        Photo helpers
+      </Txt>
+      <Txt tone="muted">
+        When anyone picks 4 or more photos to send, Hearth can set some aside first. Each one has a Put back button.
+        Nothing is deleted from the phone. These switches are for the whole family.
+      </Txt>
       {HELPERS.map((h) => {
         const on = features.includes(h.feature);
         return (
@@ -221,7 +309,9 @@ export function PhotoHelpers() {
 export function Privacy({ who }: { who: string | null }) {
   return (
     <GroupedSection>
-      <Txt variant="title2" role="header">Keeping your photos private</Txt>
+      <Txt variant="title2" role="header">
+        Keeping your photos private
+      </Txt>
       <Txt>Your photos stay in the United States.</Txt>
       <Txt>No one outside the family can see them. No ads, no strangers.</Txt>
       <Txt>No computer program learns from your photos.</Txt>
@@ -245,7 +335,10 @@ export function SignOut() {
           keep="Stay signed in"
           destroy="Sign out"
           onKeep={() => setAsk(false)}
-          onDestroy={() => { setAsk(false); void signOut(); }}
+          onDestroy={() => {
+            setAsk(false);
+            void signOut();
+          }}
         />
       ) : null}
     </>
@@ -295,14 +388,36 @@ export function ReplyAudience() {
     const before = choice;
     setChoice(c);
     setFailed(false);
-    app.deps.api.setReplyAudience(app.space!.space_id, c).catch(() => { setChoice(before); setFailed(true); });
+    app.deps.api.setReplyAudience(app.space!.space_id, c).catch(() => {
+      setChoice(before);
+      setFailed(true);
+    });
   };
   return (
     <GroupedSection>
-      <Txt variant="title2" role="header">Who reads what family members write</Txt>
-      <Txt tone="muted">For comments and hearts. The kids' parents read them all, and your own replies reach everyone the photo went to. People in the same household, or in the same event, read each other's.</Txt>
-      <Choice kind="radio" label="The parents, plus their own household and events (safest)" title="The parents, plus their own household and events (safest)" detail="A grandparent's comment reaches you, the other parent, and their own household. Never the other side." checked={choice === 'parents'} onPress={() => pick('parents')} />
-      <Choice kind="radio" label="Everyone the photo was shared with" title="Everyone the photo was shared with" detail="Divorced grandparents on the same photo will read each other's comments." checked={choice === 'everyone'} onPress={() => pick('everyone')} />
+      <Txt variant="title2" role="header">
+        Who reads what family members write
+      </Txt>
+      <Txt tone="muted">
+        For comments and hearts. The kids' parents read them all, and your own replies reach everyone the photo went to.
+        People in the same household, or in the same event, read each other's.
+      </Txt>
+      <Choice
+        kind="radio"
+        label="The parents, plus their own household and events (safest)"
+        title="The parents, plus their own household and events (safest)"
+        detail="A grandparent's comment reaches you, the other parent, and their own household. Never the other side."
+        checked={choice === 'parents'}
+        onPress={() => pick('parents')}
+      />
+      <Choice
+        kind="radio"
+        label="Everyone the photo was shared with"
+        title="Everyone the photo was shared with"
+        detail="Divorced grandparents on the same photo will read each other's comments."
+        checked={choice === 'everyone'}
+        onPress={() => pick('everyone')}
+      />
       {failed ? <Notice text="Didn't save. Check your internet and try again." /> : null}
     </GroupedSection>
   );

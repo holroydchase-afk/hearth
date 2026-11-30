@@ -7,8 +7,8 @@ describe('BBI-10 format helpers come from Building Blocks /app-kit', () => {
   const bb = () => require('@holroyd/building-blocks/app-kit');
   const mine = () => require('../ui/format');
 
-  it('BBI-10 shortDate, andList, initialOf, relativeTime, longDay and the month lists are BB', () => {
-    for (const k of ['shortDate', 'andList', 'initialOf', 'relativeTime', 'longDay', 'LONG_MONTHS', 'SHORT_MONTHS']) {
+  it('BBI-10 shortDate, andList, relativeTime, longDay and the month lists are BB', () => {
+    for (const k of ['shortDate', 'andList', 'relativeTime', 'longDay', 'LONG_MONTHS', 'SHORT_MONTHS']) {
       expect(mine()[k]).toBe(bb()[k]);
     }
   });

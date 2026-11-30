@@ -9,7 +9,7 @@
 //     Saying "What they said", "Who said it", "Age then, optional".
 //   - SHARE-U-17: the "Pick who gets it" button (role button, that label) is disabled until the kind's required fields
 //     hold words (spaces alone don't count): Event what + when; News words; Saying words + who. Optional ones may stay blank.
-//   - SHARE-U-18: tapping it shows the photo flow's FaceTile picker (labels "<name>, N people, not picked") with nothing
+//   - SHARE-U-18: tapping it shows the photo flow's AvatarTile picker (labels "<name>, N people, not picked") with nothing
 //     picked, even when a last audience is saved; a pick turns the button into "Send to <names>" (SHARE-PC-9 words).
 //   - SHARE-U-19: Send calls api.createPost once with { kind, space, circleIds, clientId } plus: news caption = the
 //     words; event { what, when: 'YYYY-MM-DD' (the When field typed as 2026-10-31 for now), where: null when blank };
@@ -28,6 +28,7 @@
 //   - SHARE-U-23: every new tap target is labelled and 48 pt+; text through useTheme().type / <Txt> (typeScale lint).
 // DEC-91 (Nov 26, qa-tdd): Share is two steps now (docs/product/SPEC-SHARE-FLOW.md). The helpers below drive step 1's one
 // big box and chips and step 2's tiles; the old field labels map onto them. Superseded tests are rewritten, IDs kept.
+import { FONT } from '../../ui/fonts';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 import React from 'react';
 import { Keyboard, ScrollView, StyleSheet, Text, TextInput } from 'react-native';
@@ -40,14 +41,16 @@ import { FeedScreen } from '../../test/redesignScreens';
 import { expectGrandparentSafe, renderApp, type FixtureUser } from '../../test/renderApp';
 import { eventDay } from '../PostCard';
 import { ShareScreen } from '../ShareScreen';
-import { TYPE } from '../../ui/theme';
+import { TYPE } from '@holroyd/building-blocks/native';
 
 const slow = { timeout: 5000 };
 const DAD = "Grandparents – Dad's side";
 // GUX-SK-R8 (Nov 25): the SHARE-U-21 line's words changed at grandparent-ux's review (Chase's reviewers asked for it);
 // the check is as strict as before (exact words, reachable, 17 pt+). With the age blank (a fresh card) it reads:
 type Inst = ReturnType<typeof screen.getByTestId>;
-const flat = (s: unknown) => (StyleSheet.flatten((typeof s === 'function' ? (s as (p: object) => unknown)({ pressed: false }) : s) as never) ?? {}) as Record<string, unknown>;
+const flat = (s: unknown) =>
+  (StyleSheet.flatten((typeof s === 'function' ? (s as (p: object) => unknown)({ pressed: false }) : s) as never) ??
+    {}) as Record<string, unknown>;
 function wordsIn(root: Inst): string {
   const parts: string[] = [];
   const walk = (c: unknown) => {
@@ -59,7 +62,13 @@ function wordsIn(root: Inst): string {
 }
 const hiddenFromReaders = (node: Inst) => {
   for (let p: Inst | null = node; p; p = p.parent) {
-    if (typeof p.type === 'string' && (p.props.accessibilityElementsHidden === true || p.props.importantForAccessibility === 'no-hide-descendants' || p.props['aria-hidden'] === true)) return true;
+    if (
+      typeof p.type === 'string' &&
+      (p.props.accessibilityElementsHidden === true ||
+        p.props.importantForAccessibility === 'no-hide-descendants' ||
+        p.props['aria-hidden'] === true)
+    )
+      return true;
   }
   return false;
 };
@@ -75,18 +84,32 @@ async function start(opts: { user?: FixtureUser; be?: FakeBackend; kv?: KV } = {
   const pickBulk = jest.fn(async () => ({ assets: [] as PickedAsset[] }));
   const pickPhotos = jest.fn(async () => ({ items: [] }));
   const be = opts.be ?? kindsOn();
-  const r = await renderApp(<ShareScreen />, { user: opts.user ?? 'chase', be, kv: opts.kv, deps: { pickBulk, pickPhotos } });
+  const r = await renderApp(<ShareScreen />, {
+    user: opts.user ?? 'chase',
+    be,
+    kv: opts.kv,
+    deps: { pickBulk, pickPhotos },
+  });
   await screen.findByRole('header', { name: 'New post' }, slow);
   for (const k of Object.keys(chipNow)) delete chipNow[k];
   return { ...r, be };
 }
 
-const isoOf = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+const isoOf = (d: Date) =>
+  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 const TODAY_ISO = isoOf(new Date());
 const KINDS = {
-  event: { label: 'Add an event', required: { "What's happening": 'Pumpkin patch', 'What day': TODAY_ISO }, optional: { 'Where, optional': '' } },
+  event: {
+    label: 'Add an event',
+    required: { "What's happening": 'Pumpkin patch', 'What day': TODAY_ISO },
+    optional: { 'Where, optional': '' },
+  },
   news: { label: 'Share news', required: { 'Your news': 'Leo lost his first tooth' }, optional: {} },
-  saying: { label: 'Add a saying', required: { 'What they said': 'Pawpaw, your beard is a cloud', 'Who said it': 'Leo' }, optional: { 'Age then, optional': '' } },
+  saying: {
+    label: 'Add a saying',
+    required: { 'What they said': 'Pawpaw, your beard is a cloud', 'Who said it': 'Leo' },
+    optional: { 'Age then, optional': '' },
+  },
 } as const;
 type K = keyof typeof KINDS;
 const ALL: K[] = ['event', 'news', 'saying'];
@@ -113,7 +136,8 @@ const type = (label: string, v: string) => {
   if (WORDS_LABELS.includes(label)) return fireEvent.changeText(wordsBox(), v);
   if (label === 'What day') return pickDay(v);
   const c = CHIP[label]!;
-  if (!screen.queryByLabelText(c.input)) fireEvent.press(screen.getByRole('button', { name: chipNow[label] ?? c.start }));
+  if (!screen.queryByLabelText(c.input))
+    fireEvent.press(screen.getByRole('button', { name: chipNow[label] ?? c.start }));
   fireEvent.changeText(screen.getByLabelText(c.input), v);
   chipNow[label] = v.trim() ? c.value(v.trim()) : c.start;
 };
@@ -125,7 +149,13 @@ const fill = (k: K, extra: Record<string, string> = {}) => {
 };
 const emptyAgain = async () => {
   // DEC-91: a sent page first, then "Share another" gives the empty card.
-  await waitFor(() => expect(screen.queryByTestId('share-kinds') ?? screen.queryByRole('button', { name: 'Share another' })).toBeTruthy(), slow);
+  await waitFor(
+    () =>
+      expect(
+        screen.queryByTestId('share-kinds') ?? screen.queryByRole('button', { name: 'Share another' }),
+      ).toBeTruthy(),
+    slow,
+  );
   const another = screen.queryByRole('button', { name: 'Share another' });
   if (another) fireEvent.press(another);
   await screen.findByTestId('share-kinds', {}, slow);
@@ -164,7 +194,9 @@ describe('SHARE-U-17 (DEC-91) "Next: who gets it" opens up only when the require
 describe('SHARE-U-18 (DEC-91) step 2 is the same who-gets-it picker as photos, nothing pre-picked (SHARE-U-3, DEC-73/79)', () => {
   for (const k of ALL) {
     it(`SHARE-U-18 (DEC-91) ${k}: the group tiles show on step 2, none picked even with a saved last audience; a pick names the people on Send`, async () => {
-      const kv = memoryKV({ [`hearth.lastAudience.v1.${FIXTURE.users.chase.id}`]: JSON.stringify([FIXTURE.circles.dadSide.id]) });
+      const kv = memoryKV({
+        [`hearth.lastAudience.v1.${FIXTURE.users.chase.id}`]: JSON.stringify([FIXTURE.circles.dadSide.id]),
+      });
       await start({ kv });
       await openKind(k);
       expect(tiles()).toHaveLength(0); // the picker is on step 2, behind the button
@@ -172,7 +204,11 @@ describe('SHARE-U-18 (DEC-91) step 2 is the same who-gets-it picker as photos, n
       fireEvent.press(pickBtn());
       await screen.findByRole('header', { name: 'Who gets it?' }, slow);
       await waitFor(() => expect(tiles().length).toBe(3), slow);
-      for (const t of tiles()) expect({ t: t.props.accessibilityLabel, picked: !!t.props.accessibilityState?.selected }).toEqual({ t: t.props.accessibilityLabel, picked: false });
+      for (const t of tiles())
+        expect({ t: t.props.accessibilityLabel, picked: !!t.props.accessibilityState?.selected }).toEqual({
+          t: t.props.accessibilityLabel,
+          picked: false,
+        });
       fireEvent.press(screen.getByLabelText(new RegExp(`^${DAD}, \\d+ people, not picked$`)));
       expect(screen.getByRole('button', { name: 'Send to Grandma Jo and Grandpa Earl' })).toBeTruthy();
     });
@@ -225,7 +261,9 @@ describe('SHARE-U-19 Send makes exactly one post of that kind, published with no
     fireEvent.press(send);
     fireEvent.press(send);
     await emptyAgain();
-    await act(async () => { await new Promise((r) => setTimeout(r, 50)); });
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 50));
+    });
     expect(Object.keys(be.state.posts).length).toBe(before + 1);
   });
 
@@ -234,7 +272,12 @@ describe('SHARE-U-19 Send makes exactly one post of that kind, published with no
     const before = Object.keys(be.state.posts).length;
     const create = jest.spyOn(be, 'createPost');
     const real = be.publishPost.bind(be);
-    jest.spyOn(be, 'publishPost').mockImplementationOnce(() => { throw new ApiError('NETWORK'); }).mockImplementation(real);
+    jest
+      .spyOn(be, 'publishPost')
+      .mockImplementationOnce(() => {
+        throw new ApiError('NETWORK');
+      })
+      .mockImplementation(real);
     fireEvent.press(await toSend('news'));
     await screen.findByRole('alert', {}, slow);
     await backToWords(); // DEC-91: the notice sits on step 2; Back shows the kept words, Next keeps the pick
@@ -253,16 +296,37 @@ describe('SHARE-U-19 Send makes exactly one post of that kind, published with no
 /** A kind post made through the API the way Share will make it (Chase, to Dad's side: Chase, Jo, Earl). */
 async function seedKind(be: FakeBackend, k: K): Promise<string> {
   const api = be.clientFor(FIXTURE.users.chase.id);
-  const base = { clientId: uuid(), space: FIXTURE.space.id, circleIds: [FIXTURE.circles.dadSide.id], title: null, takenAt: null };
-  const id = k === 'news'
-    ? await api.createPost({ ...base, kind: 'news', caption: 'Leo lost his first tooth' })
-    : k === 'event'
-      ? await api.createPost({ ...base, kind: 'event', caption: null, event: { what: 'Pumpkin patch', when: '2026-10-31', where: 'Grandpa Earl’s farm' } })
-      : await api.createPost({ ...base, kind: 'saying', caption: null, saying: { words: 'Pawpaw, your beard is a cloud', who: 'Leo', age: 4 } });
+  const base = {
+    clientId: uuid(),
+    space: FIXTURE.space.id,
+    circleIds: [FIXTURE.circles.dadSide.id],
+    title: null,
+    takenAt: null,
+  };
+  const id =
+    k === 'news'
+      ? await api.createPost({ ...base, kind: 'news', caption: 'Leo lost his first tooth' })
+      : k === 'event'
+        ? await api.createPost({
+            ...base,
+            kind: 'event',
+            caption: null,
+            event: { what: 'Pumpkin patch', when: '2026-10-31', where: 'Grandpa Earl’s farm' },
+          })
+        : await api.createPost({
+            ...base,
+            kind: 'saying',
+            caption: null,
+            saying: { words: 'Pawpaw, your beard is a cloud', who: 'Leo', age: 4 },
+          });
   await api.publishPost(id);
   return id;
 }
-const MAIN: Record<K, string> = { news: 'Leo lost his first tooth', event: 'Pumpkin patch', saying: 'Pawpaw, your beard is a cloud' };
+const MAIN: Record<K, string> = {
+  news: 'Leo lost his first tooth',
+  event: 'Pumpkin patch',
+  saying: 'Pawpaw, your beard is a cloud',
+};
 
 describe('SHARE-U-20 the post in Feed: a large-type card for its kind, the names line, no photo frame (SHARE-U-6)', () => {
   for (const k of ALL) {
@@ -291,7 +355,7 @@ describe('SHARE-U-20 the post in Feed: a large-type card for its kind, the names
     });
   }
 
-  it('SHARE-U-20 Nana Ruth (outside Dad\'s side) gets none of the three, in her feed or on screen', async () => {
+  it("SHARE-U-20 Nana Ruth (outside Dad's side) gets none of the three, in her feed or on screen", async () => {
     const be = kindsOn();
     const ids = [await seedKind(be, 'news'), await seedKind(be, 'event'), await seedKind(be, 'saying')];
     const feed = await be.clientFor(FIXTURE.users.ruth.id).getFeed({ space: FIXTURE.space.id });
@@ -313,7 +377,8 @@ describe('SHARE-U-21 (DEC-91) PRIV-VC-D1 the Saying says who will see who said i
     const line = screen.getByTestId('share-summary');
     expect(hiddenFromReaders(line)).toBe(false);
     expect(wordsIn(line)).toContain('these words and who said them');
-    for (const t of line.findAll((x: Inst) => x.type === Text) as Inst[]) expect(Number(flat(t.props.style).fontSize ?? 0)).toBeGreaterThanOrEqual(17);
+    for (const t of line.findAll((x: Inst) => x.type === Text) as Inst[])
+      expect(Number(flat(t.props.style).fontSize ?? 0)).toBeGreaterThanOrEqual(17);
   });
   for (const k of ['event', 'news'] as const) {
     it(`SHARE-U-21 (DEC-91) the ${k} summary does not show the saying line`, async () => {
@@ -337,7 +402,9 @@ describe('SHARE-U-22 a refusal shows a plain notice and keeps every word (A1)', 
     for (const k of ['event', 'saying'] as const) {
       it(`SHARE-U-22 (DEC-91) ${name} on ${k}: a notice that says the words were kept; the card and its words stay; nothing published`, async () => {
         const { be } = await start();
-        jest.spyOn(be, 'createPost').mockImplementation(() => { throw err; });
+        jest.spyOn(be, 'createPost').mockImplementation(() => {
+          throw err;
+        });
         const publish = jest.spyOn(be, 'publishPost');
         fireEvent.press(await toSend(k));
         const notice = await screen.findByRole('alert', {}, slow);
@@ -387,7 +454,14 @@ describe('SHARE-U-22 (DEC-91) guards: the age takes digits only, and every exist
   }
 
   it('SHARE-U-22 Notice (kit, shared): an existing photo-flow notice (denied photos) is still one alert holding its words, with its OK button outside it', async () => {
-    await renderApp(<ShareScreen />, { user: 'chase', be: kindsOn(), deps: { pickBulk: jest.fn(async () => ({ denied: true as const })), pickPhotos: jest.fn(async () => ({ items: [] })) } });
+    await renderApp(<ShareScreen />, {
+      user: 'chase',
+      be: kindsOn(),
+      deps: {
+        pickBulk: jest.fn(async () => ({ denied: true as const })),
+        pickPhotos: jest.fn(async () => ({ items: [] })),
+      },
+    });
     await screen.findByRole('header', { name: 'New post' }, slow);
     fireEvent.press(screen.getByRole('button', { name: /^Add photos( or videos)?, up to \d+ at a time$/ }));
     const alerts = await screen.findAllByRole('alert', {}, slow);
@@ -419,12 +493,17 @@ describe('SHARE-U-22 (DEC-91) guards: the age takes digits only, and every exist
 //   - R10: kind card field underlines are c.tabLine. R11: Cancel on a card with words asks first (AlertDialog).
 const GUX_DAY = 'Type the day as year-month-day, like 2026-12-24. Your words are kept.';
 const GUX_DAY_SERVER = 'The day needs to look like 2026-12-24. Your words are kept.';
-const GUX_AUTH = "You're signed out, so this didn't send. Signing in again clears this card, so copy your words first if you need them.";
+const GUX_AUTH =
+  "You're signed out, so this didn't send. Signing in again clears this card, so copy your words first if you need them.";
 const GUX_OFF = "This can't be sent right now. Your words are kept. Tap Cancel, or ask whoever set up your family.";
 type Mocked = jest.Mock & { mock: { calls: unknown[][] } };
 const scrollProto = ScrollView.prototype as unknown as { scrollTo: Mocked; scrollToEnd: Mocked };
-const clearScroll = () => { scrollProto.scrollTo.mockClear(); scrollProto.scrollToEnd.mockClear(); };
-const scrolledToTop = () => scrollProto.scrollTo.mock.calls.some((c) => Number((c[0] as { y?: number } | undefined)?.y ?? -1) === 0);
+const clearScroll = () => {
+  scrollProto.scrollTo.mockClear();
+  scrollProto.scrollToEnd.mockClear();
+};
+const scrolledToTop = () =>
+  scrollProto.scrollTo.mock.calls.some((c) => Number((c[0] as { y?: number } | undefined)?.y ?? -1) === 0);
 
 describe('GUX-SK-R1 (DEC-91) Event "What day": picked on the day sheet, so a bad typed day can no longer happen', () => {
   it('GUX-SK-R1 (DEC-91) the chip is "Pick a day" (not "When", not a typed field with "Like 2026-12-24"); no day text input exists', async () => {
@@ -445,7 +524,9 @@ describe('GUX-SK-R1 (DEC-91) Event "What day": picked on the day sheet, so a bad
   });
   it('GUX-SK-R1 a 23514 from the server says exactly how the day should look', async () => {
     const { be } = await start();
-    jest.spyOn(be, 'createPost').mockImplementation(() => { throw new ApiError('23514', 'an event needs a real date'); });
+    jest.spyOn(be, 'createPost').mockImplementation(() => {
+      throw new ApiError('23514', 'an event needs a real date');
+    });
     fireEvent.press(await toSend('event'));
     expect(wordsIn(await screen.findByRole('alert', {}, slow))).toBe(GUX_DAY_SERVER);
   });
@@ -454,7 +535,9 @@ describe('GUX-SK-R1 (DEC-91) Event "What day": picked on the day sheet, so a bad
 describe('GUX-SK-R2 (DEC-91) every notice scrolls to the top (the local age and day notices are gone with the typed fields)', () => {
   it('GUX-SK-R2 a server notice (42501) on step 2 scrolls the page to the top', async () => {
     const { be } = await start();
-    jest.spyOn(be, 'createPost').mockImplementation(() => { throw new ApiError('42501', 'post_kinds_off'); });
+    jest.spyOn(be, 'createPost').mockImplementation(() => {
+      throw new ApiError('42501', 'post_kinds_off');
+    });
     const send = await toSend('news');
     clearScroll();
     fireEvent.press(send);
@@ -507,7 +590,9 @@ describe('GUX-SK-R5 / R6 exact words for signed out and switched off', () => {
     for (const k of ['event', 'news'] as const) {
       it(`${name} on ${k}: the notice reads exactly "${want}"`, async () => {
         const { be } = await start();
-        jest.spyOn(be, 'createPost').mockImplementation(() => { throw err; });
+        jest.spyOn(be, 'createPost').mockImplementation(() => {
+          throw err;
+        });
         fireEvent.press(await toSend(k));
         expect(wordsIn(await screen.findByRole('alert', {}, slow))).toBe(want);
       });
@@ -540,7 +625,9 @@ describe('GUX-SK-R8 (DEC-91) the Saying summary names the words, who said them, 
       fireEvent.press(pickBtn());
       await screen.findByRole('header', { name: 'Who gets it?' }, slow);
       fireEvent.press(screen.getByLabelText(new RegExp(`^${DAD}, \\d+ people, not picked$`)));
-      expect(wordsIn(screen.getByTestId('share-summary'))).toContain(age ? 'these words, who said them, and the age' : 'these words and who said them');
+      expect(wordsIn(screen.getByTestId('share-summary'))).toContain(
+        age ? 'these words, who said them, and the age' : 'these words and who said them',
+      );
       unmount();
     }
   });
@@ -551,10 +638,14 @@ describe('GUX-SK-R9 (P2) kind tile words are type.headline', () => {
     it(`GUX-SK-R9 Easy view ${easy ? 'on' : 'off'}: Event, News and Saying words are headline (${easy ? 21 : 17} pt, SemiBold)`, async () => {
       const kv = memoryKV({ [`hearth.prefs.v1.${FIXTURE.users.chase.id}`]: JSON.stringify({ easyView: easy }) });
       await start({ kv });
-      const want = TYPE[easy ? 'easy' : 'standard'].headline;
+      const want = TYPE[easy ? 'easy' : 'standard'].headline; // the spec carries the weight; the theme adds Hearth's family
       for (const k of ALL) {
         const s = flat(screen.getByTestId(`share-kind-word-${k}`).props.style);
-        expect({ k, size: s.fontSize, family: s.fontFamily }).toEqual({ k, size: want.fontSize, family: want.fontFamily });
+        expect({ k, size: s.fontSize, family: s.fontFamily }).toEqual({
+          k,
+          size: want.fontSize,
+          family: want.weight === 'semibold' ? FONT.semibold : FONT.regular,
+        });
       }
     });
   }
@@ -613,13 +704,19 @@ describe('GUX-SK-R11 (P2) Cancel on a card with words asks first', () => {
 // PRIV-SK-R2 (P2, accepted until milestone 7): a committed draft left behind by (a)/(b) is not cleaned up; not tested.
 const MOM = "Grandparents – Mom's side";
 const sendBtn = () => screen.getByRole('button', { name: /^Send to / });
-const tile = (name: string, picked: boolean) => screen.getByLabelText(new RegExp(`^${name}, \\d+ people, ${picked ? '' : 'not '}picked$`));
-const published = (be: FakeBackend) => Object.values(be.state.posts).filter((p) => p.status === 'published' && !p.deleted);
+const tile = (name: string, picked: boolean) =>
+  screen.getByLabelText(new RegExp(`^${name}, \\d+ people, ${picked ? '' : 'not '}picked$`));
+const published = (be: FakeBackend) =>
+  Object.values(be.state.posts).filter((p) => p.status === 'published' && !p.deleted);
 /** createPost writes the post on the server, then the reply never arrives (the phone sees NETWORK). */
 const commitThenLose = (be: FakeBackend) => {
   const real = be.createPost.bind(be);
-  return jest.spyOn(be, 'createPost')
-    .mockImplementationOnce((u, a) => { real(u, a); throw new ApiError('NETWORK'); })
+  return jest
+    .spyOn(be, 'createPost')
+    .mockImplementationOnce((u, a) => {
+      real(u, a);
+      throw new ApiError('NETWORK');
+    })
     .mockImplementation(real);
 };
 
@@ -628,7 +725,12 @@ describe('PRIV-SK-R1 (P1) Send again never publishes the old groups or the old w
     const { be } = await start();
     const before = new Set(published(be).map((p) => p.id));
     const real = be.publishPost.bind(be);
-    jest.spyOn(be, 'publishPost').mockImplementationOnce(() => { throw new ApiError('NETWORK'); }).mockImplementation(real);
+    jest
+      .spyOn(be, 'publishPost')
+      .mockImplementationOnce(() => {
+        throw new ApiError('NETWORK');
+      })
+      .mockImplementation(real);
     fireEvent.press(await toSend('news')); // to Dad's side: Chase, Jo, Earl
     await screen.findByRole('alert', {}, slow);
     fireEvent.press(tile(DAD, true));
@@ -637,13 +739,17 @@ describe('PRIV-SK-R1 (P1) Send again never publishes the old groups or the old w
     fireEvent.press(sendBtn());
     await emptyAgain();
     const mine = published(be).filter((p) => !before.has(p.id));
-    expect(mine.map((p) => ({ caption: p.caption, circles: [...p.circles].sort() })))
-      .toEqual([{ caption: 'Leo lost his first tooth', circles: [FIXTURE.circles.momSide.id] }]);
+    expect(mine.map((p) => ({ caption: p.caption, circles: [...p.circles].sort() }))).toEqual([
+      { caption: 'Leo lost his first tooth', circles: [FIXTURE.circles.momSide.id] },
+    ]);
     const id = mine[0]!.id;
     // Both directions: Ruth (Mom's side, the new pick) gets it; Grandpa Earl (Dad's side only, the old pick) does not.
     const ruth = await be.clientFor(FIXTURE.users.ruth.id).getFeed({ space: FIXTURE.space.id });
     const earl = await be.clientFor(FIXTURE.users.earl.id).getFeed({ space: FIXTURE.space.id });
-    expect({ ruth: ruth.some((p) => p.post_id === id), earl: earl.some((p) => p.post_id === id) }).toEqual({ ruth: true, earl: false });
+    expect({ ruth: ruth.some((p) => p.post_id === id), earl: earl.some((p) => p.post_id === id) }).toEqual({
+      ruth: true,
+      earl: false,
+    });
   });
 
   it('PRIV-SK-R1 (b) createPost commits but its reply is lost, the parent edits the words, Send: the new words are published, never the old', async () => {
@@ -658,7 +764,9 @@ describe('PRIV-SK-R1 (P1) Send again never publishes the old groups or the old w
     fireEvent.press(sendBtn());
     await emptyAgain();
     const mine = published(be).filter((p) => !before.has(p.id));
-    expect(mine.map((p) => ({ caption: p.caption, circles: p.circles }))).toEqual([{ caption: 'Leo lost his second tooth', circles: [FIXTURE.circles.dadSide.id] }]);
+    expect(mine.map((p) => ({ caption: p.caption, circles: p.circles }))).toEqual([
+      { caption: 'Leo lost his second tooth', circles: [FIXTURE.circles.dadSide.id] },
+    ]);
     expect(published(be).filter((p) => p.caption === 'Leo lost his first tooth')).toEqual([]);
   });
 
@@ -673,6 +781,8 @@ describe('PRIV-SK-R1 (P1) Send again never publishes the old groups or the old w
     expect(new Set(create.mock.calls.map((c) => c[1].clientId)).size).toBe(1);
     expect(Object.keys(be.state.posts).length).toBe(before + 1);
     const mine = Object.values(be.state.posts).filter((p) => p.client_id === create.mock.calls[0]![1].clientId);
-    expect(mine.map((p) => ({ caption: p.caption, status: p.status }))).toEqual([{ caption: 'Leo lost his first tooth', status: 'published' }]);
+    expect(mine.map((p) => ({ caption: p.caption, status: p.status }))).toEqual([
+      { caption: 'Leo lost his first tooth', status: 'published' },
+    ]);
   });
 });

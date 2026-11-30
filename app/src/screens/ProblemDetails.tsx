@@ -6,11 +6,20 @@
 import * as Clipboard from 'expo-clipboard';
 import React, { useState, useSyncExternalStore } from 'react';
 import { View } from 'react-native';
-import { debugEnabled, entryLines, problems, problemText, subscribeProblems, type ProblemEntry } from '../errors/problemLog';
-import { Button, Card, Txt } from '../ui/kit';
+import {
+  debugEnabled,
+  entryLines,
+  problems,
+  problemText,
+  subscribeProblems,
+  type ProblemEntry,
+} from '../errors/problemLog';
+import { Button, Card, Txt } from '@holroyd/building-blocks/native';
 
 let snapshot: ProblemEntry[] = problems();
-subscribeProblems(() => { snapshot = problems(); });
+subscribeProblems(() => {
+  snapshot = problems();
+});
 const getSnapshot = () => snapshot;
 
 function useProblems(): ProblemEntry[] {
@@ -25,7 +34,12 @@ function CopyForClaude({ text }: { text: string }) {
         label="Copy problem details for Claude"
         text="Copy for Claude"
         variant="secondary"
-        onPress={() => { void Clipboard.setStringAsync(text).then(() => setCopied(true), () => setCopied(false)); }}
+        onPress={() => {
+          void Clipboard.setStringAsync(text).then(
+            () => setCopied(true),
+            () => setCopied(false),
+          );
+        }}
       />
       {copied ? <Txt role="alert">Copied. Paste it to Claude.</Txt> : null}
     </>

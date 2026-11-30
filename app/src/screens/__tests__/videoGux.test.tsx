@@ -15,14 +15,34 @@ import { MediaCache } from '../../media/cache';
 import { useApp } from '../../state/AppContext';
 import { renderApp } from '../../test/renderApp';
 import { seedVideoPost } from '../../test/seed';
-import * as themeMod from '../../ui/theme';
-import { LookContext, contrast, paletteFor } from '../../ui/theme';
+import { ThemeOverride } from '../../ui/hearthTheme';
+import { contrast, paletteFor } from '@holroyd/building-blocks/native';
 
-// qa-tdd, Nov 18: loops every theme through ThemeContext (RD-95/97, DEC-68) instead of the family color.
+// qa-tdd, Nov 18: loops every theme through the theme setting (RD-95/97, DEC-68) instead of the family color.
 // qa-tdd, Nov 23: FRUIT-1 (DEC-80) replaces the three DEC-68 themes with Paper plus nine fruits.
-type ColorName = 'paper' | 'avocado' | 'pomegranate' | 'blood-orange' | 'kiwi' | 'fig' | 'dragon-fruit' | 'watermelon' | 'beet' | 'red-cabbage';
-const COLOR_NAMES: ColorName[] = ['paper', 'avocado', 'pomegranate', 'blood-orange', 'kiwi', 'fig', 'dragon-fruit', 'watermelon', 'beet', 'red-cabbage'];
-const ThemeCtx = ((themeMod as Record<string, unknown>).ThemeContext ?? React.createContext('paper')) as React.Context<string>;
+type ColorName =
+  | 'paper'
+  | 'avocado'
+  | 'pomegranate'
+  | 'blood-orange'
+  | 'kiwi'
+  | 'fig'
+  | 'dragon-fruit'
+  | 'watermelon'
+  | 'beet'
+  | 'red-cabbage';
+const COLOR_NAMES: ColorName[] = [
+  'paper',
+  'avocado',
+  'pomegranate',
+  'blood-orange',
+  'kiwi',
+  'fig',
+  'dragon-fruit',
+  'watermelon',
+  'beet',
+  'red-cabbage',
+];
 const pfTheme = paletteFor as unknown as (o: string, d: boolean, n?: string) => ReturnType<typeof paletteFor>;
 import { PhotosScreen } from '../PhotosScreen';
 import { TimelineScreen } from '../TimelineScreen';
@@ -36,7 +56,9 @@ type WithVideo = { videoUri(postId: string, mediaId: string): Promise<string> };
 let videoUri: jest.SpyInstance<Promise<string>, [string, string]>;
 beforeEach(() => {
   players().length = 0;
-  videoUri = jest.spyOn(MediaCache.prototype as unknown as WithVideo, 'videoUri').mockResolvedValue('file:///cache/video/clip.mp4');
+  videoUri = jest
+    .spyOn(MediaCache.prototype as unknown as WithVideo, 'videoUri')
+    .mockResolvedValue('file:///cache/video/clip.mp4');
 });
 afterEach(() => jest.restoreAllMocks());
 
@@ -66,7 +88,8 @@ describe('GUX-R1 the whole poster plays where there is nothing else to open', ()
   it('GUX-R1 By date (TimelineScreen): the whole poster is one "Play video" button that opens the player', async () => {
     const { be } = await family();
     // TimelineScreen needs the family loaded first, as PhotosScreen does when it opens By date.
-    const WhenReady = () => (useApp().status === 'ready' ? <TimelineScreen startAt={null} onClose={jest.fn()} /> : null);
+    const WhenReady = () =>
+      useApp().status === 'ready' ? <TimelineScreen startAt={null} onClose={jest.fn()} /> : null;
     await renderApp(<WhenReady />, { be, user: 'jo' });
     await expectWholePosterIsPlay();
   });
@@ -84,7 +107,10 @@ describe('GUX-R1 the whole poster plays where there is nothing else to open', ()
 // ---- GUX-R2 ----
 type Node = ReturnType<typeof screen.UNSAFE_getAllByType>[number];
 const flat = (style: unknown) =>
-  (StyleSheet.flatten(typeof style === 'function' ? style({ pressed: false, hovered: false }) : style) ?? {}) as Record<string, unknown>;
+  (StyleSheet.flatten(typeof style === 'function' ? style({ pressed: false, hovered: false }) : style) ?? {}) as Record<
+    string,
+    unknown
+  >;
 const HEX = /^#[0-9A-Fa-f]{6}$/;
 
 /** The nearest ancestor with a solid background. */
@@ -99,7 +125,11 @@ function backgroundOf(n: Node): string | null {
 /** The player's full-screen surface: the first thing with a background inside its Modal. */
 function playerRoot(): Node {
   const modal = screen.UNSAFE_getByType(Modal);
-  return (modal.findAll((n: Node) => typeof n.type === 'string' && typeof flat(n.props.style).backgroundColor === 'string') as Node[])[0]!;
+  return (
+    modal.findAll(
+      (n: Node) => typeof n.type === 'string' && typeof flat(n.props.style).backgroundColor === 'string',
+    ) as Node[]
+  )[0]!;
 }
 
 /** Every word inside the player (the modal) against the background it sits on. */
@@ -111,36 +141,63 @@ function playerTextPairs(): { text: string; fg: unknown; bg: string | null }[] {
 }
 
 function Light({ color, children }: { color: ColorName; children: React.ReactNode }) {
-  return <LookContext.Provider value="light"><ThemeCtx.Provider value={color}>{children}</ThemeCtx.Provider></LookContext.Provider>;
+  return (
+    <ThemeOverride theme={color} dark={false}>
+      {children}
+    </ThemeOverride>
+  );
 }
 
-describe('GUX-R2 the player is always dark, on the palette\'s own background, and its words read', () => {
+describe("GUX-R2 the player is always dark, on the palette's own background, and its words read", () => {
   // engineer, flagged for qa-tdd: title only; the dark bg is warm near-black #14100D since RD-85 (DEC-67).
-  it.each(COLOR_NAMES)('GUX-R2 %s, phone in light mode: player background is the dark palette bg (the theme\'s own dark page, RD-95); every word >= 4.5:1', async (color) => {
-    const dark = pfTheme('ios', true, color);
-    const { be, v } = await family();
-    await renderApp(<Light color={color}><ViewerScreen postId={v.id} index={0} /></Light>, { be, user: 'jo' });
-    fireEvent.press(await screen.findByRole('button', { name: 'Play video' }));
-    await screen.findByTestId('expo-video-view');
-    const root = playerRoot();
-    expect(flat(root.props.style).backgroundColor).toBe(dark.bg);
-    const pairs = playerTextPairs();
-    expect(pairs.length).toBeGreaterThan(0);
-    for (const p of pairs) {
-      const ok = typeof p.fg === 'string' && HEX.test(p.fg) && typeof p.bg === 'string' && HEX.test(p.bg) && contrast(p.fg, p.bg) >= 4.5;
-      expect({ ...p, ok }).toEqual({ ...p, ok: true });
-    }
-  });
+  it.each(COLOR_NAMES)(
+    "GUX-R2 %s, phone in light mode: player background is the dark palette bg (the theme's own dark page, RD-95); every word >= 4.5:1",
+    async (color) => {
+      const dark = pfTheme('ios', true, color);
+      const { be, v } = await family();
+      await renderApp(
+        <Light color={color}>
+          <ViewerScreen postId={v.id} index={0} />
+        </Light>,
+        { be, user: 'jo' },
+      );
+      fireEvent.press(await screen.findByRole('button', { name: 'Play video' }));
+      await screen.findByTestId('expo-video-view');
+      const root = playerRoot();
+      expect(flat(root.props.style).backgroundColor).toBe(dark.bg);
+      const pairs = playerTextPairs();
+      expect(pairs.length).toBeGreaterThan(0);
+      for (const p of pairs) {
+        const ok =
+          typeof p.fg === 'string' &&
+          HEX.test(p.fg) &&
+          typeof p.bg === 'string' &&
+          HEX.test(p.bg) &&
+          contrast(p.fg, p.bg) >= 4.5;
+        expect({ ...p, ok }).toEqual({ ...p, ok: true });
+      }
+    },
+  );
 
-  it.each(COLOR_NAMES)('GUX-R2 %s, light mode, the can\'t-play words and Try again read too', async (color) => {
+  it.each(COLOR_NAMES)("GUX-R2 %s, light mode, the can't-play words and Try again read too", async (color) => {
     const { be, v } = await family();
     videoUri.mockRejectedValue(new Error('offline'));
-    await renderApp(<Light color={color}><ViewerScreen postId={v.id} index={0} /></Light>, { be, user: 'jo' });
+    await renderApp(
+      <Light color={color}>
+        <ViewerScreen postId={v.id} index={0} />
+      </Light>,
+      { be, user: 'jo' },
+    );
     fireEvent.press(await screen.findByRole('button', { name: 'Play video' }));
     await screen.findByRole('button', { name: 'Try again' });
     expect(flat(playerRoot().props.style).backgroundColor).toBe(pfTheme('ios', true, color).bg);
     for (const p of playerTextPairs()) {
-      const ok = typeof p.fg === 'string' && HEX.test(p.fg) && typeof p.bg === 'string' && HEX.test(p.bg) && contrast(p.fg, p.bg) >= 4.5;
+      const ok =
+        typeof p.fg === 'string' &&
+        HEX.test(p.fg) &&
+        typeof p.bg === 'string' &&
+        HEX.test(p.bg) &&
+        contrast(p.fg, p.bg) >= 4.5;
       expect({ ...p, ok }).toEqual({ ...p, ok: true });
     }
   });
@@ -173,8 +230,9 @@ describe('GUX-R3 one tap plays with sound; nothing plays before it', () => {
   });
 });
 
-describe('GUX-R4 the can\'t-play words say who to call', () => {
-  const words = (who: string | null) => `This video won't play right now. It may be the signal. Tap Try again${who ? `, or call ${who}` : ''}.`;
+describe("GUX-R4 the can't-play words say who to call", () => {
+  const words = (who: string | null) =>
+    `This video won't play right now. It may be the signal. Tap Try again${who ? `, or call ${who}` : ''}.`;
 
   it('GUX-R4 a grandparent is told to call the person who invited her (her helper)', async () => {
     const { be, v } = await family();

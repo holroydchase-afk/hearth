@@ -16,8 +16,18 @@ export function preparedFixture(): Prepared {
   const display = new Uint8Array(800).map((_, i) => (i * 5) & 0xff);
   const thumb = new Uint8Array(120).map((_, i) => (i * 9) & 0xff);
   return {
-    spec: { kind: 'photo', mime_type: 'image/jpeg', width: 2048, height: 1536, duration_ms: null, byte_size: encryptedSize(display.length), thumb_byte_size: encryptedSize(thumb.length), exif_stripped: true },
-    display, thumb,
+    spec: {
+      kind: 'photo',
+      mime_type: 'image/jpeg',
+      width: 2048,
+      height: 1536,
+      duration_ms: null,
+      byte_size: encryptedSize(display.length),
+      thumb_byte_size: encryptedSize(thumb.length),
+      exif_stripped: true,
+    },
+    display,
+    thumb,
   };
 }
 
@@ -30,7 +40,19 @@ export type SeedDataPrefs = { autoplay?: boolean; saveData?: boolean | null };
 /** `userId`: sign in as an account made in the test (a phone account, BETA-SMS) instead of a fixture user.
  *  `dataPrefs`: what this phone has saved for Videos and data. By default the phone was already asked the Save data
  *  question and said No (so older tests never meet DATA-1's question); `dataPrefs: null` is a fresh install. */
-export async function renderApp(ui: ReactElement, opts: { user?: FixtureUser | null; userId?: string; be?: FakeBackend; kv?: KV; deps?: Partial<AppDeps>; fixture?: FixtureOptions; waitReady?: boolean; dataPrefs?: SeedDataPrefs | null } = {}) {
+export async function renderApp(
+  ui: ReactElement,
+  opts: {
+    user?: FixtureUser | null;
+    userId?: string;
+    be?: FakeBackend;
+    kv?: KV;
+    deps?: Partial<AppDeps>;
+    fixture?: FixtureOptions;
+    waitReady?: boolean;
+    dataPrefs?: SeedDataPrefs | null;
+  } = {},
+) {
   const be = opts.be ?? FakeBackend.withFixture(opts.fixture);
   const user = opts.userId ?? (opts.user === undefined ? 'jo' : opts.user);
   be.state.appSession = opts.userId ?? (user ? FIXTURE.users[user as FixtureUser].id : null);
@@ -40,12 +62,25 @@ export async function renderApp(ui: ReactElement, opts: { user?: FixtureUser | n
     await kv.setItem(DATA_PREFS_KEY, JSON.stringify({ autoplay: true, saveData: false, ...opts.dataPrefs }));
   }
   // SHARE-PC-11 (DEC-73): Send lands on Feed through nav.goFeed().
-  const nav: jest.Mocked<Nav> = { openViewer: jest.fn(), close: jest.fn(), goPhotos: jest.fn(), goFeed: jest.fn(), goSignIn: jest.fn(), goJoin: jest.fn() };
+  const nav: jest.Mocked<Nav> = {
+    openViewer: jest.fn(),
+    close: jest.fn(),
+    goPhotos: jest.fn(),
+    goFeed: jest.fn(),
+    goSignIn: jest.fn(),
+    goJoin: jest.fn(),
+  };
   const deps: AppDeps = {
     // START-ON-1/2: a fake help address (never a real one) so Help and the start button behave as deployed.
-    api, kv, helpPhone: '+1 304 555 0100', helpPhoneIsInviters: true /* STATES-23: like the beta build, where Chase is the inviter */, helpEmail: 'help@example.test',
+    api,
+    kv,
+    helpPhone: '+1 304 555 0100',
+    helpPhoneIsInviters: true /* STATES-23: like the beta build, where Chase is the inviter */,
+    helpEmail: 'help@example.test',
     prepare: jest.fn(async () => preparedFixture()),
-    pickPhotos: jest.fn(async () => ({ items: [{ uri: 'file:///pick/1.jpg', kind: 'photo' as const, width: 4032, height: 3024 }] })),
+    pickPhotos: jest.fn(async () => ({
+      items: [{ uri: 'file:///pick/1.jpg', kind: 'photo' as const, width: 4032, height: 3024 }],
+    })),
     saveToPhone: jest.fn(async () => 'saved' as const),
     openUrl: jest.fn(async () => true),
     ...opts.deps,
@@ -65,12 +100,16 @@ export async function renderApp(ui: ReactElement, opts: { user?: FixtureUser | n
 type Node = ReturnType<typeof screen.UNSAFE_getAllByType>[number];
 
 const flat = (style: unknown) =>
-  (StyleSheet.flatten(typeof style === 'function' ? style({ pressed: false, hovered: false }) : style) ?? {}) as Record<string, unknown>;
+  (StyleSheet.flatten(typeof style === 'function' ? style({ pressed: false, hovered: false }) : style) ?? {}) as Record<
+    string,
+    unknown
+  >;
 
 /** TYPE-7: the only Texts allowed under 17 pt (Easy view off), by their own or their nearest Text parent's testID. */
-export const SMALL_OK = /^(when-.+|gallery-day-label|face-count|reaction-count)$/;
+export const SMALL_OK = /^(when-.+|gallery-day-label|tile-count|reaction-count)$/;
 function smallTestId(n: Node): string | undefined {
-  for (let p: Node | null = n; p; p = p.parent as Node | null) if (p.type === Text && typeof p.props.testID === 'string') return p.props.testID as string;
+  for (let p: Node | null = n; p; p = p.parent as Node | null)
+    if (p.type === Text && typeof p.props.testID === 'string') return p.props.testID as string;
   return undefined;
 }
 
@@ -78,7 +117,8 @@ function smallTestId(n: Node): string | undefined {
 export function expectGrandparentSafe(): void {
   // Pressable renders a host View carrying the responder handlers; find those.
   const pressables = screen.UNSAFE_root.findAll(
-    (n: { type: unknown; props: Record<string, unknown> }) => typeof n.type === 'string' && typeof n.props.onResponderGrant === 'function' && n.props.accessible === true,
+    (n: { type: unknown; props: Record<string, unknown> }) =>
+      typeof n.type === 'string' && typeof n.props.onResponderGrant === 'function' && n.props.accessible === true,
   );
   expect(pressables.length).toBeGreaterThan(0);
   for (const p of pressables) {
@@ -99,7 +139,11 @@ export function expectGrandparentSafe(): void {
     // TYPE-7 (SPEC-TYPE, DEC-84): with Easy view off, only the listed secondary words may use a smaller style
     // (subheadline 15, caption1 12), never under 12. Easy view keeps everything 17+ (typeScale.test.tsx TYPE-3).
     if (typeof size === 'number' && size < 17 && size >= 12 && SMALL_OK.test(smallTestId(t) ?? '')) continue;
-    if (size !== undefined) expect({ text: String(t.props.children).slice(0, 40), size }).toEqual({ text: expect.any(String), size: expect.toBeAtLeast17() });
+    if (size !== undefined)
+      expect({ text: String(t.props.children).slice(0, 40), size }).toEqual({
+        text: expect.any(String),
+        size: expect.toBeAtLeast17(),
+      });
   }
 }
 
@@ -124,7 +168,11 @@ expect.extend({
 declare global {
   // eslint-disable-next-line @typescript-eslint/no-namespace -- jest's custom matchers are added by merging into the global jest namespace
   namespace jest {
-    interface Expect { toBeAtLeast17(): unknown }
-    interface Matchers<R> { toBeAtLeast17(): R }
+    interface Expect {
+      toBeAtLeast17(): unknown;
+    }
+    interface Matchers<R> {
+      toBeAtLeast17(): R;
+    }
   }
 }

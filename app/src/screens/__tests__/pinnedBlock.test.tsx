@@ -13,7 +13,7 @@ import { FakeBackend } from '../../api/fake/FakeBackend';
 import { seedPost } from '../../test/seed';
 import { GalleryScreen } from '../../test/redesignScreens';
 import { renderApp } from '../../test/renderApp';
-import { paletteFor } from '../../ui/theme';
+import { paletteFor } from '@holroyd/building-blocks/native';
 
 type Inst = ReturnType<typeof screen.getByTestId>;
 const isHost = (n: Inst) => typeof n.type === 'string';
@@ -23,12 +23,20 @@ const side = (s: Record<string, unknown>, kind: 'padding' | 'margin', edge: 'Lef
   num(s[`${kind}${edge}`], s[`${kind}${edge === 'Left' ? 'Start' : 'End'}`], s[`${kind}Horizontal`], s[kind]);
 const slow = { timeout: 5000 };
 const W = 393;
-const layout = (n: Inst, y: number, height: number) => act(async () => {
-  n.props.onLayout?.({ nativeEvent: { layout: { x: 0, y, width: W, height } } });
-});
-const scrollTo = (scroll: Inst, y: number) => act(async () => {
-  fireEvent.scroll(scroll, { nativeEvent: { contentOffset: { x: 0, y }, contentSize: { width: W, height: 4000 }, layoutMeasurement: { width: W, height: 852 } } });
-});
+const layout = (n: Inst, y: number, height: number) =>
+  act(async () => {
+    n.props.onLayout?.({ nativeEvent: { layout: { x: 0, y, width: W, height } } });
+  });
+const scrollTo = (scroll: Inst, y: number) =>
+  act(async () => {
+    fireEvent.scroll(scroll, {
+      nativeEvent: {
+        contentOffset: { x: 0, y },
+        contentSize: { width: W, height: 4000 },
+        layoutMeasurement: { width: W, height: 852 },
+      },
+    });
+  });
 const translateY = (n: Inst) => {
   const t = (flat(n.props.style).transform as Record<string, unknown>[] | undefined) ?? [];
   return num(...t.map((x) => x.translateY));
@@ -55,8 +63,15 @@ async function pinnedGallery() {
   await layout(backing, BACKING.y, BACKING.h);
   await layout(screen.getByTestId('gallery-grid'), GRID_Y, 2000);
   const head = (name: string) => screen.getByRole('header', { name });
-  const block = (h: Inst) => { let p = h.parent as Inst; while (p && !(isHost(p) && p.props.onLayout && p !== h)) p = p.parent as Inst; return p; };
-  for (const [name, m] of [['October 2026', OCT], ['September 2026', SEP]] as const) {
+  const block = (h: Inst) => {
+    let p = h.parent as Inst;
+    while (p && !(isHost(p) && p.props.onLayout && p !== h)) p = p.parent as Inst;
+    return p;
+  };
+  for (const [name, m] of [
+    ['October 2026', OCT],
+    ['September 2026', SEP],
+  ] as const) {
     await layout(block(head(name)), m.y, m.h);
     await layout(head(name), 0, m.head);
   }
@@ -67,7 +82,7 @@ async function pinnedGallery() {
 const titleTop = (h: Inst, m: { y: number }, y: number) => GRID_Y + m.y + translateY(h) - y;
 
 describe('RD-83 greeting, search bar and month title are one pinned block', () => {
-  it('RD-83 the pinned month title sits exactly on the search backing\'s bottom, scrolling down and back', async () => {
+  it("RD-83 the pinned month title sits exactly on the search backing's bottom, scrolling down and back", async () => {
     const { scroll, head } = await pinnedGallery();
     // Down into October, deeper, then back up toward the top of October (Chase's "scrolling back down").
     for (const y of [300, 500, 700, 450, 260]) {
@@ -86,12 +101,16 @@ describe('RD-83 greeting, search bar and month title are one pinned block', () =
     expect(titleTop(head('October 2026'), OCT, GRID_Y + SEP.y - BACKING.h + 10)).toBeLessThan(BACKING.h); // pushed up
   });
 
-  it('RD-83 the month title\'s backing spans the full screen width in the page color', async () => {
+  it("RD-83 the month title's backing spans the full screen width in the page color", async () => {
     await pinnedGallery();
     const s = flat(screen.getByRole('header', { name: 'October 2026' }).props.style);
     for (const edge of ['Left', 'Right'] as const) {
       // The scroll's 16 pt padding plus the title backing's own margin must come to 0; the words keep 16 pt inside.
-      expect({ edge, inset: 16 + side(s, 'margin', edge), gutter: side(s, 'padding', edge) }).toEqual({ edge, inset: 0, gutter: 16 });
+      expect({ edge, inset: 16 + side(s, 'margin', edge), gutter: side(s, 'padding', edge) }).toEqual({
+        edge,
+        inset: 0,
+        gutter: 16,
+      });
     }
     expect(s.backgroundColor).toBe(paletteFor(Platform.OS as 'ios', false).bg);
   });
@@ -104,6 +123,9 @@ describe('RD-83 greeting, search bar and month title are one pinned block', () =
     const shades = screen.queryAllByTestId('search-bar-shade');
     expect(shades).toHaveLength(1);
     const inside = (root: Inst) => root.findAll((n: Inst) => n === shades[0]).length > 0;
-    expect({ underMonth: inside(head('October 2026')), underSearch: inside(backing) }).toEqual({ underMonth: true, underSearch: false });
+    expect({ underMonth: inside(head('October 2026')), underSearch: inside(backing) }).toEqual({
+      underMonth: true,
+      underSearch: false,
+    });
   });
 });

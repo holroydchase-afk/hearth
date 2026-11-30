@@ -18,8 +18,8 @@ import { memoryKV } from '../../platform/kv';
 import { seedPost } from '../../test/seed';
 import { FeedScreen, GalleryScreen, MoreScreen } from '../../test/redesignScreens';
 import { renderApp } from '../../test/renderApp';
-import { SystemIcon } from '../../ui/kit';
-import { paletteFor, type Colors } from '../../ui/theme';
+import { type Colors, paletteFor } from '@holroyd/building-blocks/native';
+import { SystemIcon } from '../../ui/SystemIcon';
 import { ShareScreen } from '../ShareScreen';
 
 const { dadSide } = FIXTURE.circles;
@@ -32,7 +32,9 @@ const GREETING = /^Good (morning|afternoon|evening), Grandma Jo$/;
 const light = (): Colors => paletteFor(Platform.OS as 'ios', false);
 
 type Inst = ReturnType<typeof screen.getByTestId>;
-const flat = (s: unknown) => (StyleSheet.flatten((typeof s === 'function' ? (s as (p: object) => unknown)({ pressed: false }) : s) as never) ?? {}) as Record<string, unknown>;
+const flat = (s: unknown) =>
+  (StyleSheet.flatten((typeof s === 'function' ? (s as (p: object) => unknown)({ pressed: false }) : s) as never) ??
+    {}) as Record<string, unknown>;
 const isHost = (n: Inst) => typeof n.type === 'string';
 const num = (...v: unknown[]) => Number(v.find((x) => typeof x === 'number') ?? 0);
 const TRANSPARENT = /^(transparent|rgba\(\s*\d+,\s*\d+,\s*\d+,\s*0\s*\))$/;
@@ -43,7 +45,8 @@ function textOf(n: Inst): string {
   const walk = (c: unknown) => {
     if (typeof c === 'string' || typeof c === 'number') parts.push(String(c));
     else if (Array.isArray(c)) c.forEach(walk);
-    else if (c && typeof c === 'object' && 'props' in (c as object)) walk((c as { props: { children?: unknown } }).props.children);
+    else if (c && typeof c === 'object' && 'props' in (c as object))
+      walk((c as { props: { children?: unknown } }).props.children);
   };
   walk(n.props.children);
   return parts.join('');
@@ -68,32 +71,44 @@ function hostKids(root: Inst): Inst[] {
 /** Left inset from `root`: ancestors' left padding and margins, plus the node's own left padding when `own`. */
 function inset(node: Inst, root: Inst, own: boolean): number {
   const s0 = flat(node.props.style);
-  let x = num(s0.marginLeft, s0.marginHorizontal, s0.margin) + (own ? num(s0.paddingLeft, s0.paddingHorizontal, s0.padding) : 0);
+  let x =
+    num(s0.marginLeft, s0.marginHorizontal, s0.margin) +
+    (own ? num(s0.paddingLeft, s0.paddingHorizontal, s0.padding) : 0);
   for (let n = node.parent; n; n = n.parent) {
     if (isHost(n)) {
       // Under jest the ScrollView's content padding stays on RCTScrollView's contentContainerStyle.
-      const s = { ...flat(n.props.style), ...((n.type as unknown) === 'RCTScrollView' ? flat(n.props.contentContainerStyle) : {}) };
-      x += num(s.paddingLeft, s.paddingHorizontal, s.padding) + num(s.marginLeft, s.marginHorizontal, s.margin) + num(s.borderLeftWidth, s.borderWidth);
+      const s = {
+        ...flat(n.props.style),
+        ...((n.type as unknown) === 'RCTScrollView' ? flat(n.props.contentContainerStyle) : {}),
+      };
+      x +=
+        num(s.paddingLeft, s.paddingHorizontal, s.padding) +
+        num(s.marginLeft, s.marginHorizontal, s.margin) +
+        num(s.borderLeftWidth, s.borderWidth);
     }
     if (n === root) break;
   }
   return x;
 }
-const kvFor = (bigText: boolean) => memoryKV({
-  [SEEN(jo.id)]: new Date(Date.now() + HOUR).toISOString(),
-  [PREFS(jo.id)]: JSON.stringify({ bigText, notify: 'push', look: 'system', color: 'ember' }),
-});
+const kvFor = (easyView: boolean) =>
+  memoryKV({
+    [SEEN(jo.id)]: new Date(Date.now() + HOUR).toISOString(),
+    [PREFS(jo.id)]: JSON.stringify({ easyView, notify: 'push', look: 'system', color: 'ember' }),
+  });
 
 async function gallery(be: FakeBackend) {
   const r = await renderApp(<GalleryScreen />, { be, kv: kvFor(false), user: 'jo' });
   await screen.findByRole('header', { name: GREETING }, slow);
-  await waitFor(() => expect(within(screen.getByTestId('gallery-grid')).getAllByTestId(/^gallery-tile-/).length).toBeGreaterThan(0), slow);
+  await waitFor(
+    () => expect(within(screen.getByTestId('gallery-grid')).getAllByTestId(/^gallery-tile-/).length).toBeGreaterThan(0),
+    slow,
+  );
   return r;
 }
-async function feedCard(user: 'jo' | 'chase', opts: { photos?: number; bigText?: boolean } = {}) {
+async function feedCard(user: 'jo' | 'chase', opts: { photos?: number; easyView?: boolean } = {}) {
   const be = FakeBackend.withFixture();
   const { id } = await seedPost(be, { caption: 'First snow!', photos: opts.photos ?? 1, circles: [dadSide.id] });
-  const kv = user === 'jo' ? kvFor(opts.bigText ?? true) : memoryKV();
+  const kv = user === 'jo' ? kvFor(opts.easyView ?? true) : memoryKV();
   const r = await renderApp(<FeedScreen />, { be, kv, user });
   const card = await screen.findByTestId(`post-${id}`, {}, slow);
   await within(card).findByTestId(`who-${id}`, {}, slow);
@@ -112,20 +127,30 @@ describe('UX-R13 (P1) Gallery: one wide photo per month; quiet days join into a 
     // engineer, flagged for qa-tdd: RD-88 puts each tile in a shadow wrapper; a row's kid is a tile when it is one
     // or holds exactly one.
     const isTile = (k: Inst) => /^gallery-tile-/.test(String(k.props.testID ?? ''));
-    const shape = rows.map((r) => hostKids(r).map((k) => (isTile(k) || (hostKids(k).length === 1 && isTile(hostKids(k)[0]!)) ? 'tile' : 'filler')));
-    expect({ bad: shape.filter((r) => r.length < 2 || r.length > 3 || r.some((k) => k !== 'tile')) }).toEqual({ bad: [] });
+    const shape = rows.map((r) =>
+      hostKids(r).map((k) => (isTile(k) || (hostKids(k).length === 1 && isTile(hostKids(k)[0]!)) ? 'tile' : 'filler')),
+    );
+    expect({ bad: shape.filter((r) => r.length < 2 || r.length > 3 || r.some((k) => k !== 'tile')) }).toEqual({
+      bad: [],
+    });
   });
 
   it('UX-R13 three quiet days (one photo each) show as one range, "Nov 11–15"; a full day keeps its own date', async () => {
     const be = FakeBackend.withFixture();
-    for (const d of [3, 3, 3]) await seedPost(be, { caption: `Day ${d}`, takenAt: new Date(2025, 10, d, 9).toISOString() });
-    for (const d of [11, 13, 15]) await seedPost(be, { caption: `Day ${d}`, takenAt: new Date(2025, 10, d, 9).toISOString() });
+    for (const d of [3, 3, 3])
+      await seedPost(be, { caption: `Day ${d}`, takenAt: new Date(2025, 10, d, 9).toISOString() });
+    for (const d of [11, 13, 15])
+      await seedPost(be, { caption: `Day ${d}`, takenAt: new Date(2025, 10, d, 9).toISOString() });
     await gallery(be);
-    await waitFor(() => expect(within(screen.getByTestId('gallery-grid')).getAllByTestId(/^gallery-tile-/)).toHaveLength(6));
+    await waitFor(() =>
+      expect(within(screen.getByTestId('gallery-grid')).getAllByTestId(/^gallery-tile-/)).toHaveLength(6),
+    );
     const words = wordsIn(screen.getByTestId('gallery-grid'));
     expect(words.match(/\b(Nov) \d{1,2}(–\d{1,2})?\b/g)).toEqual(['Nov 11–15', 'Nov 3']);
     // One wide tile for the whole month.
-    const wide = within(screen.getByTestId('gallery-grid')).getAllByTestId(/^gallery-tile-/).filter((t) => Number(flat(t.props.style).aspectRatio) === 1.5);
+    const wide = within(screen.getByTestId('gallery-grid'))
+      .getAllByTestId(/^gallery-tile-/)
+      .filter((t) => Number(flat(t.props.style).aspectRatio) === 1.5);
     expect(wide).toHaveLength(1);
   });
 });
@@ -150,7 +175,13 @@ describe('UX-R14 (P1) Post options: plain iOS-style rows; Delete post is red tex
         tall: Number(s.minHeight ?? s.height ?? 0) >= 48,
       };
     };
-    expect(row('Edit description')).toEqual({ plain: true, pill: false, centered: false, color: expect.not.stringMatching(new RegExp(`^${c.danger}$`)), tall: true });
+    expect(row('Edit description')).toEqual({
+      plain: true,
+      pill: false,
+      centered: false,
+      color: expect.not.stringMatching(new RegExp(`^${c.danger}$`)),
+      tall: true,
+    });
     expect(row('Delete post')).toEqual({ plain: true, pill: false, centered: false, color: c.danger, tall: true });
   });
 
@@ -170,8 +201,9 @@ describe('UX-R15 (P1) on my own post, who can see it is said once', () => {
   it('UX-R15 my own post has one who-can-see line (not the names line plus "Sent to" plus "can read this")', async () => {
     const { id, card } = await feedCard('chase');
     const lines = (card.findAll((n: Inst) => isHost(n) && (n.type as unknown) === 'Text') as Inst[])
-      .filter((t) => !(t.findAll((n: Inst) => isHost(n) && n !== t && (n.type as unknown) === 'Text').length)) // innermost only
-      .map(textOf).filter((w) => WHO_WORDS.test(w));
+      .filter((t) => !t.findAll((n: Inst) => isHost(n) && n !== t && (n.type as unknown) === 'Text').length) // innermost only
+      .map(textOf)
+      .filter((w) => WHO_WORDS.test(w));
     expect(lines).toEqual([expect.stringMatching(/can see this\.?$/)]);
     expect(within(card).getByTestId(`who-${id}`)).toBeTruthy();
   });
@@ -183,7 +215,7 @@ describe('UX-R15 (P1) on my own post, who can see it is said once', () => {
     expect(wordsIn(menu)).toMatch(/Grandparents – Dad's side/);
   });
 
-  it('UX-R15 someone else\'s post keeps its who-can-see line (the excluded direction is unchanged)', async () => {
+  it("UX-R15 someone else's post keeps its who-can-see line (the excluded direction is unchanged)", async () => {
     const { id, card } = await feedCard('jo');
     expect(within(card).getByTestId(`who-${id}`)).toBeTruthy();
     expect(within(card).queryByText(/^Sent to/)).toBeNull();
@@ -224,8 +256,11 @@ describe('UX-R16 (P1) comments: no heading; one rounded "Add a comment…" field
     const order = hostOrder(box);
     const input = within(box).getByLabelText('Add a comment for Chase');
     const btn = within(box).queryByRole('button', { name: 'Post' });
-    expect({ inside: !!btn, after: btn ? order.indexOf(btn) > order.indexOf(input) : false, row: flat(box.props.style).flexDirection })
-      .toEqual({ inside: true, after: true, row: 'row' });
+    expect({
+      inside: !!btn,
+      after: btn ? order.indexOf(btn) > order.indexOf(input) : false,
+      row: flat(box.props.style).flexDirection,
+    }).toEqual({ inside: true, after: true, row: 'row' });
   });
 });
 
@@ -237,7 +272,12 @@ describe('R17 (P2) More: one outline icon style; separators inset from the left'
     await screen.findByRole('header', { name: 'More' }, slow);
     const rows = screen.getAllByRole('button').filter((b) => ROWS.test(String(b.props.accessibilityLabel)));
     expect(rows).toHaveLength(8);
-    const filled = rows.flatMap((r) => within(r).UNSAFE_queryAllByType(SystemIcon).map((i) => (i.props as { icon: { sf: string; md: string } }).icon))
+    const filled = rows
+      .flatMap((r) =>
+        within(r)
+          .UNSAFE_queryAllByType(SystemIcon)
+          .map((i) => (i.props as { icon: { sf: string; md: string } }).icon),
+      )
       .filter((i) => /\.fill\b|filled/i.test(i.sf) || /_filled\b|filled/i.test(i.md));
     expect(filled).toEqual([]);
   });
@@ -249,7 +289,11 @@ describe('R17 (P2) More: one outline icon style; separators inset from the left'
     const hair = (n: Inst) => {
       const s = flat(n.props.style);
       const edge = (w: unknown) => Number(w ?? 0) > 0 && Number(w) <= 1;
-      return edge(s.borderBottomWidth) || edge(s.borderTopWidth) || (Number(s.height ?? 99) <= 1 && !noFill(s.backgroundColor));
+      return (
+        edge(s.borderBottomWidth) ||
+        edge(s.borderTopWidth) ||
+        (Number(s.height ?? 99) <= 1 && !noFill(s.backgroundColor))
+      );
     };
     const fullWidth = rows.filter((r) => hair(r)).map((r) => r.props.accessibilityLabel);
     expect(fullWidth).toEqual([]);
@@ -275,13 +319,22 @@ describe('R18 (P2) Gallery: the month title sticks while scrolling', () => {
   // engineer, flagged for qa-tdd (T21 / QA-R1): the old check passed whatever the titles did (they were never in the
   // scroll's sticky child). RD-83 moved the titles to their own pinning: on a phone the title moves with the scroll
   // offset (checked here, on a made-up layout), on the web it is CSS sticky (demo.spec.js R18 and RD-83).
-  const layout = (n: Inst, y: number, height: number) => act(async () => {
-    n.props.onLayout?.({ nativeEvent: { layout: { x: 0, y, width: 390, height } } });
-  });
-  const scrollTo = (scroll: Inst, y: number) => act(async () => {
-    fireEvent.scroll(scroll, { nativeEvent: { contentOffset: { x: 0, y }, contentSize: { width: 390, height: 3000 }, layoutMeasurement: { width: 390, height: 844 } } });
-  });
-  const shift = (h: Inst) => num(...((flat(h.props.style).transform as Record<string, unknown>[] | undefined) ?? []).map((x) => x.translateY));
+  const layout = (n: Inst, y: number, height: number) =>
+    act(async () => {
+      n.props.onLayout?.({ nativeEvent: { layout: { x: 0, y, width: 390, height } } });
+    });
+  const scrollTo = (scroll: Inst, y: number) =>
+    act(async () => {
+      fireEvent.scroll(scroll, {
+        nativeEvent: {
+          contentOffset: { x: 0, y },
+          contentSize: { width: 390, height: 3000 },
+          layoutMeasurement: { width: 390, height: 844 },
+        },
+      });
+    });
+  const shift = (h: Inst) =>
+    num(...((flat(h.props.style).transform as Record<string, unknown>[] | undefined) ?? []).map((x) => x.translateY));
 
   it('R18 a month title stays under the pinned search field while its month scrolls by; the next one scrolls with its photos', async () => {
     const be = FakeBackend.withFixture();
@@ -294,7 +347,11 @@ describe('R18 (P2) Gallery: the month title sticks while scrolling', () => {
     await layout(backing, 90, 60); // the bar ends 60 pt below the scroll's top once pinned
     await layout(screen.getByTestId('gallery-grid'), 200, 1400);
     const head = (m: string) => screen.getByRole('header', { name: m });
-    const block = (h: Inst) => { let p = h.parent as Inst; while (p && !(isHost(p) && p.props.onLayout)) p = p.parent as Inst; return p; };
+    const block = (h: Inst) => {
+      let p = h.parent as Inst;
+      while (p && !(isHost(p) && p.props.onLayout)) p = p.parent as Inst;
+      return p;
+    };
     await layout(block(head('October 2025')), 0, 600);
     await layout(head('October 2025'), 0, 42);
     await layout(block(head('September 2025')), 624, 600);
@@ -303,7 +360,11 @@ describe('R18 (P2) Gallery: the month title sticks while scrolling', () => {
       await scrollTo(scroll, y);
       const oct = 200 + shift(head('October 2025')) - y; // the title's top, from the scroll's top
       const sep = 200 + 624 + shift(head('September 2025')) - y;
-      expect({ y, oct: Math.round(oct), sep: Math.round(sep) }).toEqual({ y, oct: Math.max(60, 200 - y), sep: 824 - y });
+      expect({ y, oct: Math.round(oct), sep: Math.round(sep) }).toEqual({
+        y,
+        oct: Math.max(60, 200 - y),
+        sep: 824 - y,
+      });
     }
   });
 });
@@ -340,7 +401,9 @@ describe('R19 (P2) Share: one 16 pt left edge for all content', () => {
 
 // =================================================================================================================
 describe('R20 (P2) a photo still loading in a small square says so without clipping', () => {
-  beforeEach(() => { jest.spyOn(MediaCache.prototype, 'uri').mockImplementation(() => new Promise<string>(() => {})); });
+  beforeEach(() => {
+    jest.spyOn(MediaCache.prototype, 'uri').mockImplementation(() => new Promise<string>(() => {}));
+  });
   afterEach(() => jest.restoreAllMocks());
   const loadingOk = (tile: Inst) => {
     const words = wordsIn(tile);
@@ -355,14 +418,18 @@ describe('R20 (P2) a photo still loading in a small square says so without clipp
     const be = FakeBackend.withFixture();
     await seedPost(be, { caption: 'Pumpkins', photos: 4, takenAt: new Date(2025, 9, 17, 10).toISOString() });
     await gallery(be);
-    const squares = within(screen.getByTestId('gallery-grid')).getAllByTestId(/^gallery-tile-/).filter((t) => Number(flat(t.props.style).aspectRatio) === 1);
+    const squares = within(screen.getByTestId('gallery-grid'))
+      .getAllByTestId(/^gallery-tile-/)
+      .filter((t) => Number(flat(t.props.style).aspectRatio) === 1);
     expect(squares.length).toBeGreaterThan(0);
     for (const s of squares) expect(loadingOk(s)).toEqual({ short: true, spoken: true });
   });
 
-  it('R20 the Feed mosaic\'s small tiles too', async () => {
-    const { id, card } = await feedCard('jo', { photos: 4, bigText: true });
-    const tiles = within(within(card).getByTestId(`collage-${id}`)).getAllByRole('button', { name: /^Open photo \d of 4/ }).slice(1);
+  it("R20 the Feed mosaic's small tiles too", async () => {
+    const { id, card } = await feedCard('jo', { photos: 4, easyView: true });
+    const tiles = within(within(card).getByTestId(`collage-${id}`))
+      .getAllByRole('button', { name: /^Open photo \d of 4/ })
+      .slice(1);
     for (const t of tiles) expect(loadingOk(t)).toEqual({ short: true, spoken: true });
   });
 });
@@ -371,7 +438,7 @@ describe('R20 (P2) a photo still loading in a small square says so without clipp
 describe('R21 (P2) the reaction row starts at the 16 pt content edge', () => {
   // REACT-13c (Chase, Nov 24) retargets RD-64: since RD-114 drew pill outlines, the first pill's OUTLINE sits on the
   // 16 pt edge, lined up with the photo (the glyph used to, which pushed the outline 8 pt past the photo).
-  it('R21 / REACT-13c the first reaction pill\'s outline sits 16 pt in, like the name, the photos and the words', async () => {
+  it("R21 / REACT-13c the first reaction pill's outline sits 16 pt in, like the name, the photos and the words", async () => {
     const { id, card } = await feedCard('jo');
     const row = within(card).getByTestId(`actions-${id}`);
     const first = within(row).getAllByRole('button')[0]!;
@@ -381,23 +448,34 @@ describe('R21 (P2) the reaction row starts at the 16 pt content edge', () => {
 
 // =================================================================================================================
 describe('R22 (P2) names grow with Bigger text, like the words around them', () => {
-  it.each([[true, 21], [false, 17]] as const)('R22 Bigger text %s: the name on the post, in the description and on a comment are all %i pt', async (bigText, size) => {
-    const { be, id } = await (async () => {
-      const be0 = FakeBackend.withFixture();
-      const p = await seedPost(be0, { caption: 'First snow!', circles: [dadSide.id] });
-      await be0.clientFor(FIXTURE.users.alex.id).addComment({ post: p.id, body: 'So pretty', clientId: 'alex-c' });
-      return { be: be0, id: p.id };
-    })();
-    await renderApp(<FeedScreen />, { be, kv: kvFor(bigText), user: 'jo' });
-    const card = await screen.findByTestId(`post-${id}`, {}, slow);
-    await within(card).findByText(/So pretty/, {}, slow);
-    const sizeOf = (t: Inst) => {
-      // a nested name inherits its parent's size when it sets none
-      for (let n: Inst | null = t; n; n = n.parent) { const f = flat(n.props.style).fontSize; if (f !== undefined) return f; }
-      return undefined;
-    };
-    const head = within(within(card).getByTestId(`card-head-${id}`)).getByText('Chase');
-    const names = (card.findAll((n: Inst) => n.type === Text) as Inst[]).filter((t) => textOf(t) === 'Chase' || textOf(t) === 'Alex');
-    expect({ head: sizeOf(head), others: names.map(sizeOf) }).toEqual({ head: size, others: names.map(() => size) });
-  });
+  it.each([
+    [true, 21],
+    [false, 17],
+  ] as const)(
+    'R22 Bigger text %s: the name on the post, in the description and on a comment are all %i pt',
+    async (easyView, size) => {
+      const { be, id } = await (async () => {
+        const be0 = FakeBackend.withFixture();
+        const p = await seedPost(be0, { caption: 'First snow!', circles: [dadSide.id] });
+        await be0.clientFor(FIXTURE.users.alex.id).addComment({ post: p.id, body: 'So pretty', clientId: 'alex-c' });
+        return { be: be0, id: p.id };
+      })();
+      await renderApp(<FeedScreen />, { be, kv: kvFor(easyView), user: 'jo' });
+      const card = await screen.findByTestId(`post-${id}`, {}, slow);
+      await within(card).findByText(/So pretty/, {}, slow);
+      const sizeOf = (t: Inst) => {
+        // a nested name inherits its parent's size when it sets none
+        for (let n: Inst | null = t; n; n = n.parent) {
+          const f = flat(n.props.style).fontSize;
+          if (f !== undefined) return f;
+        }
+        return undefined;
+      };
+      const head = within(within(card).getByTestId(`card-head-${id}`)).getByText('Chase');
+      const names = (card.findAll((n: Inst) => n.type === Text) as Inst[]).filter(
+        (t) => textOf(t) === 'Chase' || textOf(t) === 'Alex',
+      );
+      expect({ head: sizeOf(head), others: names.map(sizeOf) }).toEqual({ head: size, others: names.map(() => size) });
+    },
+  );
 });

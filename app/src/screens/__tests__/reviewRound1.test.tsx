@@ -24,8 +24,7 @@ import { memoryKV } from '../../platform/kv';
 import { seedPost } from '../../test/seed';
 import { GalleryScreen } from '../../test/redesignScreens';
 import { renderApp } from '../../test/renderApp';
-import { Field } from '../../ui/kit';
-import { paletteFor } from '../../ui/theme';
+import { Field, paletteFor } from '@holroyd/building-blocks/native';
 import { PhotosScreen } from '../PhotosScreen';
 import { HearthTabBar, type TabName } from '../TabBar';
 
@@ -36,7 +35,9 @@ const HOUR = 3600e3;
 const light = () => paletteFor(Platform.OS as 'ios', false);
 
 type Inst = ReturnType<typeof screen.getByTestId>;
-const flat = (s: unknown) => (StyleSheet.flatten((typeof s === 'function' ? (s as (p: object) => unknown)({ pressed: false }) : s) as never) ?? {}) as Record<string, unknown>;
+const flat = (s: unknown) =>
+  (StyleSheet.flatten((typeof s === 'function' ? (s as (p: object) => unknown)({ pressed: false }) : s) as never) ??
+    {}) as Record<string, unknown>;
 const isHost = (n: Inst) => typeof n.type === 'string';
 const num = (...v: unknown[]) => Number(v.find((x) => typeof x === 'number') ?? 0);
 const TRANSPARENT = /^(transparent|rgba\(\s*\d+,\s*\d+,\s*\d+,\s*0\s*\))$/;
@@ -59,13 +60,16 @@ async function joWithNew(captions: string[]) {
   midnight.setHours(0, 0, 0, 0);
   const earlier = new Date(Math.max(midnight.getTime(), Date.now() - HOUR)).toISOString();
   const ids: string[] = [];
-  for (const [i, caption] of captions.entries()) ids.push((await seedPost(be, { caption, title: i === 0 ? 'Fall colors' : null, circles: [dadSide.id] })).id);
+  for (const [i, caption] of captions.entries())
+    ids.push((await seedPost(be, { caption, title: i === 0 ? 'Fall colors' : null, circles: [dadSide.id] })).id);
   return { be, kv: memoryKV({ [KEY(jo.id)]: earlier }), ids };
 }
 async function openWalk(captions = ['First at the park', 'Then the cake']) {
   const { be, kv, ids } = await joWithNew(captions);
   await renderApp(<GalleryScreen />, { be, kv, user: 'jo' });
-  fireEvent.press(within(await screen.findByTestId('new-for-you')).getByRole('button', { name: /^See all(?! the photos)/ }));
+  fireEvent.press(
+    within(await screen.findByTestId('new-for-you')).getByRole('button', { name: /^See all(?! the photos)/ }),
+  );
   return { be, ids, walk: await screen.findByTestId('new-one-at-a-time') };
 }
 async function oneCard(user: 'jo' | 'chase' = 'jo', replies: 'parents' | 'everyone' = 'parents') {
@@ -98,7 +102,7 @@ describe('UX-R1 (P0) typing: the keyboard never covers the comment box', () => {
     await waitFor(() => expect(screen.queryAllByRole('tab').length).toBeGreaterThan(0));
   });
 
-  it('UX-R1 any text field (kit Field, e.g. Share\'s caption) hides the tab bar while focused', async () => {
+  it("UX-R1 any text field (kit Field, e.g. Share's caption) hides the tab bar while focused", async () => {
     await renderApp(
       <>
         <Field label="What's happening?" value="" onChangeText={() => {}} />
@@ -116,7 +120,7 @@ describe('UX-R1 (P0) typing: the keyboard never covers the comment box', () => {
 });
 
 // ---------------------------------------------------------------------------------------------------------------
-describe('UX-R2 the walk\'s Previous and Next photo share one bar pinned at the bottom', () => {
+describe("UX-R2 the walk's Previous and Next photo share one bar pinned at the bottom", () => {
   it('UX-R2 one bottom bar outside the scroll, hairline on top: Previous (left, disabled on the first) and "Next photo"', async () => {
     const { walk } = await openWalk();
     const bar = within(walk).getByTestId('walk-bar');
@@ -149,7 +153,8 @@ describe('UX-R2 the walk\'s Previous and Next photo share one bar pinned at the 
     const bar = screen.getByTestId('walk-bar');
     const btns = bar.findAll((n: Inst) => isHost(n) && n.props.accessibilityRole === 'button');
     expect(btns.map((b) => [b.props.accessibilityLabel, !!b.props.accessibilityState?.disabled])).toEqual([
-      ['Previous new photo', false], ['Done, back to Gallery', false],
+      ['Previous new photo', false],
+      ['Done, back to Gallery', false],
     ]);
   });
 });
@@ -159,8 +164,17 @@ describe('UX-R5 (Chase, Nov 17) no comment emoji; a standard comment field on ev
   it('UX-R5 the reaction row is the four emoji only (REACT-7 stands): no 💬, no words under them', async () => {
     const { id, card } = await oneCard();
     const row = within(card).getByTestId(`actions-${id}`);
-    expect(within(row).getAllByRole('button').map((b) => b.props.accessibilityLabel)).toEqual(['Love it', 'Haha', 'Like it', 'Hooray']);
-    expect(within(row).UNSAFE_queryAllByType(Text).map((t) => String(t.props.children)).join(' ')).toBe('❤️ 😂 👍 🎉');
+    expect(
+      within(row)
+        .getAllByRole('button')
+        .map((b) => b.props.accessibilityLabel),
+    ).toEqual(['Love it', 'Haha', 'Like it', 'Hooray']);
+    expect(
+      within(row)
+        .UNSAFE_queryAllByType(Text)
+        .map((t) => String(t.props.children))
+        .join(' '),
+    ).toBe('❤️ 😂 👍 🎉');
     expect(wordsIn(card)).not.toContain('💬');
     expect(within(card).queryByRole('button', { name: 'Write a comment' })).toBeNull();
   });
@@ -178,7 +192,9 @@ describe('UX-R5 (Chase, Nov 17) no comment emoji; a standard comment field on ev
     const { be, id, card } = await oneCard();
     fireEvent.changeText(within(card).getByLabelText('Add a comment for Chase'), 'So cute!');
     fireEvent.press(within(card).getByRole('button', { name: 'Post' }));
-    await waitFor(() => expect(Object.values(be.state.comments).map((x) => [x.post, x.body])).toEqual([[id, 'So cute!']]));
+    await waitFor(() =>
+      expect(Object.values(be.state.comments).map((x) => [x.post, x.body])).toEqual([[id, 'So cute!']]),
+    );
     expect(await within(screen.getByTestId(`post-${id}`)).findByText(/So cute!/)).toBeTruthy();
   });
 
@@ -205,10 +221,18 @@ describe('UX-R6 the comment field has a real label and Post looks on once you ty
     const empty = within(card).queryByRole('button', { name: 'Post' });
     if (empty) {
       expect(noFill(flat(empty.props.style).backgroundColor)).toBe(true); // a text button, not a grey capsule
-      expect({ disabled: empty.props.accessibilityState?.disabled, color: color() }).toEqual({ disabled: true, color: c.muted });
+      expect({ disabled: empty.props.accessibilityState?.disabled, color: color() }).toEqual({
+        disabled: true,
+        color: c.muted,
+      });
     }
     fireEvent.changeText(within(card).getByLabelText('Add a comment for Chase'), 'Hi');
-    await waitFor(() => expect({ disabled: post().props.accessibilityState?.disabled, color: color() }).toEqual({ disabled: false, color: c.accent }));
+    await waitFor(() =>
+      expect({ disabled: post().props.accessibilityState?.disabled, color: color() }).toEqual({
+        disabled: false,
+        color: c.accent,
+      }),
+    );
     expect(noFill(flat(post().props.style).backgroundColor)).toBe(true);
     expect(Number(flat(post().props.style).minHeight)).toBeGreaterThanOrEqual(48);
   });
@@ -220,11 +244,16 @@ describe('UX-R8 (P2) the walk has one 16 pt left edge', () => {
    *  node's own left padding when `own` (a container whose children are the content). */
   function inset(node: Inst, root: Inst, own: boolean): number {
     const s0 = flat(node.props.style);
-    let x = num(s0.marginLeft, s0.marginHorizontal, s0.margin) + (own ? num(s0.paddingLeft, s0.paddingHorizontal, s0.padding) : 0);
+    let x =
+      num(s0.marginLeft, s0.marginHorizontal, s0.margin) +
+      (own ? num(s0.paddingLeft, s0.paddingHorizontal, s0.padding) : 0);
     for (let n = node.parent; n; n = n.parent) {
       if (isHost(n)) {
         // Under jest the ScrollView's content padding stays on RCTScrollView's contentContainerStyle.
-        const s = { ...flat(n.props.style), ...((n.type as unknown) === 'RCTScrollView' ? flat(n.props.contentContainerStyle) : {}) };
+        const s = {
+          ...flat(n.props.style),
+          ...((n.type as unknown) === 'RCTScrollView' ? flat(n.props.contentContainerStyle) : {}),
+        };
         x += num(s.paddingLeft, s.paddingHorizontal, s.padding) + num(s.marginLeft, s.marginHorizontal, s.margin);
       }
       if (n === root) break;
@@ -253,12 +282,18 @@ describe('UX-R9 (P2) in the walk the accent is only on Next photo (RD-4)', () =>
     const { walk } = await openWalk();
     const accent = light().accent;
     const owners = new Set<string>();
-    const nodes = walk.findAll((n: Inst) => n.type === SymbolView || (isHost(n) && (n.type as unknown) === 'Text')) as Inst[];
+    const nodes = walk.findAll(
+      (n: Inst) => n.type === SymbolView || (isHost(n) && (n.type as unknown) === 'Text'),
+    ) as Inst[];
     for (const n of nodes) {
       const colored = n.props.tintColor === accent || flat(n.props.style).color === accent;
       if (!colored) continue;
       let owner = 'not a button';
-      for (let p: Inst | null = n; p; p = p.parent) if (isHost(p) && p.props.accessibilityRole === 'button') { owner = p.props.accessibilityLabel; break; }
+      for (let p: Inst | null = n; p; p = p.parent)
+        if (isHost(p) && p.props.accessibilityRole === 'button') {
+          owner = p.props.accessibilityLabel;
+          break;
+        }
       owners.add(owner);
     }
     expect([...owners]).toEqual(['Next new photo']);

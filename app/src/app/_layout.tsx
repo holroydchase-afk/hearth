@@ -13,20 +13,25 @@ import { AppProvider } from '../state/AppContext';
 import { NavContext, type Nav } from '../state/nav';
 import { createRuntime } from '../state/runtime';
 import { ErrorBoundary } from '../ui/ErrorBoundary';
-import { Screen, Txt } from '../ui/kit';
-import { FONT_FILES, statusBarStyle, useTheme } from '../ui/theme';
+import { PhoneTheme } from '../ui/hearthTheme';
+import { Screen, statusBarStyle, Txt, useTheme } from '@holroyd/building-blocks/native';
+import { FONT_FILES } from '../ui/fonts';
 
 const runtime = createRuntime();
 
 const nav: Nav = {
   // RR-15: the static-hosted demo uses /viewer?postId=… so a reload finds a file.
-  openViewer: (postId, i) => router.push(DEMO_MODE
-    ? { pathname: '/viewer', params: { postId, i: String(i) } }
-    : { pathname: '/viewer/[postId]', params: { postId, i: String(i) } }),
+  openViewer: (postId, i) =>
+    router.push(
+      DEMO_MODE
+        ? { pathname: '/viewer', params: { postId, i: String(i) } }
+        : { pathname: '/viewer/[postId]', params: { postId, i: String(i) } },
+    ),
   close: () => (router.canGoBack() ? router.back() : router.replace('/gallery')),
   goPhotos: () => router.replace('/gallery'),
   goFeed: () => router.replace('/feed'),
-  goSignIn: (opts) => router.replace(opts?.with === 'email' ? { pathname: '/sign-in', params: { with: 'email' } } : '/sign-in'),
+  goSignIn: (opts) =>
+    router.replace(opts?.with === 'email' ? { pathname: '/sign-in', params: { with: 'email' } } : '/sign-in'),
   goJoin: (code) => router.push({ pathname: '/join/[code]', params: { code } }),
 };
 
@@ -53,20 +58,31 @@ export default function RootLayout() {
   const [fontsReady, fontError] = useFonts(FONT_FILES);
   if (!fontsReady && !fontError) return null;
   if ('error' in runtime) {
-    return <SafeAreaProvider><Screen><Txt variant="title2">{runtime.error}</Txt></Screen></SafeAreaProvider>;
+    return (
+      <SafeAreaProvider>
+        <PhoneTheme>
+          <Screen>
+            <Txt variant="title2">{runtime.error}</Txt>
+          </Screen>
+        </PhoneTheme>
+      </SafeAreaProvider>
+    );
   }
   return (
     <SafeAreaProvider>
-      <ErrorBoundary onReport={(r) => runtime.api.reportClientError(r)}>
-        <AppProvider deps={runtime}>
-          <NavContext.Provider value={nav}>
-            <ThemedStatusBar />
-            <DemoChrome>
-              <Stack screenOptions={{ headerShown: false }} />
-            </DemoChrome>
-          </NavContext.Provider>
-        </AppProvider>
-      </ErrorBoundary>
+      {/* The crash screen sits outside AppProvider: Paper, the phone's light or dark, Hearth's font. */}
+      <PhoneTheme>
+        <ErrorBoundary onReport={(r) => runtime.api.reportClientError(r)}>
+          <AppProvider deps={runtime}>
+            <NavContext.Provider value={nav}>
+              <ThemedStatusBar />
+              <DemoChrome>
+                <Stack screenOptions={{ headerShown: false }} />
+              </DemoChrome>
+            </NavContext.Provider>
+          </AppProvider>
+        </ErrorBoundary>
+      </PhoneTheme>
     </SafeAreaProvider>
   );
 }

@@ -19,24 +19,54 @@ import { memoryKV } from '../../platform/kv';
 import { seedPost } from '../../test/seed';
 import { FeedScreen } from '../../test/redesignScreens';
 import { renderApp } from '../../test/renderApp';
-import { paletteFor } from '../../ui/theme';
+import { paletteFor } from '@holroyd/building-blocks/native';
 
 // qa-tdd, Nov 18: GUX-R15 loops every theme (RD-95/96, DEC-68) and saves prefs.theme (RD-98) instead of the family
 // color. Only the owner can pick a theme (RD-98), so the reaction is Chase's, on a post by Alex.
 // qa-tdd, Nov 23: FRUIT-1 (DEC-80) replaces the three DEC-68 themes with Paper plus nine fruits.
-type ColorName = 'paper' | 'avocado' | 'pomegranate' | 'blood-orange' | 'kiwi' | 'fig' | 'dragon-fruit' | 'watermelon' | 'beet' | 'red-cabbage';
-const COLOR_NAMES: ColorName[] = ['paper', 'avocado', 'pomegranate', 'blood-orange', 'kiwi', 'fig', 'dragon-fruit', 'watermelon', 'beet', 'red-cabbage'];
-const pfTheme = paletteFor as unknown as (o: string, d: boolean, n?: string, h?: boolean) => ReturnType<typeof paletteFor>;
+type ColorName =
+  | 'paper'
+  | 'avocado'
+  | 'pomegranate'
+  | 'blood-orange'
+  | 'kiwi'
+  | 'fig'
+  | 'dragon-fruit'
+  | 'watermelon'
+  | 'beet'
+  | 'red-cabbage';
+const COLOR_NAMES: ColorName[] = [
+  'paper',
+  'avocado',
+  'pomegranate',
+  'blood-orange',
+  'kiwi',
+  'fig',
+  'dragon-fruit',
+  'watermelon',
+  'beet',
+  'red-cabbage',
+];
+const pfTheme = paletteFor as unknown as (
+  o: string,
+  d: boolean,
+  n?: string,
+  h?: boolean,
+) => ReturnType<typeof paletteFor>;
 import { ShareScreen } from '../ShareScreen';
 
 const { chase } = FIXTURE.users;
 const slow = { timeout: 5000 };
 const HOUR = 3600e3;
 const lookName = (dark: boolean) => (dark ? 'dark' : 'light');
-const prefs = (id: string, dark: boolean, theme: ColorName = 'paper') => ({ [`hearth.prefs.v1.${id}`]: JSON.stringify({ look: lookName(dark), bigText: false, notify: 'push', theme }) });
+const prefs = (id: string, dark: boolean, theme: ColorName = 'paper') => ({
+  [`hearth.prefs.v1.${id}`]: JSON.stringify({ look: lookName(dark), easyView: false, notify: 'push', theme }),
+});
 
 type Inst = ReturnType<typeof screen.getByTestId>;
-const flat = (s: unknown) => (StyleSheet.flatten((typeof s === 'function' ? (s as (p: object) => unknown)({ pressed: false }) : s) as never) ?? {}) as Record<string, unknown>;
+const flat = (s: unknown) =>
+  (StyleSheet.flatten((typeof s === 'function' ? (s as (p: object) => unknown)({ pressed: false }) : s) as never) ??
+    {}) as Record<string, unknown>;
 const TRANSPARENT = /^(transparent|rgba\(\s*\d+\s*,\s*\d+\s*,\s*\d+\s*,\s*0(\.0+)?\s*\)|#[0-9a-f]{6}00)$/i;
 
 /** Every side's border width and color, from borderWidth / borderXWidth (a side wins over the shorthand). */
@@ -48,8 +78,20 @@ function borders(s: Record<string, unknown>) {
 
 async function feed(dark: boolean, color: ColorName = 'paper') {
   const be = FakeBackend.withFixture();
-  const post = await seedPost(be, { author: FIXTURE.users.alex.id, caption: 'First snow!', photos: 1, circles: [FIXTURE.circles.everyone.id] });
-  await renderApp(<FeedScreen />, { be, user: 'chase', kv: memoryKV({ [`hearth.lastSeen.v1.${chase.id}`]: new Date(Date.now() + HOUR).toISOString(), ...prefs(chase.id, dark, color) }) });
+  const post = await seedPost(be, {
+    author: FIXTURE.users.alex.id,
+    caption: 'First snow!',
+    photos: 1,
+    circles: [FIXTURE.circles.everyone.id],
+  });
+  await renderApp(<FeedScreen />, {
+    be,
+    user: 'chase',
+    kv: memoryKV({
+      [`hearth.lastSeen.v1.${chase.id}`]: new Date(Date.now() + HOUR).toISOString(),
+      ...prefs(chase.id, dark, color),
+    }),
+  });
   const card = await screen.findByTestId(`post-${post.id}`, {}, slow);
   return card;
 }
@@ -89,7 +131,11 @@ describe('RD-114 a picked reaction is a 2 pt accent outline with an accent count
             bg: isClear(s.backgroundColor) ? 'clear' : String(s.backgroundColor),
             sides: borders(s).map((b) => ({ width: b.width, color: b.color.toUpperCase() })),
             count: countColor(heart(card), '1'),
-          }).toEqual({ bg: 'clear', sides: Array(4).fill({ width: 2, color: c.accent.toUpperCase() }), count: c.accent.toUpperCase() });
+          }).toEqual({
+            bg: 'clear',
+            sides: Array(4).fill({ width: 2, color: c.accent.toUpperCase() }),
+            count: c.accent.toUpperCase(),
+          });
         }, 20000);
       }
 
@@ -101,10 +147,20 @@ describe('RD-114 a picked reaction is a 2 pt accent outline with an accent count
           const btn = within(card).getByRole('button', { name });
           expect(btn.props.accessibilityState?.selected).toBeFalsy();
           const s = flat(btn.props.style);
-          const counts = (btn.findAll((x: Inst) => x.type === Text) as Inst[]).filter((x) => /^\d+$/.test(String(x.props.children)) && String(x.props.children) !== '0')
+          const counts = (btn.findAll((x: Inst) => x.type === Text) as Inst[])
+            .filter((x) => /^\d+$/.test(String(x.props.children)) && String(x.props.children) !== '0')
             .map((x) => String(flat(x.props.style).color).toUpperCase());
-          expect({ name, clear: isClear(s.backgroundColor), sides: borders(s).map((b) => ({ width: b.width, color: b.color.toUpperCase() })), counts: [...new Set(counts)].filter((x) => x !== c.ink.toUpperCase()) })
-            .toEqual({ name, clear: true, sides: Array(4).fill({ width: 1, color: c.line.toUpperCase() }), counts: [] });
+          expect({
+            name,
+            clear: isClear(s.backgroundColor),
+            sides: borders(s).map((b) => ({ width: b.width, color: b.color.toUpperCase() })),
+            counts: [...new Set(counts)].filter((x) => x !== c.ink.toUpperCase()),
+          }).toEqual({
+            name,
+            clear: true,
+            sides: Array(4).fill({ width: 1, color: c.line.toUpperCase() }),
+            counts: [],
+          });
         }
       }, 20000);
     }
@@ -113,14 +169,34 @@ describe('RD-114 a picked reaction is a 2 pt accent outline with an accent count
   it('RD-114 Easy view (bigger text) keeps the same outline: picked 2 pt c.accent, no fill', async () => {
     const c = pfTheme(Platform.OS, false, 'avocado');
     const be = FakeBackend.withFixture();
-    const post = await seedPost(be, { author: FIXTURE.users.alex.id, caption: 'First snow!', photos: 1, circles: [FIXTURE.circles.everyone.id] });
-    await renderApp(<FeedScreen />, { be, user: 'chase', kv: memoryKV({ [`hearth.lastSeen.v1.${chase.id}`]: new Date(Date.now() + HOUR).toISOString(), [`hearth.prefs.v1.${chase.id}`]: JSON.stringify({ look: 'light', bigText: true, easyView: true, notify: 'push', theme: 'avocado' }) }) });
+    const post = await seedPost(be, {
+      author: FIXTURE.users.alex.id,
+      caption: 'First snow!',
+      photos: 1,
+      circles: [FIXTURE.circles.everyone.id],
+    });
+    await renderApp(<FeedScreen />, {
+      be,
+      user: 'chase',
+      kv: memoryKV({
+        [`hearth.lastSeen.v1.${chase.id}`]: new Date(Date.now() + HOUR).toISOString(),
+        [`hearth.prefs.v1.${chase.id}`]: JSON.stringify({
+          look: 'light',
+          easyView: true,
+          notify: 'push',
+          theme: 'avocado',
+        }),
+      }),
+    });
     const card = await screen.findByTestId(`post-${post.id}`, {}, slow);
     fireEvent.press(heart(card));
     await waitFor(() => expect(heart(card).props.accessibilityState?.selected).toBe(true), slow);
     const s = flat(heart(card).props.style);
-    expect({ clear: isClear(s.backgroundColor), widths: borders(s).map((b) => b.width), color: borders(s)[0]!.color.toUpperCase() })
-      .toEqual({ clear: true, widths: [2, 2, 2, 2], color: c.accent.toUpperCase() });
+    expect({
+      clear: isClear(s.backgroundColor),
+      widths: borders(s).map((b) => b.width),
+      color: borders(s)[0]!.color.toUpperCase(),
+    }).toEqual({ clear: true, widths: [2, 2, 2, 2], color: c.accent.toUpperCase() });
   }, 20000);
 
   it('RD-114 VoiceOver still reads "Love it, selected, 1" on a picked heart', async () => {
@@ -128,7 +204,13 @@ describe('RD-114 a picked reaction is a 2 pt accent outline with an accent count
     fireEvent.press(heart(card));
     await waitFor(() => expect(heart(card).props.accessibilityState?.selected).toBe(true), slow);
     const b = heart(card);
-    const spoken = [b.props.accessibilityLabel, b.props.accessibilityState?.selected ? 'selected' : '', b.props.accessibilityValue?.text ?? ''].filter(Boolean).join(', ');
+    const spoken = [
+      b.props.accessibilityLabel,
+      b.props.accessibilityState?.selected ? 'selected' : '',
+      b.props.accessibilityValue?.text ?? '',
+    ]
+      .filter(Boolean)
+      .join(', ');
     expect(spoken).toBe('Love it, selected, 1');
   }, 20000);
 
@@ -136,27 +218,43 @@ describe('RD-114 a picked reaction is a 2 pt accent outline with an accent count
     const fs = jest.requireActual('fs') as typeof import('fs');
     const pathMod = jest.requireActual('path') as typeof import('path');
     const root = pathMod.join(__dirname, '..', '..');
-    const walk = (d: string): string[] => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => {
-      const q = pathMod.join(d, e.name);
-      if (e.isDirectory()) return e.name === '__tests__' || e.name === 'test' ? [] : walk(q);
-      return /\.(ts|tsx)$/.test(e.name) && !q.endsWith(pathMod.join('ui', 'theme.ts')) ? [q] : [];
-    });
-    const hits = walk(root).flatMap((f) => fs.readFileSync(f, 'utf8').split('\n').flatMap((l, i) => (/accentPicked/.test(l) ? [`${pathMod.relative(root, f)}:${i + 1}`] : [])));
+    const walk = (d: string): string[] =>
+      fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => {
+        const q = pathMod.join(d, e.name);
+        if (e.isDirectory()) return e.name === '__tests__' || e.name === 'test' ? [] : walk(q);
+        return /\.(ts|tsx)$/.test(e.name) && !q.endsWith(pathMod.join('ui', 'theme.ts')) ? [q] : [];
+      });
+    const hits = walk(root).flatMap((f) =>
+      fs
+        .readFileSync(f, 'utf8')
+        .split('\n')
+        .flatMap((l, i) => (/accentPicked/.test(l) ? [`${pathMod.relative(root, f)}:${i + 1}`] : [])),
+    );
     expect(hits).toEqual([]);
   });
 });
 
-describe('RD-116 turning a reaction on or off never changes the capsule\'s outer size', () => {
+describe("RD-116 turning a reaction on or off never changes the capsule's outer size", () => {
   /** Outer width / height contribution per axis: border + padding (+ fixed size), which must match ±0.5 both ways. */
   const outer = (n: Inst) => {
     const s = flat(n.props.style);
     const b = borders(s);
-    const pad = (k: string) => Number(s[`padding${k}`] ?? s[k === 'Left' || k === 'Right' ? 'paddingHorizontal' : 'paddingVertical'] ?? s.padding ?? 0);
+    const pad = (k: string) =>
+      Number(
+        s[`padding${k}`] ??
+          s[k === 'Left' || k === 'Right' ? 'paddingHorizontal' : 'paddingVertical'] ??
+          s.padding ??
+          0,
+      );
     return {
       x: b[1]!.width + b[3]!.width + pad('Left') + pad('Right'),
       y: b[0]!.width + b[2]!.width + pad('Top') + pad('Bottom'),
-      width: Number(s.width ?? s.minWidth ?? 0), height: Number(s.height ?? s.minHeight ?? 0),
-      margin: Number(s.margin ?? 0) + Number(s.marginLeft ?? s.marginHorizontal ?? 0) + Number(s.marginRight ?? s.marginHorizontal ?? 0),
+      width: Number(s.width ?? s.minWidth ?? 0),
+      height: Number(s.height ?? s.minHeight ?? 0),
+      margin:
+        Number(s.margin ?? 0) +
+        Number(s.marginLeft ?? s.marginHorizontal ?? 0) +
+        Number(s.marginRight ?? s.marginHorizontal ?? 0),
     };
   };
   it('RD-116 border 1 → 2 pt is absorbed in padding: the outer box and margins are the same picked and unpicked (±0.5)', async () => {
@@ -167,14 +265,21 @@ describe('RD-116 turning a reaction on or off never changes the capsule\'s outer
     await waitFor(() => expect(heart(card).props.accessibilityState?.selected).toBe(true), slow);
     const on = outer(heart(card));
     const onWidths = borders(flat(heart(card).props.style)).map((b) => b.width);
-    await act(async () => { await new Promise((r) => setTimeout(r, 300)); });
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 300));
+    });
     fireEvent.press(heart(card));
     await waitFor(() => expect(heart(card).props.accessibilityState?.selected).toBe(false), slow);
     const offAgain = outer(heart(card));
-    const diff = (a: typeof off, b: typeof off) => (Object.keys(a) as (keyof typeof off)[]).filter((k) => Math.abs(a[k] - b[k]) > 0.5);
+    const diff = (a: typeof off, b: typeof off) =>
+      (Object.keys(a) as (keyof typeof off)[]).filter((k) => Math.abs(a[k] - b[k]) > 0.5);
     // The border does change (1 → 2 pt), so a capsule that never draws one can't pass by accident.
-    expect({ offWidths, onWidths, onVsOff: diff(off, on), offVsOn: diff(on, offAgain) })
-      .toEqual({ offWidths: [1, 1, 1, 1], onWidths: [2, 2, 2, 2], onVsOff: [], offVsOn: [] });
+    expect({ offWidths, onWidths, onVsOff: diff(off, on), offVsOn: diff(on, offAgain) }).toEqual({
+      offWidths: [1, 1, 1, 1],
+      onWidths: [2, 2, 2, 2],
+      onVsOff: [],
+      offVsOn: [],
+    });
   }, 20000);
 });
 
@@ -198,8 +303,12 @@ describe("GUX-R16 → GUX-R3 (DEC-91) Share's note is an open box: no fill, no u
         for (const label of FIELDS) {
           const s = fieldStyle(label);
           const [top, right, bottom, left] = borders(s);
-          expect({ label, fill: s.backgroundColor === undefined || TRANSPARENT.test(String(s.backgroundColor)), sides: [top!.width, right!.width, left!.width], bottom: bottom })
-            .toEqual({ label, fill: true, sides: [0, 0, 0], bottom: expect.objectContaining({ width: 0 }) });
+          expect({
+            label,
+            fill: s.backgroundColor === undefined || TRANSPARENT.test(String(s.backgroundColor)),
+            sides: [top!.width, right!.width, left!.width],
+            bottom: bottom,
+          }).toEqual({ label, fill: true, sides: [0, 0, 0], bottom: expect.objectContaining({ width: 0 }) });
         }
       }, 20000);
     }

@@ -12,7 +12,7 @@
 //                step lighter than the page behind it. Light keeps the shadow.
 //   DARK-ELEV-5  guard: photoShadow() stays null in dark, set in light (RD-88).
 // The real-browser check (no box-shadow on the demo's first screen at 390 px dark) is demo.spec.js DARK-ELEV-6.
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 import React from 'react';
 import { Platform, StyleSheet, Text } from 'react-native';
 import { FakeBackend, FIXTURE } from '../../api/fake/FakeBackend';
@@ -21,9 +21,10 @@ import { memoryKV } from '../../platform/kv';
 import { seedPost } from '../../test/seed';
 import { GalleryScreen } from '../../test/redesignScreens';
 import { renderApp } from '../../test/renderApp';
-import { LookContext, ThemeContext, paletteFor, photoShadow, type Colors, type ThemeName } from '../../ui/theme';
+import { type Colors, paletteFor, photoShadow, type ThemeName } from '@holroyd/building-blocks/native';
 import * as grid from '../GalleryGrid';
 import { HearthTabBar, type TabName } from '../TabBar';
+import { renderWithTheme } from '../../test/renderWithTheme';
 
 type Inst = ReturnType<typeof screen.getByTestId>;
 const flat = (s: unknown) => (StyleSheet.flatten(s as never) ?? {}) as Record<string, unknown>;
@@ -47,7 +48,8 @@ function shadowOf(s: Record<string, unknown>): Record<string, unknown> {
   const bs = s.boxShadow;
   if (bs != null && bs !== 'none' && !(Array.isArray(bs) && bs.length === 0)) out.boxShadow = bs;
   if (typeof s.shadowOpacity === 'number' && s.shadowOpacity > 0) out.shadowOpacity = s.shadowOpacity;
-  if (typeof s.shadowRadius === 'number' && s.shadowRadius > 0 && s.shadowOpacity !== 0) out.shadowRadius = s.shadowRadius;
+  if (typeof s.shadowRadius === 'number' && s.shadowRadius > 0 && s.shadowOpacity !== 0)
+    out.shadowRadius = s.shadowRadius;
   if (typeof s.elevation === 'number' && s.elevation > 0) out.elevation = s.elevation;
   return out;
 }
@@ -57,8 +59,11 @@ describe('DARK-ELEV-1 in dark, every theme has a surface step: c.surface is ligh
   for (const theme of THEMES) {
     it(`DARK-ELEV-1 (${theme}, dark) c.surface has a higher relative luminance than c.bg`, () => {
       const c = pal(true, theme);
-      expect({ theme, surfaceLighter: lum(c.surface) > lum(c.bg), ratio: Number(ratio(c.surface, c.bg).toFixed(3)) })
-        .toEqual({ theme, surfaceLighter: true, ratio: expect.any(Number) });
+      expect({
+        theme,
+        surfaceLighter: lum(c.surface) > lum(c.bg),
+        ratio: Number(ratio(c.surface, c.bg).toFixed(3)),
+      }).toEqual({ theme, surfaceLighter: true, ratio: expect.any(Number) });
       expect(ratio(c.surface, c.bg)).toBeGreaterThan(1);
     });
   }
@@ -66,14 +71,13 @@ describe('DARK-ELEV-1 in dark, every theme has a surface step: c.surface is ligh
 
 // ---------- DARK-ELEV-2 ----------
 const floatingBar = (dark: boolean, theme: ThemeName = 'paper') => {
-  render(
-    <LookContext.Provider value={look(dark)}>
-      <ThemeContext.Provider value={theme}>
-        <HearthTabBar role="owner" current={'gallery' as TabName} onNavigate={() => {}} floating />
-      </ThemeContext.Provider>
-    </LookContext.Provider>,
-  );
-  const bar = screen.UNSAFE_root.findAll((n) => typeof n.type === 'string' && n.props.accessibilityRole === 'tablist')[0]!;
+  renderWithTheme(<HearthTabBar role="owner" current={'gallery' as TabName} onNavigate={() => {}} floating />, {
+    theme,
+    dark: dark,
+  });
+  const bar = screen.UNSAFE_root.findAll(
+    (n) => typeof n.type === 'string' && n.props.accessibilityRole === 'tablist',
+  )[0]!;
   return flat(bar.props.style);
 };
 
@@ -107,7 +111,7 @@ const shade = (dark: boolean): Record<string, unknown> => {
   return flat(typeof s === 'function' ? (s as (d: boolean) => unknown)(dark) : s);
 };
 
-describe('DARK-ELEV-3 RD-82\'s shade line is a plain hairline in dark', () => {
+describe("DARK-ELEV-3 RD-82's shade line is a plain hairline in dark", () => {
   it('DARK-ELEV-3 shadeLine is a function of dark: shadeLine(dark: boolean)', () => {
     expect(typeof (grid as unknown as { shadeLine: unknown }).shadeLine).toBe('function');
   });
@@ -119,10 +123,14 @@ describe('DARK-ELEV-3 RD-82\'s shade line is a plain hairline in dark', () => {
     expect({ position: s.position, left: s.left, right: s.right }).toEqual({ position: 'absolute', left: 0, right: 0 });
   });
 
-  it('DARK-ELEV-3 (light) unchanged: shadeLine(false) keeps RD-82\'s soft shadow', () => {
+  it("DARK-ELEV-3 (light) unchanged: shadeLine(false) keeps RD-82's soft shadow", () => {
     const s = shade(false);
-    expect({ shadowColor: s.shadowColor, shadowOpacity: s.shadowOpacity, shadowRadius: s.shadowRadius, shadowOffset: s.shadowOffset })
-      .toEqual({ shadowColor: '#000', shadowOpacity: 0.12, shadowRadius: 3, shadowOffset: { width: 0, height: 2 } });
+    expect({
+      shadowColor: s.shadowColor,
+      shadowOpacity: s.shadowOpacity,
+      shadowRadius: s.shadowRadius,
+      shadowOffset: s.shadowOffset,
+    }).toEqual({ shadowColor: '#000', shadowOpacity: 0.12, shadowRadius: 3, shadowOffset: { width: 0, height: 2 } });
   });
 
   // What a person sees: Gallery in dark, scrolled so content runs under the pinned Search bar.
@@ -131,7 +139,9 @@ describe('DARK-ELEV-3 RD-82\'s shade line is a plain hairline in dark', () => {
     const be = FakeBackend.withFixture();
     for (const caption of ['Pumpkin patch', 'Hay ride', 'Lake day']) await seedPost(be, { caption, photos: 2 });
     await renderApp(<GalleryScreen />, {
-      be, user: 'jo', waitReady: false,
+      be,
+      user: 'jo',
+      waitReady: false,
       kv: memoryKV({
         [`hearth.lastSeen.v1.${jo}`]: new Date(Date.now() - 3 * 864e5).toISOString(),
         [`hearth.prefs.v1.${jo}`]: JSON.stringify({ look: look(dark), easyView: false, notify: 'push' }),
@@ -140,7 +150,13 @@ describe('DARK-ELEV-3 RD-82\'s shade line is a plain hairline in dark', () => {
     await screen.findByLabelText('Search photos', {}, slow);
     const scroll = screen.getByTestId('gallery-scroll');
     await act(async () => {
-      fireEvent.scroll(scroll, { nativeEvent: { contentOffset: { x: 0, y: 120 }, contentSize: { width: 390, height: 3000 }, layoutMeasurement: { width: 390, height: 844 } } });
+      fireEvent.scroll(scroll, {
+        nativeEvent: {
+          contentOffset: { x: 0, y: 120 },
+          contentSize: { width: 390, height: 3000 },
+          layoutMeasurement: { width: 390, height: 844 },
+        },
+      });
     });
     await waitFor(() => expect(screen.getAllByTestId('search-bar-shade').length).toBeGreaterThan(0));
     return screen.getAllByTestId('search-bar-shade').map((n: Inst) => flat(n.props.style));
@@ -161,14 +177,16 @@ describe('DARK-ELEV-3 RD-82\'s shade line is a plain hairline in dark', () => {
 
 // ---------- DARK-ELEV-4 ----------
 const frame = (dark: boolean, theme: ThemeName = 'paper') => {
-  render(
-    <LookContext.Provider value={look(dark)}>
-      <ThemeContext.Provider value={theme}>
-        <DemoFrame width={1280}><Text>the app</Text></DemoFrame>
-      </ThemeContext.Provider>
-    </LookContext.Provider>,
+  renderWithTheme(
+    <DemoFrame width={1280}>
+      <Text>the app</Text>
+    </DemoFrame>,
+    { theme, dark: dark },
   );
-  return { page: flat(screen.getByTestId('demo-frame').props.style), column: flat(screen.getByTestId('demo-app-column').props.style) };
+  return {
+    page: flat(screen.getByTestId('demo-frame').props.style),
+    column: flat(screen.getByTestId('demo-app-column').props.style),
+  };
 };
 
 describe('DARK-ELEV-4 the laptop demo frame (1280 px) lifts the phone column with a surface step, not a shadow, in dark', () => {
@@ -179,8 +197,10 @@ describe('DARK-ELEV-4 the laptop demo frame (1280 px) lifts the phone column wit
       expect({ theme, shadow: shadowOf(column) }).toEqual({ theme, shadow: {} });
       expect(Number(column.borderWidth ?? 0)).toBeGreaterThan(0);
       expect(String(column.borderColor).toUpperCase()).toBe(c.line.toUpperCase());
-      expect({ theme, columnLighterThanPage: lum(String(column.backgroundColor)) > lum(String(page.backgroundColor)) })
-        .toEqual({ theme, columnLighterThanPage: true });
+      expect({
+        theme,
+        columnLighterThanPage: lum(String(column.backgroundColor)) > lum(String(page.backgroundColor)),
+      }).toEqual({ theme, columnLighterThanPage: true });
     });
   }
 

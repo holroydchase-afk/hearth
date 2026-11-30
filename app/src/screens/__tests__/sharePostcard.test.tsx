@@ -24,7 +24,7 @@ import { memoryKV, type KV } from '../../platform/kv';
 import { saveLastAudience } from '../../share/audienceMemory';
 import { expectGrandparentSafe, renderApp, screenWords, type FixtureUser } from '../../test/renderApp';
 import { seedPost } from '../../test/seed';
-import { paletteFor, photoShadow } from '../../ui/theme';
+import { paletteFor, photoShadow } from '@holroyd/building-blocks/native';
 import { UploadQueue } from '../../upload/queue';
 import type { AppDeps } from '../../state/AppContext';
 import { FeedScreen } from '../FeedScreen';
@@ -37,10 +37,15 @@ const light = () => paletteFor(Platform.OS as 'ios', false);
 const slow = { timeout: 5000 };
 
 type Inst = ReturnType<typeof screen.getByTestId>;
-const flat = (s: unknown) => (StyleSheet.flatten((typeof s === 'function' ? (s as (p: object) => unknown)({ pressed: false }) : s) as never) ?? {}) as Record<string, unknown>;
+const flat = (s: unknown) =>
+  (StyleSheet.flatten((typeof s === 'function' ? (s as (p: object) => unknown)({ pressed: false }) : s) as never) ??
+    {}) as Record<string, unknown>;
 const isHost = (n: Inst) => typeof n.type === 'string';
 const hostOrder = () => screen.UNSAFE_root.findAll(isHost) as Inst[];
-const inside = (n: Inst, root: Inst) => { for (let p: Inst | null = n; p; p = p.parent) if (p === root) return true; return false; };
+const inside = (n: Inst, root: Inst) => {
+  for (let p: Inst | null = n; p; p = p.parent) if (p === root) return true;
+  return false;
+};
 function wordsIn(root: Inst): string {
   const parts: string[] = [];
   const walk = (c: unknown) => {
@@ -53,13 +58,28 @@ function wordsIn(root: Inst): string {
 
 const photo = (i: number) => ({ uri: `file:///pick/${i}.jpg`, kind: 'photo' as const, width: 4032, height: 3024 });
 const photos = (n: number, from = 1) => Array.from({ length: n }, (_, i) => photo(from + i));
-const easyKV = (u: FixtureUser) => memoryKV({ [`hearth.prefs.v1.${FIXTURE.users[u].id}`]: JSON.stringify({ easyView: true }) });
+const easyKV = (u: FixtureUser) =>
+  memoryKV({ [`hearth.prefs.v1.${FIXTURE.users[u].id}`]: JSON.stringify({ easyView: true }) });
 
 /** Render Share (with Feed beside it when asked, in one AppProvider) and get to the "New post" page with `n` photos. */
-async function openPostcard(opts: { user?: FixtureUser; n?: number; kv?: KV; be?: FakeBackend; deps?: Partial<AppDeps>; withFeed?: boolean } = {}) {
+async function openPostcard(
+  opts: { user?: FixtureUser; n?: number; kv?: KV; be?: FakeBackend; deps?: Partial<AppDeps>; withFeed?: boolean } = {},
+) {
   const pickPhotos = jest.fn(async () => ({ items: photos(opts.n ?? 1) }));
-  const ui = opts.withFeed ? <><ShareScreen /><FeedScreen /></> : <ShareScreen />;
-  const r = await renderApp(ui, { user: opts.user ?? 'chase', kv: opts.kv, be: opts.be, deps: { pickPhotos, ...opts.deps } });
+  const ui = opts.withFeed ? (
+    <>
+      <ShareScreen />
+      <FeedScreen />
+    </>
+  ) : (
+    <ShareScreen />
+  );
+  const r = await renderApp(ui, {
+    user: opts.user ?? 'chase',
+    kv: opts.kv,
+    be: opts.be,
+    deps: { pickPhotos, ...opts.deps },
+  });
   await waitFor(async () => {
     const pickBtn = screen.queryAllByRole('button', { name: /^Add photos/ })[0];
     if (pickBtn && !(r.deps.pickPhotos as jest.Mock).mock.calls.length) fireEvent.press(pickBtn);
@@ -74,21 +94,42 @@ async function toWho() {
   fireEvent.press(await screen.findByRole('button', { name: 'Next: who gets it' }, slow));
   await screen.findByRole('header', { name: 'Who gets it?' }, slow);
 }
-const tile = (name: string | RegExp) => screen.getByLabelText(typeof name === 'string' ? new RegExp(`^${esc(name)}, \\d+ (person|people), (not )?picked$`) : name);
-const tiles = () => screen.UNSAFE_root.findAll((n: Inst) => isHost(n) && /, \d+ (person|people), (not )?picked$/.test(String(n.props.accessibilityLabel ?? ''))) as Inst[];
+const tile = (name: string | RegExp) =>
+  screen.getByLabelText(
+    typeof name === 'string' ? new RegExp(`^${esc(name)}, \\d+ (person|people), (not )?picked$`) : name,
+  );
+const tiles = () =>
+  screen.UNSAFE_root.findAll(
+    (n: Inst) => isHost(n) && /, \d+ (person|people), (not )?picked$/.test(String(n.props.accessibilityLabel ?? '')),
+  ) as Inst[];
 const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 /** DEC-91: the summary line on step 2 ("<names> will see your photos."), with its "will see" tail dropped; '' when nothing is picked. */
 function toWords(): string {
   const t = wordsIn(screen.getByTestId('share-summary'));
   return /^Nothing is picked/.test(t) ? '' : t.replace(/ will see .*$/, '');
 }
-const sendButton = () => screen.getAllByRole('button').find((b) => /^(Send to |Next: who gets it$)/.test(String(b.props.accessibilityLabel ?? wordsIn(b))))!;
+const sendButton = () =>
+  screen
+    .getAllByRole('button')
+    .find((b) => /^(Send to |Next: who gets it$)/.test(String(b.props.accessibilityLabel ?? wordsIn(b))))!;
 
 /** A family with Everyone and 5 groups, for SHARE-PC-5. */
 function sixCircles(): Circle[] {
-  const g = (id: string, name: string, names: string[], kind: Circle['kind'] = 'group'): Circle => ({ circle_id: id, name, member_count: names.length, member_names: names, kind, parent_ids: [] });
+  const g = (id: string, name: string, names: string[], kind: Circle['kind'] = 'group'): Circle => ({
+    circle_id: id,
+    name,
+    member_count: names.length,
+    member_names: names,
+    kind,
+    parent_ids: [],
+  });
   return [
-    g(FIXTURE.circles.everyone.id, 'Everyone', ['Alex', 'Chase', 'Grandma Jo', 'Grandpa Earl', 'Nana Ruth'], 'everyone'),
+    g(
+      FIXTURE.circles.everyone.id,
+      'Everyone',
+      ['Alex', 'Chase', 'Grandma Jo', 'Grandpa Earl', 'Nana Ruth'],
+      'everyone',
+    ),
     g(FIXTURE.circles.dadSide.id, DAD, ['Chase', 'Grandma Jo', 'Grandpa Earl']),
     g(FIXTURE.circles.momSide.id, MOM, ['Alex', 'Chase', 'Nana Ruth']),
     g('00000000-0000-4000-8000-000000000301', 'Our house', ['Alex', 'Chase']),
@@ -104,15 +145,21 @@ describe('SHARE-PC-1 one "New post" page holding a card', () => {
     await openPostcard({ n: 3 });
     const card = screen.getByTestId('share-card');
     const c = light();
-    const shadowed = [card, card.parent].filter(Boolean).some((n) => flat(n!.props.style).boxShadow === photoShadow(false)!.boxShadow);
+    const shadowed = [card, card.parent]
+      .filter(Boolean)
+      .some((n) => flat(n!.props.style).boxShadow === photoShadow(false)!.boxShadow);
     expect({ fill: flat(card.props.style).backgroundColor, shadowed }).toEqual({ fill: c.surface, shadowed: true });
 
     const order = hostOrder();
     const at = (n: Inst) => order.indexOf(n);
     const big = screen.getByText('1 of 3');
     const note = screen.getByLabelText('Say something, optional');
-    const divider = card.findAll((n: Inst) => isHost(n) && flat(n.props.style).borderStyle === 'dashed' && n.props.accessibilityRole !== 'button');
-    expect(divider.filter((n: Inst) => flat(n.props.style).borderWidth === 2 && flat(n.props.style).height === 6)).toHaveLength(0);
+    const divider = card.findAll(
+      (n: Inst) => isHost(n) && flat(n.props.style).borderStyle === 'dashed' && n.props.accessibilityRole !== 'button',
+    );
+    expect(
+      divider.filter((n: Inst) => flat(n.props.style).borderWidth === 2 && flat(n.props.style).height === 6),
+    ).toHaveLength(0);
     expect(screen.queryByTestId('share-to')).toBeNull();
     expect(wordsIn(card)).not.toMatch(/To:/);
     expect([big, note].map((n) => inside(n, card))).toEqual([true, true]);
@@ -120,7 +167,9 @@ describe('SHARE-PC-1 one "New post" page holding a card', () => {
 
     // Below the card: only the pinned button's words (and the step/hint lines).
     const send = sendButton();
-    const after = order.filter((n) => at(n) > at(card) && !inside(n, card) && (n.type as unknown) === 'Text' && !inside(n, send));
+    const after = order.filter(
+      (n) => at(n) > at(card) && !inside(n, card) && (n.type as unknown) === 'Text' && !inside(n, send),
+    );
     expect(after.map((n) => wordsIn(n)).filter((w) => !/^Step 1 of 2$/.test(w))).toEqual([]);
     expect(screen.queryByRole('header', { name: 'Who can see it' })).toBeNull();
   });
@@ -186,7 +235,7 @@ describe('SHARE-PC-3 one note field, no title', () => {
 });
 
 describe('SHARE-PC-4 old titles still show; new posts have none', () => {
-  it('SHARE-PC-4 an old post\'s title shows on Feed; a post sent from the postcard shows no title line', async () => {
+  it("SHARE-PC-4 an old post's title shows on Feed; a post sent from the postcard shows no title line", async () => {
     const be = FakeBackend.withFixture();
     const old = await seedPost(be, { title: 'Mia turns 5', caption: 'Cake' });
     await openPostcard({ be, withFeed: true });
@@ -195,7 +244,13 @@ describe('SHARE-PC-4 old titles still show; new posts have none', () => {
     await toWho();
     fireEvent.press(tile(DAD));
     fireEvent.press(sendButton());
-    await waitFor(() => expect(Object.values(be.state.posts).some((p) => p.caption === 'Leaf pile' && p.status === 'published')).toBe(true), slow);
+    await waitFor(
+      () =>
+        expect(Object.values(be.state.posts).some((p) => p.caption === 'Leaf pile' && p.status === 'published')).toBe(
+          true,
+        ),
+      slow,
+    );
     const mine = Object.values(be.state.posts).find((p) => p.caption === 'Leaf pile')!;
     expect(mine.title ?? null).toBeNull();
     await screen.findByText('Leaf pile', {}, slow);
@@ -228,7 +283,14 @@ describe('SHARE-PC-5 face tiles inside the card (parents)', () => {
     const all = tiles();
     expect(all.every((t) => inside(t, card))).toBe(true);
     expect(String(all[0]!.props.accessibilityLabel)).toMatch(/^Everyone, \d+ people, not picked$/);
-    expect(all.map((t) => String(t.props.accessibilityLabel).split(',')[0])).toEqual(['Everyone', DAD, MOM, 'Our house', 'Aunts and uncles', 'Cousins']);
+    expect(all.map((t) => String(t.props.accessibilityLabel).split(',')[0])).toEqual([
+      'Everyone',
+      DAD,
+      MOM,
+      'Our house',
+      'Aunts and uncles',
+      'Cousins',
+    ]);
     // Retargeted Nov 19 by engineer for GUX-R1, flagged for qa-tdd: "Grandparents" is wider than a 3-across tile on
     // this 375 pt test phone, so these tiles go 2 across (the column rule is in shareGux.test.tsx).
     expect(all.map(across)).toEqual(Array(6).fill(2));
@@ -249,11 +311,29 @@ describe('SHARE-PC-6 a relative who can post sees people, never group names', ()
   it('SHARE-PC-6 (DEC-91) tiles and the summary line name people (≤2, then "and N more"); no group name anywhere; no Everyone (BETA-AUD-21)', async () => {
     const be = FakeBackend.withFixture();
     const api = be.clientFor(null, { trackAppSession: true });
-    const space: Space = { space_id: FIXTURE.space.id, name: FIXTURE.space.name, role: 'viewer', inviter_name: 'Chase', can_post: true, reply_audience: 'parents' };
+    const space: Space = {
+      space_id: FIXTURE.space.id,
+      name: FIXTURE.space.name,
+      role: 'viewer',
+      inviter_name: 'Chase',
+      can_post: true,
+      reply_audience: 'parents',
+    };
     jest.spyOn(api, 'mySpaces').mockResolvedValue([space]);
-    jest.spyOn(api, 'myCircles').mockResolvedValue(sixCircles().concat([
-      { circle_id: '00000000-0000-4000-8000-000000000304', name: 'Kids', member_count: 5, member_names: ['Alex', 'Chase', 'Grandma Jo', 'Nana Ruth', 'Tammy'], kind: 'group', parent_ids: [] },
-    ]));
+    jest
+      .spyOn(api, 'myCircles')
+      .mockResolvedValue(
+        sixCircles().concat([
+          {
+            circle_id: '00000000-0000-4000-8000-000000000304',
+            name: 'Kids',
+            member_count: 5,
+            member_names: ['Alex', 'Chase', 'Grandma Jo', 'Nana Ruth', 'Tammy'],
+            kind: 'group',
+            parent_ids: [],
+          },
+        ]),
+      );
     await openPostcard({ user: 'jo', be, deps: { api } });
     await toWho();
     await waitFor(() => expect(tiles().length).toBeGreaterThan(0));
@@ -277,7 +357,11 @@ describe('SHARE-PC-7 nothing is picked at the start', () => {
     await openPostcard({ kv });
     await toWho();
     await waitFor(() => expect(tiles().length).toBe(3));
-    expect(tiles().map((t) => String(t.props.accessibilityLabel)).filter((l) => !l.endsWith('not picked'))).toEqual([]);
+    expect(
+      tiles()
+        .map((t) => String(t.props.accessibilityLabel))
+        .filter((l) => !l.endsWith('not picked')),
+    ).toEqual([]);
     expect(wordsIn(screen.getByTestId('share-summary'))).toBe('Nothing is picked yet. Tap one or more.');
   });
 
@@ -285,14 +369,23 @@ describe('SHARE-PC-7 nothing is picked at the start', () => {
   it('SHARE-PC-7 bulk: a saved last audience ticks nothing on the review either; Send waits', async () => {
     const kv = memoryKV();
     await saveLastAudience(kv, chase.id, [FIXTURE.circles.dadSide.id]);
-    const day = Array.from({ length: 12 }, (_, i) => ({ uri: `file:///picked/IMG_pc7_${i}.jpg`, type: 'image' as const, mimeType: 'image/jpeg', width: 4032, height: 3024, exif: { DateTimeOriginal: `2024:07:04 ${String(i + 1).padStart(2, '0')}:00:00` } }));
+    const day = Array.from({ length: 12 }, (_, i) => ({
+      uri: `file:///picked/IMG_pc7_${i}.jpg`,
+      type: 'image' as const,
+      mimeType: 'image/jpeg',
+      width: 4032,
+      height: 3024,
+      exif: { DateTimeOriginal: `2024:07:04 ${String(i + 1).padStart(2, '0')}:00:00` },
+    }));
     await renderApp(<ShareScreen />, { user: 'chase', kv, deps: { pickBulk: jest.fn(async () => ({ assets: day })) } });
     fireEvent.press(await screen.findByRole('button', { name: 'Add photos, up to 100 at a time' }, slow));
     await screen.findByText('12 photos from 1 day');
     expect(screen.queryByText(`Send to: ${DAD}`)).toBeNull();
     const boxes = await screen.findAllByRole('checkbox');
     for (const b of boxes) expect(b.props.accessibilityState).toMatchObject({ checked: false });
-    expect(screen.getByRole('button', { name: 'Send 12 photos' }).props.accessibilityState).toMatchObject({ disabled: true });
+    expect(screen.getByRole('button', { name: 'Send 12 photos' }).props.accessibilityState).toMatchObject({
+      disabled: true,
+    });
   });
 });
 
@@ -304,10 +397,19 @@ describe('SHARE-PC-8 tapping a tile picks it', () => {
     fireEvent.press(tile(DAD));
     const picked = screen.getByLabelText(new RegExp(`^${esc(DAD)}, \\d+ people, picked$`));
     const c = light();
-    const borders = [picked, ...(picked.findAll((n: Inst) => isHost(n)) as Inst[])].map((n) => flat(n.props.style)).filter((s) => Number(s.borderWidth ?? 0) > 0 && s.borderColor === c.accent);
+    const borders = [picked, ...(picked.findAll((n: Inst) => isHost(n)) as Inst[])]
+      .map((n) => flat(n.props.style))
+      .filter((s) => Number(s.borderWidth ?? 0) > 0 && s.borderColor === c.accent);
     // Widened Nov 19 by engineer for GUX-R4, flagged for qa-tdd: the check may sit in accentInk on a filled accent disc.
-    const checks = picked.findAll((n: Inst) => (/check/.test(JSON.stringify(n.props.name ?? '')) && n.props.tintColor === c.accent) || (n.type === Text && /[✓✔]/.test(String(n.props.children)) && flat(n.props.style).color === c.accent)
-      || (isHost(n) && flat(n.props.style).backgroundColor === c.accent && n.findAll((m: Inst) => /check/.test(JSON.stringify(m.props.name ?? '')) && m.props.tintColor === c.accentInk).length > 0));
+    const checks = picked.findAll(
+      (n: Inst) =>
+        (/check/.test(JSON.stringify(n.props.name ?? '')) && n.props.tintColor === c.accent) ||
+        (n.type === Text && /[✓✔]/.test(String(n.props.children)) && flat(n.props.style).color === c.accent) ||
+        (isHost(n) &&
+          flat(n.props.style).backgroundColor === c.accent &&
+          n.findAll((m: Inst) => /check/.test(JSON.stringify(m.props.name ?? '')) && m.props.tintColor === c.accentInk)
+            .length > 0),
+    );
     expect({ border: borders.length > 0, check: checks.length > 0 }).toEqual({ border: true, check: true });
     fireEvent.press(picked);
     expect(screen.getByLabelText(new RegExp(`^${esc(DAD)}, \\d+ people, not picked$`))).toBeTruthy();
@@ -315,7 +417,8 @@ describe('SHARE-PC-8 tapping a tile picks it', () => {
 });
 
 describe('SHARE-PC-9 (DEC-91) the summary line names the people', () => {
-  const namesLine = (names: string[]): string => (require('../../share/postcard') as { namesLine: (n: string[]) => string }).namesLine(names);
+  const namesLine = (names: string[]): string =>
+    (require('../../share/postcard') as { namesLine: (n: string[]) => string }).namesLine(names);
   it('SHARE-PC-9 unit: ≤2 names, then "and N more"', () => {
     expect(namesLine([])).toBe('');
     expect(namesLine(['Gammy'])).toBe('Gammy');
@@ -357,7 +460,11 @@ describe('SHARE-PC-10 the pinned button', () => {
     const btn = screen.getByRole('button', { name: 'Next: who gets it' });
     const card = screen.getByTestId('share-card');
     let scroller: Inst | null = null;
-    for (let p: Inst | null = card.parent; p; p = p.parent) if (p.type === ScrollView || (p.type as unknown) === 'RCTScrollView') { scroller = p; break; }
+    for (let p: Inst | null = card.parent; p; p = p.parent)
+      if (p.type === ScrollView || (p.type as unknown) === 'RCTScrollView') {
+        scroller = p;
+        break;
+      }
     expect(scroller).toBeTruthy();
     expect(inside(btn, scroller!)).toBe(false);
   });
@@ -373,7 +480,11 @@ describe('SHARE-PC-11 Send lands on Feed', () => {
     fireEvent.press(tile(DAD));
     fireEvent.press(screen.getByRole('button', { name: 'Send to Grandma Jo and Grandpa Earl' }));
     await waitFor(() => expect(enqueue).toHaveBeenCalledTimes(1));
-    expect(enqueue.mock.calls[0]![0]).toMatchObject({ space: FIXTURE.space.id, circleIds: [FIXTURE.circles.dadSide.id], caption: 'Pumpkin patch' });
+    expect(enqueue.mock.calls[0]![0]).toMatchObject({
+      space: FIXTURE.space.id,
+      circleIds: [FIXTURE.circles.dadSide.id],
+      caption: 'Pumpkin patch',
+    });
     expect(enqueue.mock.calls[0]![0].items).toHaveLength(2);
     const goFeed = (nav as unknown as { goFeed: jest.Mock }).goFeed;
     await screen.findByRole('header', { name: 'Sent' }, slow);
@@ -381,7 +492,11 @@ describe('SHARE-PC-11 Send lands on Feed', () => {
     expect(goFeed).toHaveBeenCalled();
     expect(nav.goPhotos).not.toHaveBeenCalled();
     expect(screen.queryByText('Shared with Grandma Jo and Grandpa Earl.')).toBeNull();
-    await waitFor(async () => expect((await be.clientFor(jo.id).getFeed({ space: FIXTURE.space.id }))[0]?.caption).toBe('Pumpkin patch'), slow);
+    await waitFor(
+      async () =>
+        expect((await be.clientFor(jo.id).getFeed({ space: FIXTURE.space.id }))[0]?.caption).toBe('Pumpkin patch'),
+      slow,
+    );
   });
 });
 

@@ -11,7 +11,7 @@ import { Dimensions, PixelRatio, Platform, ScrollView, StyleSheet, Text } from '
 import { FIXTURE, FakeBackend } from '../../api/fake/FakeBackend';
 import { memoryKV, type KV } from '../../platform/kv';
 import { renderApp, type FixtureUser } from '../../test/renderApp';
-import { contrast, paletteFor } from '../../ui/theme';
+import { contrast, paletteFor } from '@holroyd/building-blocks/native';
 import { ShareScreen } from '../ShareScreen';
 
 const mockWin = { width: 390, height: 800, scale: 3, fontScale: 1 };
@@ -20,15 +20,21 @@ jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({ __esM
 const slow = { timeout: 5000 };
 const DAD = "Grandparents – Dad's side";
 type Inst = ReturnType<typeof screen.getByTestId>;
-const flat = (s: unknown) => (StyleSheet.flatten((typeof s === 'function' ? (s as (p: object) => unknown)({ pressed: false }) : s) as never) ?? {}) as Record<string, unknown>;
+const flat = (s: unknown) =>
+  (StyleSheet.flatten((typeof s === 'function' ? (s as (p: object) => unknown)({ pressed: false }) : s) as never) ??
+    {}) as Record<string, unknown>;
 const isHost = (n: Inst) => typeof n.type === 'string';
 function wordsIn(root: Inst): string {
   const parts: string[] = [];
-  const walk = (c: unknown) => { if (typeof c === 'string' || typeof c === 'number') parts.push(String(c)); else if (Array.isArray(c)) c.forEach(walk); };
+  const walk = (c: unknown) => {
+    if (typeof c === 'string' || typeof c === 'number') parts.push(String(c));
+    else if (Array.isArray(c)) c.forEach(walk);
+  };
   for (const t of root.findAll((x: Inst) => x.type === Text)) walk(t.props.children);
   return parts.join(' ').replace(/\s+/g, ' ').trim();
 }
-const prefs = (u: FixtureUser, p: object) => memoryKV({ [`hearth.prefs.v1.${FIXTURE.users[u].id}`]: JSON.stringify(p) });
+const prefs = (u: FixtureUser, p: object) =>
+  memoryKV({ [`hearth.prefs.v1.${FIXTURE.users[u].id}`]: JSON.stringify(p) });
 function phone(width: number) {
   Object.assign(mockWin, { width, height: 800, scale: 3, fontScale: 1 });
   jest.spyOn(Dimensions, 'get').mockReturnValue({ width, height: 800, scale: 3, fontScale: 1 });
@@ -41,17 +47,36 @@ function kindsOn(be = FakeBackend.withFixture()): FakeBackend {
 }
 async function start(opts: { kv?: KV; be?: FakeBackend; deps?: object } = {}) {
   const be = opts.be ?? kindsOn();
-  const r = await renderApp(<ShareScreen />, { user: 'chase', be, kv: opts.kv, deps: { pickPhotos: jest.fn(async () => ({ items: [{ uri: 'file:///pick/1.jpg', kind: 'photo' as const, width: 4032, height: 3024 }] })), ...opts.deps } });
+  const r = await renderApp(<ShareScreen />, {
+    user: 'chase',
+    be,
+    kv: opts.kv,
+    deps: {
+      pickPhotos: jest.fn(async () => ({
+        items: [{ uri: 'file:///pick/1.jpg', kind: 'photo' as const, width: 4032, height: 3024 }],
+      })),
+      ...opts.deps,
+    },
+  });
   await screen.findByRole('header', { name: 'New post' }, slow);
   return { ...r, be };
 }
-const openKind = async (label: string) => { fireEvent.press(await screen.findByRole('button', { name: label }, slow)); await screen.findByText('Step 1 of 2', {}, slow); };
+const openKind = async (label: string) => {
+  fireEvent.press(await screen.findByRole('button', { name: label }, slow));
+  await screen.findByText('Step 1 of 2', {}, slow);
+};
 const next = () => screen.getByRole('button', { name: 'Next: who gets it' });
-const toStep2 = async () => { fireEvent.press(next()); await screen.findByRole('header', { name: 'Who gets it?' }, slow); };
+const toStep2 = async () => {
+  fireEvent.press(next());
+  await screen.findByRole('header', { name: 'Who gets it?' }, slow);
+};
 const BOX = /^(What's happening\?|What's your news\?|What did they say\?)$/;
 const pickGroup = () => fireEvent.press(screen.getByLabelText(new RegExp(`^${DAD}, \\d+ people, not picked$`)));
 
-afterEach(() => { jest.restoreAllMocks(); Object.assign(mockWin, { width: 390, height: 800, scale: 3, fontScale: 1 }); });
+afterEach(() => {
+  jest.restoreAllMocks();
+  Object.assign(mockWin, { width: 390, height: 800, scale: 3, fontScale: 1 });
+});
 
 /** A closed outline on `node` or its next two parents: a width on all four sides (not a bottom line only). */
 function outline(node: Inst): { color: string; closed: boolean } | null {
@@ -59,14 +84,26 @@ function outline(node: Inst): { color: string; closed: boolean } | null {
     if (!isHost(n)) continue;
     const s = flat(n.props.style);
     const w = Number(s.borderWidth ?? 0);
-    if (w > 0 && s.borderColor !== undefined) return { color: String(s.borderColor), closed: s.borderBottomWidth === undefined || Number(s.borderBottomWidth) === w };
-    if (Number(s.borderBottomWidth ?? 0) > 0) return { color: String(s.borderBottomColor ?? s.borderColor), closed: false }; // an underline: not enough
+    if (w > 0 && s.borderColor !== undefined)
+      return {
+        color: String(s.borderColor),
+        closed: s.borderBottomWidth === undefined || Number(s.borderBottomWidth) === w,
+      };
+    if (Number(s.borderBottomWidth ?? 0) > 0)
+      return { color: String(s.borderBottomColor ?? s.borderColor), closed: false }; // an underline: not enough
   }
   return null;
 }
 function tileOutline(t: Inst): string | null {
-  const ring = (t.findAll((n: Inst) => isHost(n) && Number(flat(n.props.style).borderWidth ?? 0) > 0 && Number(flat(n.props.style).borderRadius ?? 0) > 20) as Inst[])[0]
-    ?? (t.findAll((n: Inst) => isHost(n) && Number(flat(n.props.style).borderWidth ?? 0) > 0) as Inst[])[0];
+  const ring =
+    (
+      t.findAll(
+        (n: Inst) =>
+          isHost(n) &&
+          Number(flat(n.props.style).borderWidth ?? 0) > 0 &&
+          Number(flat(n.props.style).borderRadius ?? 0) > 20,
+      ) as Inst[]
+    )[0] ?? (t.findAll((n: Inst) => isHost(n) && Number(flat(n.props.style).borderWidth ?? 0) > 0) as Inst[])[0];
   return ring ? String(flat(ring.props.style).borderColor) : null;
 }
 
@@ -81,11 +118,18 @@ describe('GUX-FL-R1 (P1) the words box, chips and unpicked tiles are visible: a 
       const c = paletteFor(Platform.OS as 'ios', L.dark);
       await start({ kv: prefs('chase', L.p) });
       await openKind('Add an event');
-      const things: [string, Inst][] = [['words box', screen.getByLabelText(BOX)], ['Pick a day', screen.getByRole('button', { name: 'Pick a day' })], ['Add a place', screen.getByRole('button', { name: 'Add a place' })]];
+      const things: [string, Inst][] = [
+        ['words box', screen.getByLabelText(BOX)],
+        ['Pick a day', screen.getByRole('button', { name: 'Pick a day' })],
+        ['Add a place', screen.getByRole('button', { name: 'Add a place' })],
+      ];
       for (const [name, node] of things) {
         const o = outline(node);
         expect({ name, drawn: !!o, closed: o?.closed }).toEqual({ name, drawn: true, closed: true });
-        expect({ name, ratio: /^#[0-9A-Fa-f]{6}$/.test(o!.color) ? contrast(o!.color, c.bg) >= 3 : false }).toEqual({ name, ratio: true });
+        expect({ name, ratio: /^#[0-9A-Fa-f]{6}$/.test(o!.color) ? contrast(o!.color, c.bg) >= 3 : false }).toEqual({
+          name,
+          ratio: true,
+        });
       }
     });
     it(`GUX-FL-R1 (${L.name}) step 2: every unpicked group tile has an outline >= 3:1 against c.bg`, async () => {
@@ -98,7 +142,10 @@ describe('GUX-FL-R1 (P1) the words box, chips and unpicked tiles are visible: a 
       expect(ts.length).toBeGreaterThan(0);
       for (const t of ts) {
         const col = tileOutline(t);
-        expect({ tile: String(t.props.accessibilityLabel), ok: !!col && /^#[0-9A-Fa-f]{6}$/.test(col) && contrast(col, c.bg) >= 3 }).toEqual({ tile: String(t.props.accessibilityLabel), ok: true });
+        expect({
+          tile: String(t.props.accessibilityLabel),
+          ok: !!col && /^#[0-9A-Fa-f]{6}$/.test(col) && contrast(col, c.bg) >= 3,
+        }).toEqual({ tile: String(t.props.accessibilityLabel), ok: true });
       }
     });
   }
@@ -130,7 +177,7 @@ describe('GUX-FL-R3 the Easy view tile caption is 21 pt or more', () => {
     await openKind('Share news');
     fireEvent.changeText(screen.getByLabelText(BOX), 'Leo lost his first tooth');
     await toStep2();
-    const counts = screen.getAllByTestId('face-count');
+    const counts = screen.getAllByTestId('tile-count');
     expect(counts.length).toBeGreaterThan(0);
     for (const t of counts) expect(Number(flat(t.props.style).fontSize)).toBeGreaterThanOrEqual(21);
   });
@@ -149,7 +196,22 @@ describe('GUX-FL-R5 a filled Saying chip reads "Said by <name>"', () => {
 
 describe('GUX-FL-R6 the Saturday quick chip reads like "Sat, Nov 28"', () => {
   it('GUX-FL-R6 the chip names the day, not just the weekday', async () => {
-    jest.useFakeTimers({ now: new Date(2026, 10, 26, 12), doNotFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'setImmediate', 'clearImmediate', 'nextTick', 'queueMicrotask', 'requestAnimationFrame', 'cancelAnimationFrame', 'performance'] });
+    jest.useFakeTimers({
+      now: new Date(2026, 10, 26, 12),
+      doNotFake: [
+        'setTimeout',
+        'clearTimeout',
+        'setInterval',
+        'clearInterval',
+        'setImmediate',
+        'clearImmediate',
+        'nextTick',
+        'queueMicrotask',
+        'requestAnimationFrame',
+        'cancelAnimationFrame',
+        'performance',
+      ],
+    });
     await start();
     await openKind('Add an event');
     fireEvent.press(screen.getByRole('button', { name: 'Pick a day' }));
@@ -178,7 +240,7 @@ describe('GUX-FL-R7 the sent page confirms what went out', () => {
     expect(wordsIn(screen.getByTestId('share-sent-words'))).toContain('Leo lost his first tooth');
     expect(screen.queryByText(/^Still sending/)).toBeNull();
   });
-  it('GUX-FL-R7 photos: the note\'s first words show on the sent page', async () => {
+  it("GUX-FL-R7 photos: the note's first words show on the sent page", async () => {
     await start();
     fireEvent.press(await screen.findByRole('button', { name: /^Add photos/ }, slow));
     await screen.findByText('Step 1 of 2', {}, slow);
@@ -211,7 +273,10 @@ describe('GUX-FL-R8 "Step 1 of 2" shows only once a kind is picked', () => {
   });
   it('GUX-FL-R8 SHARE-ST-25 the wordless empty card stays wordless: its words are only "Add photos" and the stamp', async () => {
     await start();
-    const tokens = wordsIn(screen.getByTestId('share-card', { includeHiddenElements: true })).split(' ').filter(Boolean).map((w) => w.toUpperCase());
+    const tokens = wordsIn(screen.getByTestId('share-card', { includeHiddenElements: true }))
+      .split(' ')
+      .filter(Boolean)
+      .map((w) => w.toUpperCase());
     expect(tokens).not.toContain('STEP');
     expect(wordsIn(screen.UNSAFE_root as unknown as Inst)).not.toMatch(/Step \d of 2|To:/);
   });
@@ -220,7 +285,10 @@ describe('GUX-FL-R8 "Step 1 of 2" shows only once a kind is picked', () => {
 describe('PRIV-FL-R1 (P2) the orphan key hearth.lastShared.v1.<userId> is deleted', () => {
   it('PRIV-FL-R1 a saved hearth.lastShared.v1.<id> is removed once the app starts; hearth.lastAudience.v1 stays', async () => {
     const kv = memoryKV({
-      [`hearth.lastShared.v1.${FIXTURE.users.chase.id}`]: JSON.stringify({ at: new Date().toISOString(), ids: [FIXTURE.circles.dadSide.id] }),
+      [`hearth.lastShared.v1.${FIXTURE.users.chase.id}`]: JSON.stringify({
+        at: new Date().toISOString(),
+        ids: [FIXTURE.circles.dadSide.id],
+      }),
       [`hearth.lastAudience.v1.${FIXTURE.users.chase.id}`]: JSON.stringify([FIXTURE.circles.dadSide.id]),
     });
     await start({ kv });

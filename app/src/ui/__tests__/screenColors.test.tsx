@@ -9,7 +9,7 @@ import { memoryKV } from '../../platform/kv';
 import { MoreScreen } from '../../test/redesignScreens'; // ENG-R6: More at /more, under expo-router
 import { loadPrefs } from '../../state/prefs';
 import { expectGrandparentSafe, renderApp, screenWords } from '../../test/renderApp';
-import { isDark, statusBarStyle, useTheme } from '../theme';
+import { isDark, statusBarStyle, useTheme } from '@holroyd/building-blocks/native';
 
 function Probe() {
   const { dark, c } = useTheme();
@@ -37,16 +37,22 @@ describe('DS-10 light and dark screens', () => {
     const kv = memoryKV();
     expect((await loadPrefs(kv, 'u1', 'viewer')).look).toBe('system');
     expect((await loadPrefs(kv, 'u1', 'owner')).look).toBe('system');
-    await kv.setItem('hearth.prefs.v1.u1', JSON.stringify({ bigText: true, notify: 'push', look: 'purple' }));
+    await kv.setItem('hearth.prefs.v1.u1', JSON.stringify({ easyView: true, notify: 'push', look: 'purple' }));
     expect((await loadPrefs(kv, 'u1', 'viewer')).look).toBe('system');
-    await kv.setItem('hearth.prefs.v1.u1', JSON.stringify({ bigText: true, notify: 'push', look: 'dark' }));
+    await kv.setItem('hearth.prefs.v1.u1', JSON.stringify({ easyView: true, notify: 'push', look: 'dark' }));
     expect((await loadPrefs(kv, 'u1', 'viewer')).look).toBe('dark');
   });
 
   // GUX-R10 (Nov 16): Light or dark left Help; she picks it in More → Light or dark.
   it('DS-10: a grandparent picks a dark screen in More, the whole app turns dark, and it stays after reopening', async () => {
     const kv = memoryKV();
-    const first = await renderApp(<><MoreScreen /><Probe /></>, { user: 'jo', kv });
+    const first = await renderApp(
+      <>
+        <MoreScreen />
+        <Probe />
+      </>,
+      { user: 'jo', kv },
+    );
     fireEvent.press(await screen.findByRole('button', { name: 'Light or dark' }));
     const same = await screen.findByRole('radio', { name: 'Same as my phone (Recommended)' });
     expect(same.props.accessibilityState).toMatchObject({ checked: true });
@@ -54,10 +60,18 @@ describe('DS-10 light and dark screens', () => {
 
     fireEvent.press(screen.getByRole('radio', { name: 'Dark screen' }));
     await waitFor(() => expect(probe()).toMatch(/^dark /));
-    expect(screen.getByRole('radio', { name: 'Dark screen' }).props.accessibilityState).toMatchObject({ checked: true });
+    expect(screen.getByRole('radio', { name: 'Dark screen' }).props.accessibilityState).toMatchObject({
+      checked: true,
+    });
     first.unmount();
 
-    await renderApp(<><MoreScreen /><Probe /></>, { user: 'jo', kv });
+    await renderApp(
+      <>
+        <MoreScreen />
+        <Probe />
+      </>,
+      { user: 'jo', kv },
+    );
     fireEvent.press(await screen.findByRole('button', { name: 'Light or dark' }));
     await screen.findByRole('radio', { name: 'Dark screen' });
     expect(probe()).toMatch(/^dark /);

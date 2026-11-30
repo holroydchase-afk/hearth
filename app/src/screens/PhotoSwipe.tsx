@@ -6,14 +6,19 @@
 // SESS-1 / EVT-7: it can also swipe across several posts' photos (items); each photo opens the viewer on its own post.
 import React, { useEffect, useRef, useState, type ReactNode } from 'react';
 import {
-  AccessibilityInfo, Dimensions, FlatList, Pressable, View,
-  type LayoutChangeEvent, type NativeScrollEvent, type NativeSyntheticEvent,
+  AccessibilityInfo,
+  Dimensions,
+  FlatList,
+  Pressable,
+  View,
+  type LayoutChangeEvent,
+  type NativeScrollEvent,
+  type NativeSyntheticEvent,
 } from 'react-native';
 import type { FeedPost } from '../api/HearthApi';
 import { useSaveData } from '../state/AppContext';
 import { useNav } from '../state/nav';
-import { Button, Txt } from '../ui/kit';
-import { MIN_TARGET, useTheme } from '../ui/theme';
+import { Button, MIN_TARGET, Txt, useTheme } from '@holroyd/building-blocks/native';
 import { MediaImage } from './MediaImage';
 import { VideoPoster } from './VideoPoster';
 
@@ -43,7 +48,8 @@ export function PhotoSwipe(props: Props) {
   const { c } = useTheme();
   const saveData = useSaveData(); // DEC-87: thumbnails only until a photo is opened
   const postId = 'items' in props ? props.id : props.postId;
-  const items: SwipeItem[] = 'items' in props ? props.items : props.media.map((media, index) => ({ postId: props.postId, index, media }));
+  const items: SwipeItem[] =
+    'items' in props ? props.items : props.media.map((media, index) => ({ postId: props.postId, index, media }));
   const media = items.map((i) => i.media);
   const onPos = 'items' in props ? props.onPos : undefined;
   const below = 'items' in props ? props.below : undefined;
@@ -64,15 +70,24 @@ export function PhotoSwipe(props: Props) {
     setPosState(to);
   };
 
-  useEffect(() => { onPos?.(pos); }, [pos]); // eslint-disable-line react-hooks/exhaustive-deps -- only a position change reports; onPos is a new closure from the parent every render
+  useEffect(() => {
+    onPos?.(pos);
+  }, [pos]); // eslint-disable-line react-hooks/exhaustive-deps -- only a position change reports; onPos is a new closure from the parent every render
 
   useEffect(() => {
-    if (first.current) { first.current = false; return; }
+    if (first.current) {
+      first.current = false;
+      return;
+    }
     AccessibilityInfo.announceForAccessibility(`Photo ${pos + 1} of ${n}`);
   }, [pos, n]);
 
   const scrollTo = (i: number, animated: boolean) => {
-    try { list.current?.scrollToOffset({ offset: i * width, animated }); } catch { /* not laid out yet */ }
+    try {
+      list.current?.scrollToOffset({ offset: i * width, animated });
+    } catch {
+      /* not laid out yet */
+    }
   };
 
   const go = (i: number) => {
@@ -85,7 +100,9 @@ export function PhotoSwipe(props: Props) {
     if (w > 0 && w !== width) setWidth(w);
   };
   // After a width change, stay on the same photo.
-  useEffect(() => { scrollTo(pos, false); }, [width]); // eslint-disable-line react-hooks/exhaustive-deps -- only a width change re-scrolls; scrollTo is re-made every render
+  useEffect(() => {
+    scrollTo(pos, false);
+  }, [width]); // eslint-disable-line react-hooks/exhaustive-deps -- only a width change re-scrolls; scrollTo is re-made every render
 
   const onScroll = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
     const w = e.nativeEvent.layoutMeasurement?.width || width;
@@ -114,39 +131,76 @@ export function PhotoSwipe(props: Props) {
         renderItem={({ item, index }) => (
           <View testID={`photo-page-${index}`} style={{ width, height, backgroundColor: c.photo }}>
             {/* Lazy: only the shown photo and its neighbours ask for signed URLs. */}
-            {Math.abs(index - pos) <= 1 ? (item.kind === 'video' ? (
-              <VideoPoster
-                postId={items[index]!.postId}
-                mediaId={item.media_id}
-                onOpen={() => { setPos(index); nav.openViewer(items[index]!.postId, items[index]!.index); }}
-                openLabel={`Open video ${index + 1} of ${n} full screen`}
-                style={{ flex: 1 }}
-              />
-            ) : (
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={`Open photo ${index + 1} of ${n} full screen`}
-                onPress={() => { setPos(index); nav.openViewer(items[index]!.postId, items[index]!.index); }}
-                style={{ flex: 1, minHeight: MIN_TARGET, minWidth: MIN_TARGET }}
-              >
-                <MediaImage postId={items[index]!.postId} mediaId={item.media_id} fit="cover" full={!saveData} style={{ flex: 1 }} />
-              </Pressable>
-            )) : null}
+            {Math.abs(index - pos) <= 1 ? (
+              item.kind === 'video' ? (
+                <VideoPoster
+                  postId={items[index]!.postId}
+                  mediaId={item.media_id}
+                  onOpen={() => {
+                    setPos(index);
+                    nav.openViewer(items[index]!.postId, items[index]!.index);
+                  }}
+                  openLabel={`Open video ${index + 1} of ${n} full screen`}
+                  style={{ flex: 1 }}
+                />
+              ) : (
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={`Open photo ${index + 1} of ${n} full screen`}
+                  onPress={() => {
+                    setPos(index);
+                    nav.openViewer(items[index]!.postId, items[index]!.index);
+                  }}
+                  style={{ flex: 1, minHeight: MIN_TARGET, minWidth: MIN_TARGET }}
+                >
+                  <MediaImage
+                    postId={items[index]!.postId}
+                    mediaId={item.media_id}
+                    fit="cover"
+                    full={!saveData}
+                    style={{ flex: 1 }}
+                  />
+                </Pressable>
+              )
+            ) : null}
           </View>
         )}
       />
       <View style={{ paddingHorizontal: 14, paddingTop: 12, gap: 8 }}>
-        {n > 1 ? <View accessible accessibilityLabel={`Photo ${pos + 1} of ${n}`} accessibilityLiveRegion="polite" style={{ alignItems: 'center' }}>
-          <Txt variant="headline">{`${pos + 1} of ${n}`}</Txt>
-        </View> : null}
+        {n > 1 ? (
+          <View
+            accessible
+            accessibilityLabel={`Photo ${pos + 1} of ${n}`}
+            accessibilityLiveRegion="polite"
+            style={{ alignItems: 'center' }}
+          >
+            <Txt variant="headline">{`${pos + 1} of ${n}`}</Txt>
+          </View>
+        ) : null}
         {below && items[pos] ? below(items[pos]!) : null}
         <View style={{ flexDirection: 'row', gap: 12 }}>
-          {pos > 0
-            ? <Button label="Previous photo" text="◀ Back" variant="secondary" style={{ flex: 1 }} onPress={() => go(pos - 1)} />
-            : <View style={{ flex: 1 }} />}
-          {pos < n - 1
-            ? <Button label="Next photo" text="Next ▶" variant="secondary" style={{ flex: 1 }} onPress={() => go(pos + 1)} />
-            : <View style={{ flex: 1 }} />}
+          {pos > 0 ? (
+            <Button
+              label="Previous photo"
+              text="◀ Back"
+              variant="secondary"
+              style={{ flex: 1 }}
+              onPress={() => go(pos - 1)}
+            />
+          ) : (
+            <View style={{ flex: 1 }} />
+          )}
+          {pos < n - 1 ? (
+            <Button
+              label="Next photo"
+              text="Next ▶"
+              variant="secondary"
+              style={{ flex: 1 }}
+              onPress={() => go(pos + 1)}
+            />
+          ) : (
+            <View style={{ flex: 1 }} />
+          )}
         </View>
       </View>
     </View>

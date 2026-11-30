@@ -7,13 +7,14 @@ import { fireEvent, render, screen } from '@testing-library/react-native';
 import React from 'react';
 import { Platform, StyleSheet } from 'react-native';
 import { FIXTURE, FakeBackend } from '../../api/fake/FakeBackend';
-import { paletteFor, type OS } from '../../ui/theme';
+import { type OS, paletteFor } from '@holroyd/building-blocks/native';
 import { DemoBar, PORTFOLIO_URL } from '../DemoBar';
 import { seedDemo } from '../seed';
 
 const light = paletteFor(Platform.OS as OS, false);
 const pic = async () => ({ display: new Uint8Array(10), thumb: new Uint8Array(5), width: 4, height: 3 });
-const COPY = 'This is the real Hearth, running on made-up sample data. Anything you change is saved only in this browser and is never sent anywhere. Reset demo puts the sample data back.';
+const COPY =
+  'This is the real Hearth, running on made-up sample data. Anything you change is saved only in this browser and is never sent anywhere. Reset demo puts the sample data back.';
 
 async function setup(restored = false) {
   const be = FakeBackend.withFixture({ joIsMember: true });
@@ -60,18 +61,24 @@ describe('DEMO-BAR studio demo bar', () => {
     expect(StyleSheet.flatten(bar.props.style).backgroundColor).toBe(light.surface);
   });
 
-  it('DEMO-BAR the note follows the bar\'s own width, not the window (the laptop frame is phone-wide)', async () => {
+  it("DEMO-BAR the note follows the bar's own width, not the window (the laptop frame is phone-wide)", async () => {
     await setup();
-    fireEvent(screen.getByTestId('demo-bar'), 'layout', { nativeEvent: { layout: { x: 0, y: 0, width: 430, height: 48 } } });
+    fireEvent(screen.getByTestId('demo-bar'), 'layout', {
+      nativeEvent: { layout: { x: 0, y: 0, width: 430, height: 48 } },
+    });
     expect(screen.getByText('Sample data')).toBeTruthy();
-    fireEvent(screen.getByTestId('demo-bar'), 'layout', { nativeEvent: { layout: { x: 0, y: 0, width: 390, height: 48 } } });
+    fireEvent(screen.getByTestId('demo-bar'), 'layout', {
+      nativeEvent: { layout: { x: 0, y: 0, width: 390, height: 48 } },
+    });
     expect(screen.queryByText(/^Sample data/)).toBeNull();
   });
 
-  it('DEMO-BAR Reset demo is a pill like the drawer\'s other button', async () => {
+  it("DEMO-BAR Reset demo is a pill like the drawer's other button", async () => {
     await setup();
     fireEvent.press(toggle(false));
-    expect(StyleSheet.flatten(screen.getByRole('button', { name: 'Reset demo' }).props.style).borderRadius).toBeGreaterThanOrEqual(24);
+    expect(
+      StyleSheet.flatten(screen.getByRole('button', { name: 'Reset demo' }).props.style).borderRadius,
+    ).toBeGreaterThanOrEqual(24);
   });
 
   it('DEMO-BAR the badge is outlined in the body text color, never the accent', async () => {
@@ -140,8 +147,14 @@ describe('DEMO-BAR studio demo bar', () => {
       const out: string[] = [];
       const walk = (n: unknown): void => {
         if (n == null) return;
-        if (typeof n === 'string') { out.push(n); return; }
-        if (Array.isArray(n)) { n.forEach(walk); return; }
+        if (typeof n === 'string') {
+          out.push(n);
+          return;
+        }
+        if (Array.isArray(n)) {
+          n.forEach(walk);
+          return;
+        }
         const node = n as { props?: Record<string, unknown>; children?: unknown };
         for (const k of ['accessibilityLabel', 'aria-label', 'accessibilityHint', 'title']) {
           const v = node.props?.[k];

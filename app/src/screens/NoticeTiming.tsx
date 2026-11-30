@@ -7,7 +7,7 @@ import { Share } from 'react-native';
 import { debugEnabled } from '../errors/problemLog';
 import { loadArrivals, timingReport } from '../notify/latency';
 import { useApp } from '../state/AppContext';
-import { Button, GroupedSection, Txt } from '../ui/kit';
+import { Button, GroupedSection, Txt } from '@holroyd/building-blocks/native';
 
 /** TD-UX-R2: a test tool, so only in debug builds (EXPO_PUBLIC_HEARTH_DEBUG=1), like Problem details. */
 export function NoticeTiming() {
@@ -24,7 +24,9 @@ function NoticeTimingCard() {
   };
   return (
     <GroupedSection>
-      <Txt variant="title2" role="header">Notice timing</Txt>
+      <Txt variant="title2" role="header">
+        Notice timing
+      </Txt>
       <Txt tone="muted">For testing: how fast notices reach this phone. It stays on this phone.</Txt>
       {text ? (
         <>

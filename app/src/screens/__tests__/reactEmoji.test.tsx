@@ -32,28 +32,36 @@ const SEEN = (u: string) => `hearth.lastSeen.v1.${u}`;
 const PREFS = (u: string) => `hearth.prefs.v1.${u}`;
 const HOUR = 3600e3;
 const slow = { timeout: 5000 };
-const PILLS: Array<[string, string]> = [['❤️', 'Love it'], ['😂', 'Haha'], ['👍', 'Like it'], ['🎉', 'Hooray']];
+const PILLS: Array<[string, string]> = [
+  ['❤️', 'Love it'],
+  ['😂', 'Haha'],
+  ['👍', 'Like it'],
+  ['🎉', 'Hooray'],
+];
 const EMOJI_FONTS = ['Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji'];
 const EDGE = 16;
 
 type Inst = ReturnType<typeof screen.getByTestId>;
-const flat = (s: unknown) => (StyleSheet.flatten((typeof s === 'function' ? (s as (p: object) => unknown)({ pressed: false }) : s) as never) ?? {}) as Record<string, unknown>;
+const flat = (s: unknown) =>
+  (StyleSheet.flatten((typeof s === 'function' ? (s as (p: object) => unknown)({ pressed: false }) : s) as never) ??
+    {}) as Record<string, unknown>;
 const isHost = (n: Inst) => typeof n.type === 'string';
 const num = (...x: unknown[]) => x.find((y) => typeof y === 'number') as number | undefined;
 
-const kv = (bigText = false) => memoryKV({
-  [SEEN(jo.id)]: new Date(Date.now() + HOUR).toISOString(),
-  [PREFS(jo.id)]: JSON.stringify({ look: 'light', bigText, notify: 'push', color: 'ember' }),
-});
+const kv = (easyView = false) =>
+  memoryKV({
+    [SEEN(jo.id)]: new Date(Date.now() + HOUR).toISOString(),
+    [PREFS(jo.id)]: JSON.stringify({ look: 'light', easyView, notify: 'push', color: 'ember' }),
+  });
 
 /** A Feed with one post; `counts` adds that many reactions per emoji straight into the fake's state. */
-async function feed(opts: { counts?: Partial<Record<string, number>>; bigText?: boolean } = {}) {
+async function feed(opts: { counts?: Partial<Record<string, number>>; easyView?: boolean } = {}) {
   const be = FakeBackend.withFixture();
   const post = await seedPost(be, { caption: 'First snow!', photos: 1, circles: [dadSide.id] });
   for (const [emoji, n] of Object.entries(opts.counts ?? {})) {
     for (let i = 0; i < (n ?? 0); i++) be.state.hearts.push({ post: post.id, user: chase.id, emoji } as never);
   }
-  await renderApp(<FeedScreen />, { be, user: 'jo', kv: kv(opts.bigText) });
+  await renderApp(<FeedScreen />, { be, user: 'jo', kv: kv(opts.easyView) });
   const card = await screen.findByTestId(`post-${post.id}`, {}, slow);
   await waitFor(() => expect(within(card).getByRole('button', { name: 'Love it' })).toBeTruthy(), slow);
   return { card, id: post.id };
@@ -61,7 +69,8 @@ async function feed(opts: { counts?: Partial<Record<string, number>>; bigText?: 
 const pill = (card: Inst, label: string) => within(card).getByRole('button', { name: label });
 /** The host node that draws the pill (Pressable's host View), whose style holds the margin, border and padding. */
 const pillHost = (p: Inst): Inst => (isHost(p) ? p : (p.findAll(isHost)[0] as Inst));
-const emojiText = (p: Inst, emoji: string) => p.findAll((n: Inst) => n.type === Text && String(n.props.children) === emoji)[0] as Inst;
+const emojiText = (p: Inst, emoji: string) =>
+  p.findAll((n: Inst) => n.type === Text && String(n.props.children) === emoji)[0] as Inst;
 /** The emoji Text and each host ancestor up to (not including) the pill's own host. */
 function emojiChain(p: Inst, emoji: string): Inst[] {
   const top = pillHost(p);
@@ -82,9 +91,17 @@ describe('REACT-13a each emoji sits in a fixed whole-number 28 x 28 box', () => 
       const { card } = await feed();
       const boxes = emojiChain(pill(card, label), emoji).map((n) => {
         const s = flat(n.props.style);
-        return { w: num(s.width), h: num(s.height), centered: s.textAlign === 'center' || (s.alignItems === 'center' && s.justifyContent === 'center') };
+        return {
+          w: num(s.width),
+          h: num(s.height),
+          centered: s.textAlign === 'center' || (s.alignItems === 'center' && s.justifyContent === 'center'),
+        };
       });
-      expect(boxes.find((b) => b.w === 28 && b.h === 28 && b.centered) ?? boxes).toEqual({ w: 28, h: 28, centered: true });
+      expect(boxes.find((b) => b.w === 28 && b.h === 28 && b.centered) ?? boxes).toEqual({
+        w: 28,
+        h: 28,
+        centered: true,
+      });
     });
   }
 });
@@ -95,7 +112,10 @@ describe('REACT-13b on web the emoji names the color emoji fonts first', () => {
     const { card } = await feed();
     for (const [emoji, label] of PILLS) {
       const fam = String(flat(emojiText(pill(card, label), emoji).props.style).fontFamily ?? '');
-      const names = fam.split(',').map((f) => f.trim().replace(/^["']|["']$/g, '')).filter(Boolean);
+      const names = fam
+        .split(',')
+        .map((f) => f.trim().replace(/^["']|["']$/g, ''))
+        .filter(Boolean);
       expect({ emoji, first: names.slice(0, 3) }).toEqual({ emoji, first: EMOJI_FONTS });
     }
   });
@@ -104,23 +124,27 @@ describe('REACT-13b on web the emoji names the color emoji fonts first', () => {
       jest.replaceProperty(Platform, 'OS', os);
       const { card } = await feed();
       for (const [emoji, label] of PILLS) {
-        expect({ emoji, fontFamily: flat(emojiText(pill(card, label), emoji).props.style).fontFamily }).toEqual({ emoji, fontFamily: undefined });
+        expect({ emoji, fontFamily: flat(emojiText(pill(card, label), emoji).props.style).fontFamily }).toEqual({
+          emoji,
+          fontFamily: undefined,
+        });
       }
     });
   }
 });
 
 describe('REACT-13c the first pill lines up with the photo on the 16 pt edge', () => {
-  it('REACT-13c no reaction pill has a negative margin (RD-64\'s -8 is gone)', async () => {
+  it("REACT-13c no reaction pill has a negative margin (RD-64's -8 is gone)", async () => {
     const { card } = await feed();
     for (const [, label] of PILLS) {
       const s = flat(pillHost(pill(card, label)).props.style);
       const margins = ['margin', 'marginHorizontal', 'marginLeft', 'marginStart', 'marginRight', 'marginEnd']
-        .map((k) => [k, s[k]] as const).filter(([, v]) => typeof v === 'number' && v < 0);
+        .map((k) => [k, s[k]] as const)
+        .filter(([, v]) => typeof v === 'number' && v < 0);
       expect({ label, negative: margins }).toEqual({ label, negative: [] });
     }
   });
-  it('REACT-13c the first pill\'s outline starts on the same 16 pt edge as the photo', async () => {
+  it("REACT-13c the first pill's outline starts on the same 16 pt edge as the photo", async () => {
     const { card, id } = await feed();
     const row = flat(within(card).getByTestId(`actions-${id}`).props.style);
     const rowLeft = num(row.paddingLeft, row.paddingStart, row.paddingHorizontal, row.padding) ?? 0;
@@ -132,18 +156,24 @@ describe('REACT-13c the first pill lines up with the photo on the 16 pt edge', (
 
 describe('REACT-13d the count box is a whole number of points wide', () => {
   const countWidth = (card: Inst, label: string, n: number) => {
-    const t = pill(card, label).findAll((x: Inst) => x.type === Text && String(x.props.children) === String(n))[0] as Inst;
+    const t = pill(card, label).findAll(
+      (x: Inst) => x.type === Text && String(x.props.children) === String(n),
+    )[0] as Inst;
     const s = flat(t.props.style);
     return num(s.width, s.minWidth);
   };
-  for (const bigText of [false, true]) {
-    it(`REACT-13d ${bigText ? 'Bigger text' : '17 pt'}: a 1 digit count is one slot wide and a 2 digit count two slots (slot x digits)`, async () => {
-      const { card } = await feed({ counts: { '😂': 3, '👍': 12 }, bigText });
+  for (const easyView of [false, true]) {
+    it(`REACT-13d ${easyView ? 'Bigger text' : '17 pt'}: a 1 digit count is one slot wide and a 2 digit count two slots (slot x digits)`, async () => {
+      const { card } = await feed({ counts: { '😂': 3, '👍': 12 }, easyView });
       // The empty count-slot on a 0-count pill is the one-digit slot the app computed (fontScale included).
       const slot = num(flat(within(pill(card, 'Hooray')).getByTestId('count-slot').props.style).width);
       const one = countWidth(card, 'Haha', 3);
       const two = countWidth(card, 'Like it', 12);
-      expect({ one, two, whole: Number.isInteger(slot) && Number.isInteger(one) && Number.isInteger(two) }).toEqual({ one: slot, two: (slot ?? 0) * 2, whole: true });
+      expect({ one, two, whole: Number.isInteger(slot) && Number.isInteger(one) && Number.isInteger(two) }).toEqual({
+        one: slot,
+        two: (slot ?? 0) * 2,
+        whole: true,
+      });
     });
   }
 });

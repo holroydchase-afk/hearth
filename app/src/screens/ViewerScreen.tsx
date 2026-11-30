@@ -9,8 +9,19 @@
 // haptic, Save hidden on videos (R27).
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
-  AccessibilityInfo, ActivityIndicator, BackHandler, Platform, Pressable, ScrollView, StatusBar, StyleSheet, Text, View,
-  type LayoutChangeEvent, type TextStyle, type ViewStyle,
+  AccessibilityInfo,
+  ActivityIndicator,
+  BackHandler,
+  Platform,
+  Pressable,
+  ScrollView,
+  StatusBar,
+  StyleSheet,
+  Text,
+  View,
+  type LayoutChangeEvent,
+  type TextStyle,
+  type ViewStyle,
 } from 'react-native';
 
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
@@ -21,9 +32,10 @@ import { messageFor } from '../errors/messages';
 import { haptic } from '../platform/haptics';
 import { useApp, useFeed } from '../state/AppContext';
 import { useNav } from '../state/nav';
-import { SystemIcon, type Icon } from '../ui/kit';
+import { type Icon, MIN_TARGET, RADIUS, useTheme } from '@holroyd/building-blocks/native';
+import { useStandardText } from '../ui/hearthTheme';
+import { SystemIcon } from '../ui/SystemIcon';
 import { shortDate } from '../ui/format';
-import { MIN_TARGET, RADIUS, TYPE, useTheme } from '../ui/theme';
 import { AppGate } from './AppGate';
 import { MediaImage } from './MediaImage';
 import { VideoPlayer } from './VideoPlayer';
@@ -32,7 +44,6 @@ import { closeProgress, shouldClose, viewerMotion } from './viewerMotion';
 
 // The viewer is always black, whatever the theme (VIEWER-1); its words are white.
 /** SPEC-VIEWER / TYPE-*: the viewer keeps iPhone's standard text styles in both Easy view modes (VIEWER-9/10). */
-const VT = TYPE.standard;
 const BLACK = '#000000';
 /** VIEWER-1: light status bar text. One constant element, so it is pushed once and never re-rendered. */
 const LIGHT_BAR = <StatusBar barStyle="light-content" />;
@@ -48,7 +59,11 @@ const ICONS: Record<'close' | 'save', Icon> = {
   save: { sf: 'square.and.arrow.down', md: 'download' },
 };
 
-type Entry = { post: ReturnType<typeof useFeed>['posts'][number]; media: ReturnType<typeof useFeed>['posts'][number]['media'][number]; i: number };
+type Entry = {
+  post: ReturnType<typeof useFeed>['posts'][number];
+  media: ReturnType<typeof useFeed>['posts'][number]['media'][number];
+  i: number;
+};
 
 /** VIEWER-21/23: the strip's small photos. Easy view Off is Photos-sized (a named exception to 48 pt); On is 48+. */
 const STRIP = {
@@ -62,12 +77,14 @@ export function ViewerScreen({ postId, index }: { postId: string; index: number 
   const app = useApp();
   const state = useFeed();
   const nav = useNav();
-  const { bigText: easy, reduceMotion } = useTheme(); // the theme's big-text flag is Easy view (RD-77)
+  const { easyView: easy, reduceMotion } = useTheme();
+  const vt = useStandardText();
   const insets = useSafeAreaInsets();
   const motion = viewerMotion(reduceMotion);
 
   const entries = useMemo<Entry[]>(
-    () => state.posts.flatMap((p) => p.media.filter((m) => m.status === 'ready').map((m, i) => ({ post: p, media: m, i }))),
+    () =>
+      state.posts.flatMap((p) => p.media.filter((m) => m.status === 'ready').map((m, i) => ({ post: p, media: m, i }))),
     [state.posts],
   );
   const start = entries.findIndex((e) => e.post.post_id === postId && e.i === index);
@@ -101,9 +118,16 @@ export function ViewerScreen({ postId, index }: { postId: string; index: number 
   useEffect(() => {
     if (Platform.OS === 'web') return; // react-native-web always answers "on", so the web keeps the phone behavior
     let alive = true;
-    void AccessibilityInfo.isScreenReaderEnabled?.().then((on) => { if (alive) setScreenReader(!!on); }).catch(() => {});
+    void AccessibilityInfo.isScreenReaderEnabled?.()
+      .then((on) => {
+        if (alive) setScreenReader(!!on);
+      })
+      .catch(() => {});
     const sub = AccessibilityInfo.addEventListener?.('screenReaderChanged', (on: boolean) => setScreenReader(!!on));
-    return () => { alive = false; sub?.remove?.(); };
+    return () => {
+      alive = false;
+      sub?.remove?.();
+    };
   }, []);
 
   // VIEWER-13: on arrival the next and the previous photo are fetched ahead. DEC-87 (DATA-4): with Save data on,
@@ -129,7 +153,9 @@ export function ViewerScreen({ postId, index }: { postId: string; index: number 
   }, [cur, entries]);
 
   const entriesRef = useRef(entries);
-  useLayoutEffect(() => { entriesRef.current = entries; });
+  useLayoutEffect(() => {
+    entriesRef.current = entries;
+  });
   const arrive = (to: number) => {
     const e = entriesRef.current[to];
     if (!e) return;
@@ -148,14 +174,45 @@ export function ViewerScreen({ postId, index }: { postId: string; index: number 
   };
 
   // Gallery callbacks, kept stable so its gesture handler isn't rebuilt on every render.
-  const live = useRef({ go, arrive, easy, screenReader, zoomed, close: nav.close, entries, cur, next, back, playing, size });
-  useLayoutEffect(() => { live.current = { go, arrive, easy, screenReader, zoomed, close: nav.close, entries, cur, next, back, playing, size }; });
+  const live = useRef({
+    go,
+    arrive,
+    easy,
+    screenReader,
+    zoomed,
+    close: nav.close,
+    entries,
+    cur,
+    next,
+    back,
+    playing,
+    size,
+  });
+  useLayoutEffect(() => {
+    live.current = {
+      go,
+      arrive,
+      easy,
+      screenReader,
+      zoomed,
+      close: nav.close,
+      entries,
+      cur,
+      next,
+      back,
+      playing,
+      size,
+    };
+  });
 
   const onIndexChange = useCallback((i: number) => live.current.arrive(i), []);
   const onTap = useCallback((_e: unknown, i: number) => {
     const l = live.current;
     const e = l.entries[i];
-    if (e?.media.kind === 'video') { setPlaying(e.media.media_id); return; } // the poster's Play, under the Gallery
+    if (e?.media.kind === 'video') {
+      setPlaying(e.media.media_id);
+      return;
+    } // the poster's Play, under the Gallery
     if (l.easy || l.screenReader) return; // VIEWER-10 / VIEWER-16: nothing ever hides
     setHidden((h) => !h);
   }, []);
@@ -165,27 +222,38 @@ export function ViewerScreen({ postId, index }: { postId: string; index: number 
   const released = useRef(false);
   const pullJS = useRef((translateY: number, done: boolean, velocityY: number) => {
     if (live.current.zoomed) return;
-    if (!done) { released.current = false; setPull(closeProgress(translateY)); return; }
+    if (!done) {
+      released.current = false;
+      setPull(closeProgress(translateY));
+      return;
+    }
     if (released.current) return; // the Gallery reports the spring back as released too; act on the first only
     released.current = true;
     setPull(0);
     if (shouldClose(translateY, velocityY)) live.current.close();
   }).current;
-  const onVerticalPull = useCallback((o: VerticalPullOptions) => {
-    'worklet';
-    if (isRNRuntime()) pullJS(o.translateY, o.released, o.velocityY);
-    else scheduleOnRN(pullJS, o.translateY, o.released, o.velocityY);
-  }, [pullJS]);
+  const onVerticalPull = useCallback(
+    (o: VerticalPullOptions) => {
+      'worklet';
+      if (isRNRuntime()) pullJS(o.translateY, o.released, o.velocityY);
+      else scheduleOnRN(pullJS, o.translateY, o.released, o.velocityY);
+    },
+    [pullJS],
+  );
   // VIEWER-3: past a third of the width goes next/back (the Gallery's own snap is at half).
   const onPanEnd = useCallback((e: { translationX: number; velocityX: number }) => {
     const l = live.current;
-    if (l.zoomed || !l.size.w || Math.abs(e.translationX) < l.size.w / 3 || Math.abs(e.translationX) >= l.size.w / 2) return;
+    if (l.zoomed || !l.size.w || Math.abs(e.translationX) < l.size.w / 3 || Math.abs(e.translationX) >= l.size.w / 2)
+      return;
     l.go(e.translationX < 0 ? l.next : l.back);
   }, []);
 
   // VIEWER-18: the phone's Back button closes; on the web, arrow keys move and Escape closes.
   useEffect(() => {
-    const sub = BackHandler.addEventListener('hardwareBackPress', () => { live.current.close(); return true; });
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      live.current.close();
+      return true;
+    });
     return () => sub.remove();
   }, []);
   useEffect(() => {
@@ -211,7 +279,13 @@ export function ViewerScreen({ postId, index }: { postId: string; index: number 
         const g = gallery.current;
         if (!g || g.getState().scale !== before) return; // the Gallery's own double tap handled it
         // QA-R2: say so at once, so a drag right after the double-click pans instead of pulling down to close.
-        if (before > 1) { g.reset(true); setZoomed(false); } else { g.zoom(MAX_SCALE, at, true); setZoomed(true); }
+        if (before > 1) {
+          g.reset(true);
+          setZoomed(false);
+        } else {
+          g.zoom(MAX_SCALE, at, true);
+          setZoomed(true);
+        }
       }, 350);
     };
     // VIEWER-6 on the web: gesture-handler's web pan doesn't reliably tell a mouse drag down from a sideways one, so
@@ -223,7 +297,10 @@ export function ViewerScreen({ postId, index }: { postId: string; index: number 
     };
     const zoomedNow = () => live.current.zoomed || (gallery.current?.getState().scale ?? 1) > 1;
     const onDown = (e: PointerEvent) => {
-      drag = inPhoto(e) && !zoomedNow() && !live.current.playing ? { x: e.clientX, y: e.clientY, t: e.timeStamp, lastY: e.clientY, lastT: e.timeStamp, pulling: false } : null;
+      drag =
+        inPhoto(e) && !zoomedNow() && !live.current.playing
+          ? { x: e.clientX, y: e.clientY, t: e.timeStamp, lastY: e.clientY, lastT: e.timeStamp, pulling: false }
+          : null;
     };
     const onMove = (e: PointerEvent) => {
       if (!drag) return;
@@ -231,7 +308,10 @@ export function ViewerScreen({ postId, index }: { postId: string; index: number 
       const dy = e.clientY - drag.y;
       if (!drag.pulling && Math.abs(dy) > 10) {
         if (dy > 0 && dy > Math.abs(dx) && !zoomedNow()) drag.pulling = true;
-        else { drag = null; return; }
+        else {
+          drag = null;
+          return;
+        }
       }
       if (!drag.pulling) return;
       drag.lastY = e.clientY;
@@ -271,12 +351,33 @@ export function ViewerScreen({ postId, index }: { postId: string; index: number 
   // DEC-87 (DATA-3/4): with Save data on, only the photo on screen loads its full size; the neighbours the Gallery
   // keeps ready stay thumbnails until you move to them.
   const saveData = app.dataPrefs.saveData === true;
-  const renderItem = useCallback((e: Entry, i: number) => {
-    const box: ViewStyle = size.w ? { width: size.w, height: size.h } : { width: '100%', height: '100%' };
-    return e.media.kind === 'video'
-      ? <VideoPoster postId={e.post.post_id} mediaId={e.media.media_id} fit="contain" onBlack still style={[box, { backgroundColor: BLACK }]} />
-      : <View style={box}><MediaImage postId={e.post.post_id} mediaId={e.media.media_id} fit="contain" full={!saveData || i === cur} onBlack style={styles.photo} /></View>;
-  }, [size.w, size.h, saveData, cur]);
+  const renderItem = useCallback(
+    (e: Entry, i: number) => {
+      const box: ViewStyle = size.w ? { width: size.w, height: size.h } : { width: '100%', height: '100%' };
+      return e.media.kind === 'video' ? (
+        <VideoPoster
+          postId={e.post.post_id}
+          mediaId={e.media.media_id}
+          fit="contain"
+          onBlack
+          still
+          style={[box, { backgroundColor: BLACK }]}
+        />
+      ) : (
+        <View style={box}>
+          <MediaImage
+            postId={e.post.post_id}
+            mediaId={e.media.media_id}
+            fit="contain"
+            full={!saveData || i === cur}
+            onBlack
+            style={styles.photo}
+          />
+        </View>
+      );
+    },
+    [size.w, size.h, saveData, cur],
+  );
   const keyOf = useCallback((e: Entry) => e.media.media_id, []);
   const onLayout = (ev: LayoutChangeEvent) => {
     const { width, height } = ev.nativeEvent.layout;
@@ -293,9 +394,11 @@ export function ViewerScreen({ postId, index }: { postId: string; index: number 
       const { bytes } = await app.media.bytes(entry.post.post_id, entry.media.media_id);
       const r = await app.deps.saveToPhone(bytes, `hearth-${entry.media.media_id.slice(0, 8)}`);
       if (r === 'saved') haptic('success');
-      setMsg(r === 'saved'
-        ? { text: 'Saved to your phone.', good: true }
-        : { text: 'Your phone said no. Tap "Allow" when your phone asks, then try again.', good: false });
+      setMsg(
+        r === 'saved'
+          ? { text: 'Saved to your phone.', good: true }
+          : { text: 'Your phone said no. Tap "Allow" when your phone asks, then try again.', good: false },
+      );
     } catch (e) {
       setMsg({ text: messageFor(e, { inviter: app.helper }), good: false });
     } finally {
@@ -310,21 +413,29 @@ export function ViewerScreen({ postId, index }: { postId: string; index: number 
 
   const controls = easy || screenReader || !hidden;
   const isVideo = entry?.media.kind === 'video';
-  const closeBtn = easy
-    ? <Pill label="Close" text="Close" onPress={nav.close} />
-    : <RoundButton label="Close" icon={ICONS.close} onPress={nav.close} />;
-  const backdrop: ViewStyle = { backgroundColor: pull > 0 ? `rgba(0, 0, 0, ${Math.max(0, 1 - pull).toFixed(3)})` : BLACK };
+  const closeBtn = easy ? (
+    <Pill label="Close" text="Close" onPress={nav.close} />
+  ) : (
+    <RoundButton label="Close" icon={ICONS.close} onPress={nav.close} />
+  );
+  const backdrop: ViewStyle = {
+    backgroundColor: pull > 0 ? `rgba(0, 0, 0, ${Math.max(0, 1 - pull).toFixed(3)})` : BLACK,
+  };
 
   if (!entry) {
     // eslint-disable-next-line react-hooks/refs -- asked only flips inside the effect that starts the refresh, whose result re-renders this screen (Nov 26)
     const removed = state.loaded && state.status === 'idle' && (asked.current || pos === -1);
     return (
-      <View testID="viewer-backdrop" style={[styles.fill, backdrop, { paddingTop: insets.top + 8, paddingBottom: insets.bottom }]} onAccessibilityEscape={nav.close}>
+      <View
+        testID="viewer-backdrop"
+        style={[styles.fill, backdrop, { paddingTop: insets.top + 8, paddingBottom: insets.bottom }]}
+        onAccessibilityEscape={nav.close}
+      >
         {LIGHT_BAR}
         <View style={styles.topRow}>{closeBtn}</View>
         <View style={styles.center} accessibilityLiveRegion="polite">
           {removed ? null : <ActivityIndicator size="large" color={WHITE} />}
-          <Text style={[styles.white, { ...VT.body, textAlign: 'center' }]}>
+          <Text style={[styles.white, { ...vt('body'), textAlign: 'center' }]}>
             {removed ? 'This was removed.' : 'Loading the photo…'}
           </Text>
         </View>
@@ -350,11 +461,11 @@ export function ViewerScreen({ postId, index }: { postId: string; index: number 
 
   const message = msg ? (
     <View style={[styles.msg, { marginHorizontal: easy ? 0 : 16 }]} accessibilityLiveRegion="polite">
-      <Text style={[styles.white, VT.body]}>{msg.text}</Text>
+      <Text style={[styles.white, vt('body')]}>{msg.text}</Text>
     </View>
   ) : null;
   const strip = m > 1 ? <Strip entries={entries} cur={cur!} easy={easy} animated={!reduceMotion} onPick={go} /> : null;
-  const captionStyle: TextStyle = { ...styles.white, ...VT.body };
+  const captionStyle: TextStyle = { ...styles.white, ...vt('body') };
 
   return (
     <GestureHandlerRootView style={styles.fill}>
@@ -364,51 +475,65 @@ export function ViewerScreen({ postId, index }: { postId: string; index: number 
           <View style={[styles.easyTop, { paddingTop: insets.top + 8 }]}>
             <View style={styles.topRow}>
               {closeBtn}
-              {!isVideo ? <Pill label={zoomed ? 'Zoom out' : 'Zoom in'} text={zoomed ? 'Zoom out' : 'Zoom in'} onPress={zoom} /> : null}
+              {!isVideo ? (
+                <Pill label={zoomed ? 'Zoom out' : 'Zoom in'} text={zoomed ? 'Zoom out' : 'Zoom in'} onPress={zoom} />
+              ) : null}
             </View>
-            <Text style={[styles.white, VT.title2]}>{entry.post.author_name}</Text>
-            <Text style={[styles.white, VT.body]}>{`${date} · Photo ${n} of ${m}`}</Text>
+            <Text style={[styles.white, vt('title2')]}>{entry.post.author_name}</Text>
+            <Text style={[styles.white, vt('body')]}>{`${date} · Photo ${n} of ${m}`}</Text>
           </View>
         ) : null}
         <View style={styles.fill}>
-        <View
-          ref={photoBox}
-          style={styles.stage}
-          onLayout={onLayout}
-          accessible
-          accessibilityRole="adjustable"
-          accessibilityLabel={photoName}
-          accessibilityActions={a11yActions}
-          onAccessibilityAction={onA11yAction}
-        >
-          <Gallery
-            ref={gallery}
-            data={entries}
-            keyExtractor={keyOf}
-            renderItem={renderItem}
-            initialIndex={cur!}
-            maxScale={MAX_SCALE}
-            tapOnEdgeToItem={false}
-            snapTimingConfig={motion.change === 'fade' ? { duration: 0 } : undefined}
-            onIndexChange={onIndexChange}
-            onTap={onTap}
-            onZoomBegin={onZoomBegin}
-            onZoomEnd={onZoomEnd}
-            onVerticalPull={Platform.OS === 'web' ? undefined : onVerticalPull}
-            onPanEnd={onPanEnd}
-          />
-        </View>
-        {isVideo ? (
-          // VID-18 / GUX-R1: the video's one Play button, above the Gallery so a tap reaches it (a tap anywhere else on
-          // the poster plays too, through onTap). The poster's small picture rides in the button.
-          <View style={styles.playLayer} pointerEvents="box-none">
-            <Pressable accessibilityRole="button" accessibilityLabel="Play video" onPress={() => setPlaying(entry.media.media_id)} style={styles.play}>
-              <MediaImage postId={entry.post.post_id} mediaId={entry.media.media_id} full={false} compact onBlack style={styles.playThumb} />
-              <SystemIcon icon={PLAY_ICON} color={WHITE} />
-              <Text style={[styles.white, VT.title3]}>Play</Text>
-            </Pressable>
+          <View
+            ref={photoBox}
+            style={styles.stage}
+            onLayout={onLayout}
+            accessible
+            accessibilityRole="adjustable"
+            accessibilityLabel={photoName}
+            accessibilityActions={a11yActions}
+            onAccessibilityAction={onA11yAction}
+          >
+            <Gallery
+              ref={gallery}
+              data={entries}
+              keyExtractor={keyOf}
+              renderItem={renderItem}
+              initialIndex={cur!}
+              maxScale={MAX_SCALE}
+              tapOnEdgeToItem={false}
+              snapTimingConfig={motion.change === 'fade' ? { duration: 0 } : undefined}
+              onIndexChange={onIndexChange}
+              onTap={onTap}
+              onZoomBegin={onZoomBegin}
+              onZoomEnd={onZoomEnd}
+              onVerticalPull={Platform.OS === 'web' ? undefined : onVerticalPull}
+              onPanEnd={onPanEnd}
+            />
           </View>
-        ) : null}
+          {isVideo ? (
+            // VID-18 / GUX-R1: the video's one Play button, above the Gallery so a tap reaches it (a tap anywhere else on
+            // the poster plays too, through onTap). The poster's small picture rides in the button.
+            <View style={styles.playLayer} pointerEvents="box-none">
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Play video"
+                onPress={() => setPlaying(entry.media.media_id)}
+                style={styles.play}
+              >
+                <MediaImage
+                  postId={entry.post.post_id}
+                  mediaId={entry.media.media_id}
+                  full={false}
+                  compact
+                  onBlack
+                  style={styles.playThumb}
+                />
+                <SystemIcon icon={PLAY_ICON} color={WHITE} />
+                <Text style={[styles.white, vt('title3')]}>Play</Text>
+              </Pressable>
+            </View>
+          ) : null}
         </View>
         {easy ? (
           <View style={[styles.easyBottom, { paddingBottom: insets.bottom + 8 }]}>
@@ -416,9 +541,19 @@ export function ViewerScreen({ postId, index }: { postId: string; index: number 
             {message}
             {strip}
             <View testID="viewer-pills" style={styles.pills}>
-              <View style={styles.slot}>{back !== null ? <Pill label="Back to the previous photo" text="Back" onPress={() => go(back)} wide /> : null}</View>
-              <View style={styles.slot}>{!isVideo ? <Pill label="Save to my phone" text="Save" busy={saving} onPress={() => void save()} wide /> : null}</View>
-              <View style={styles.slot}>{next !== null ? <Pill label="Next photo" text="Next" onPress={() => go(next)} wide /> : null}</View>
+              <View style={styles.slot}>
+                {back !== null ? (
+                  <Pill label="Back to the previous photo" text="Back" onPress={() => go(back)} wide />
+                ) : null}
+              </View>
+              <View style={styles.slot}>
+                {!isVideo ? (
+                  <Pill label="Save to my phone" text="Save" busy={saving} onPress={() => void save()} wide />
+                ) : null}
+              </View>
+              <View style={styles.slot}>
+                {next !== null ? <Pill label="Next photo" text="Next" onPress={() => go(next)} wide /> : null}
+              </View>
             </View>
           </View>
         ) : controls && pull === 0 ? (
@@ -426,8 +561,12 @@ export function ViewerScreen({ postId, index }: { postId: string; index: number 
             <View style={[styles.offTop, TOP_SHADE, { paddingTop: insets.top + 4 }]}>
               {closeBtn}
               <View style={styles.titles}>
-                <Text numberOfLines={1} style={[styles.white, { ...VT.headline, textAlign: 'center' }]}>{entry.post.author_name}</Text>
-                <Text numberOfLines={1} style={[styles.white, { ...VT.caption1, textAlign: 'center' }]}>{date}</Text>
+                <Text numberOfLines={1} style={[styles.white, { ...vt('headline'), textAlign: 'center' }]}>
+                  {entry.post.author_name}
+                </Text>
+                <Text numberOfLines={1} style={[styles.white, { ...vt('caption1'), textAlign: 'center' }]}>
+                  {date}
+                </Text>
               </View>
               <View style={styles.spacer} />
             </View>
@@ -436,21 +575,44 @@ export function ViewerScreen({ postId, index }: { postId: string; index: number 
               {message}
               {strip}
               <View style={styles.offRow}>
-                {!isVideo ? <RoundButton label="Save to my phone" icon={ICONS.save} busy={saving} onPress={() => void save()} /> : <View style={styles.spacer} />}
+                {!isVideo ? (
+                  <RoundButton label="Save to my phone" icon={ICONS.save} busy={saving} onPress={() => void save()} />
+                ) : (
+                  <View style={styles.spacer} />
+                )}
               </View>
             </View>
           </>
         ) : null}
-        {playing ? <VideoPlayer postId={entry.post.post_id} mediaId={playing} onClose={() => setPlaying(null)} /> : null}
+        {playing ? (
+          <VideoPlayer postId={entry.post.post_id} mediaId={playing} onClose={() => setPlaying(null)} />
+        ) : null}
       </View>
     </GestureHandlerRootView>
   );
 }
 
 /** VIEWER-8: Easy view Off's round icon button: a 44 pt circle centered in a 48 pt target (not hitSlop). */
-function RoundButton({ label, icon, onPress, busy }: { label: string; icon: Icon; onPress: () => void; busy?: boolean }) {
+function RoundButton({
+  label,
+  icon,
+  onPress,
+  busy,
+}: {
+  label: string;
+  icon: Icon;
+  onPress: () => void;
+  busy?: boolean;
+}) {
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ busy: !!busy }} disabled={busy || undefined} onPress={onPress} style={styles.round}>
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityState={{ busy: !!busy }}
+      disabled={busy || undefined}
+      onPress={onPress}
+      style={styles.round}
+    >
       <View style={styles.circle}>
         {busy ? <ActivityIndicator color={WHITE} /> : <SystemIcon icon={icon} color={WHITE} />}
       </View>
@@ -459,7 +621,20 @@ function RoundButton({ label, icon, onPress, busy }: { label: string; icon: Icon
 }
 
 /** VIEWER-10: Easy view On's pill: a word in title3, 48 pt tall. */
-function Pill({ label, text, onPress, busy, wide }: { label: string; text: string; onPress: () => void; busy?: boolean; wide?: boolean }) {
+function Pill({
+  label,
+  text,
+  onPress,
+  busy,
+  wide,
+}: {
+  label: string;
+  text: string;
+  onPress: () => void;
+  busy?: boolean;
+  wide?: boolean;
+}) {
+  const vt = useStandardText();
   // Words only (DS-3 is met by the word): a symbol font's glyph overflows its line box on the web at 360 pt (VIEWER-12).
   return (
     <Pressable
@@ -471,7 +646,9 @@ function Pill({ label, text, onPress, busy, wide }: { label: string; text: strin
       style={({ pressed }) => [styles.pill, wide ? styles.pillWide : null, { opacity: pressed ? 0.7 : 1 }]}
     >
       {busy ? <ActivityIndicator color={WHITE} /> : null}
-      <Text numberOfLines={1} style={[styles.white, VT.title3]}>{text}</Text>
+      <Text numberOfLines={1} style={[styles.white, vt('title3')]}>
+        {text}
+      </Text>
     </Pressable>
   );
 }
@@ -479,7 +656,19 @@ function Pill({ label, text, onPress, busy, wide }: { label: string; text: strin
 /** VIEWER-21..23: the strip of small photos. The current one is wider and outlined, and stays in view. A plain
  *  scroll view (one small photo per photo); only the ones near the current photo load their picture. */
 const STRIP_LOAD = 20;
-function Strip({ entries, cur, easy, animated, onPick }: { entries: Entry[]; cur: number; easy: boolean; animated: boolean; onPick: (i: number) => void }) {
+function Strip({
+  entries,
+  cur,
+  easy,
+  animated,
+  onPick,
+}: {
+  entries: Entry[];
+  cur: number;
+  easy: boolean;
+  animated: boolean;
+  onPick: (i: number) => void;
+}) {
   const list = useRef<React.ComponentRef<typeof ScrollView>>(null);
   const [width, setWidth] = useState(0);
   const pad = easy ? 8 : 16;
@@ -505,9 +694,19 @@ function Strip({ entries, cur, easy, animated, onPick }: { entries: Entry[]; cur
     >
       {entries.map((item, i) => {
         const on = i === cur;
-        const picture = Math.abs(i - cur) <= STRIP_LOAD
-          ? <MediaImage postId={item.post.post_id} mediaId={item.media.media_id} full={false} compact onBlack style={styles.thumbImage} />
-          : <View style={styles.thumbImage} />;
+        const picture =
+          Math.abs(i - cur) <= STRIP_LOAD ? (
+            <MediaImage
+              postId={item.post.post_id}
+              mediaId={item.media.media_id}
+              full={false}
+              compact
+              onBlack
+              style={styles.thumbImage}
+            />
+          ) : (
+            <View style={styles.thumbImage} />
+          );
         const common = {
           accessibilityRole: 'button' as const,
           accessibilityLabel: `Photo ${i + 1} of ${m}, from ${item.post.author_name}`,
@@ -518,16 +717,34 @@ function Strip({ entries, cur, easy, animated, onPick }: { entries: Entry[]; cur
         if (easy) {
           const s = STRIP.on;
           return (
-            <Pressable key={item.media.media_id} {...common}
-              style={[{ width: on ? s.current : s.w, height: s.h, marginRight: s.gap, minHeight: MIN_TARGET, minWidth: MIN_TARGET }, on ? styles.thumbOn : styles.thumb]}>
+            <Pressable
+              key={item.media.media_id}
+              {...common}
+              style={[
+                {
+                  width: on ? s.current : s.w,
+                  height: s.h,
+                  marginRight: s.gap,
+                  minHeight: MIN_TARGET,
+                  minWidth: MIN_TARGET,
+                },
+                on ? styles.thumbOn : styles.thumb,
+              ]}
+            >
               {picture}
             </Pressable>
           );
         }
         const s = STRIP.off;
         return (
-          <Pressable key={item.media.media_id} {...common}
-            style={[styles.thumbHit, { width: on ? s.current + 8 : s.hit, height: s.hit, marginHorizontal: -s.overlap }]}>
+          <Pressable
+            key={item.media.media_id}
+            {...common}
+            style={[
+              styles.thumbHit,
+              { width: on ? s.current + 8 : s.hit, height: s.hit, marginHorizontal: -s.overlap },
+            ]}
+          >
             {on ? (
               // UX-R4: 2 pt white outline with a 2 pt dark ring inside, so it holds on a white-ish photo.
               <View style={[styles.ringOut, { width: s.current, height: s.h }]}>
@@ -547,7 +764,8 @@ function Strip({ entries, cur, easy, animated, onPick }: { entries: Entry[]; cur
 // Phones draw `experimental_backgroundImage`; the web draws the CSS `backgroundImage`.
 const GRADIENT_UP = 'linear-gradient(180deg, rgba(0, 0, 0, 0) 0%, rgba(0, 0, 0, 0.62) 28%, rgba(0, 0, 0, 0.7) 100%)';
 const GRADIENT_DOWN = 'linear-gradient(0deg, rgba(0, 0, 0, 0) 0%, rgba(0, 0, 0, 0.45) 100%)';
-const paint = (g: string) => (Platform.OS === 'web' ? { backgroundImage: g } : { experimental_backgroundImage: g }) as ViewStyle;
+const paint = (g: string) =>
+  (Platform.OS === 'web' ? { backgroundImage: g } : { experimental_backgroundImage: g }) as ViewStyle;
 const BOTTOM_SCRIM = paint(GRADIENT_UP);
 const TOP_SHADE = paint(GRADIENT_DOWN);
 
@@ -555,34 +773,92 @@ const styles = StyleSheet.create({
   fill: { flex: 1 },
   // zIndex 0 keeps the Gallery's gesture layer inside the photo area, so the controls drawn after it stay tappable.
   stage: { flex: 1, zIndex: 0 },
-  playLayer: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, alignItems: 'center', justifyContent: 'center' },
+  playLayer: {
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   play: {
-    minHeight: 56, minWidth: MIN_TARGET, borderRadius: 28, paddingLeft: 6, paddingRight: 18, flexDirection: 'row', alignItems: 'center', gap: 8,
+    minHeight: 56,
+    minWidth: MIN_TARGET,
+    borderRadius: 28,
+    paddingLeft: 6,
+    paddingRight: 18,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
     backgroundColor: 'rgba(0, 0, 0, 0.72)',
   },
   playThumb: { width: 44, height: 44, borderRadius: 22 },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 12, paddingHorizontal: 16 },
   white: { color: WHITE },
   photo: { width: '100%', height: '100%', backgroundColor: 'transparent' },
-  topRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, paddingHorizontal: 8 },
+  topRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 12,
+    paddingHorizontal: 8,
+  },
   easyTop: { paddingHorizontal: 8, paddingBottom: 8, gap: 4, alignItems: 'stretch' },
   easyBottom: { paddingHorizontal: 16, paddingTop: 8, gap: 10 },
   pills: { flexDirection: 'row', gap: 8 },
   slot: { flex: 1 },
   pill: {
-    minHeight: MIN_TARGET, minWidth: MIN_TARGET, borderRadius: MIN_TARGET / 2, paddingHorizontal: 14,
-    flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, backgroundColor: '#2C2C2E',
+    minHeight: MIN_TARGET,
+    minWidth: MIN_TARGET,
+    borderRadius: MIN_TARGET / 2,
+    paddingHorizontal: 14,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    backgroundColor: '#2C2C2E',
   },
   pillWide: { alignSelf: 'stretch' },
-  offTop: { position: 'absolute', top: 0, left: 0, right: 0, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 4, paddingBottom: 16 },
+  offTop: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 4,
+    paddingBottom: 16,
+  },
   titles: { flex: 1, alignItems: 'center' },
   spacer: { width: MIN_TARGET, height: MIN_TARGET },
   // UX-R2 / UX-R3: the gradient covers at least the lower 160 pt; caption, strip and Save 16 pt apart.
-  offBottom: { position: 'absolute', left: 0, right: 0, bottom: 0, minHeight: 160, justifyContent: 'flex-end', paddingTop: 40, gap: 16 },
-  offCaption: { paddingHorizontal: 16, textShadowColor: 'rgba(0, 0, 0, 0.6)', textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 1 },
+  offBottom: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 0,
+    minHeight: 160,
+    justifyContent: 'flex-end',
+    paddingTop: 40,
+    gap: 16,
+  },
+  offCaption: {
+    paddingHorizontal: 16,
+    textShadowColor: 'rgba(0, 0, 0, 0.6)',
+    textShadowOffset: { width: 0, height: 1 },
+    textShadowRadius: 1,
+  },
   offRow: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 14 },
   round: { width: MIN_TARGET, height: MIN_TARGET, alignItems: 'center', justifyContent: 'center' },
-  circle: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255, 255, 255, 0.2)' }, // UX-R3 / UX-R5
+  circle: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: 'rgba(255, 255, 255, 0.2)',
+  }, // UX-R3 / UX-R5
   msg: { backgroundColor: '#1C1C1E', borderRadius: 12, paddingHorizontal: 14, paddingVertical: 10 },
   strip: { flexGrow: 0 },
   thumb: { overflow: 'hidden', borderRadius: RADIUS.small, opacity: 0.85 },

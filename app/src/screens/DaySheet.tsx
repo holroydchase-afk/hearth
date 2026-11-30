@@ -19,8 +19,8 @@ import {
   shiftMonth,
   shortDayLabel,
 } from '@holroyd/building-blocks/app-kit';
-import { Button, SystemIcon, Txt } from '../ui/kit';
-import { RADIUS, SPACE, useTheme } from '../ui/theme';
+import { Button, RADIUS, SPACE, Txt, useTheme } from '@holroyd/building-blocks/native';
+import { SystemIcon } from '../ui/SystemIcon';
 
 export function DaySheet({
   value,
@@ -31,12 +31,12 @@ export function DaySheet({
   onPick: (iso: string) => void;
   onClose: () => void;
 }) {
-  const { c, os, bigText } = useTheme();
+  const { c, os, easyView } = useTheme();
   const now = new Date();
   const today = isoOf(now);
   const start = parseIso(value) ?? { year: now.getFullYear(), month0: now.getMonth() };
   const [view, setView] = useState({ year: start.year, month0: start.month0 });
-  const min = bigText ? 60 : 48;
+  const min = easyView ? 60 : 48;
   const corner = os === 'android' ? 28 : 14;
 
   const pick = (iso: string) => {

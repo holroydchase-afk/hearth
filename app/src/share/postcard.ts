@@ -49,8 +49,14 @@ export function wordEm(word: string): number {
 
 /** GUX-R1: how many face tiles across. 3, or 2 when Easy view is on, the phone's text is 130% or more, or the
  *  longest word of any tile's name would be wider than a 3-across tile (names are never shortened or cut). */
-export function tileColumns(o: { names: string[]; rowWidth: number; fontSize: number; fontScale: number; bigText: boolean }): 2 | 3 {
-  if (o.bigText || o.fontScale >= 1.3) return 2;
+export function tileColumns(o: {
+  names: string[];
+  rowWidth: number;
+  fontSize: number;
+  fontScale: number;
+  easyView: boolean;
+}): 2 | 3 {
+  if (o.easyView || o.fontScale >= 1.3) return 2;
   const room = o.rowWidth / 3 - TILE_INSET; // the tile's own side padding
   const widest = Math.max(0, ...o.names.flatMap((n) => n.split(/\s+/)).map(wordEm));
   return widest * o.fontSize * Math.max(1, o.fontScale) > room ? 2 : 3;
@@ -60,8 +66,14 @@ export const TILE_INSET = 8;
 
 /** DEC-91 (FLOW-9): step 2's tiles lay out 2 across; 1 across in Easy view, or when the longest word of any name would
  *  be wider than a 2-across tile (names are never shortened or cut). */
-export function shareTileColumns(o: { names: string[]; rowWidth: number; fontSize: number; fontScale: number; bigText: boolean }): 1 | 2 {
-  if (o.bigText) return 1;
+export function shareTileColumns(o: {
+  names: string[];
+  rowWidth: number;
+  fontSize: number;
+  fontScale: number;
+  easyView: boolean;
+}): 1 | 2 {
+  if (o.easyView) return 1;
   const room = o.rowWidth / 2 - TILE_INSET;
   const widest = Math.max(0, ...o.names.flatMap((n) => n.split(/\s+/)).map(wordEm));
   return widest * o.fontSize * Math.max(1, o.fontScale) > room ? 1 : 2;

@@ -11,7 +11,7 @@ import { FIXTURE, FakeBackend } from '../../api/fake/FakeBackend';
 import { seedPost } from '../../test/seed';
 import { expectGrandparentSafe, renderApp } from '../../test/renderApp';
 import { MediaImage } from '../MediaImage';
-import { SystemIcon } from '../../ui/kit';
+import { SystemIcon } from '../../ui/SystemIcon';
 import { PhotosScreen } from '../PhotosScreen';
 import { collageShape, collageTiles, singleAspect } from '../PhotoCollage';
 
@@ -76,11 +76,16 @@ describe('MOMENT: one compact card per upload', () => {
     const card = await screen.findByTestId(`post-${id}`);
     const row = within(card).getByTestId(`actions-${id}`);
     expect(flat(row.props.style).flexDirection).toBe('row');
-    const names = within(row).getAllByRole('button').map((b) => b.props.accessibilityLabel);
+    const names = within(row)
+      .getAllByRole('button')
+      .map((b) => b.props.accessibilityLabel);
     expect(names).toEqual(['Love it', 'Haha', 'Like it', 'Hooray']); // REACT-12 (Chase, Nov 5): 🎉 added; UX-R5: no 💬
     // no words under the icons (REACT-7), and REACT-11 (Chase, Nov 5: "the standard, not 3D emojis, not line
     // icons"): the phone's own emoji, the same ones on its keyboard
-    const shown = within(row).UNSAFE_queryAllByType(Text).map((t) => String(t.props.children)).join(' ');
+    const shown = within(row)
+      .UNSAFE_queryAllByType(Text)
+      .map((t) => String(t.props.children))
+      .join(' ');
     expect(shown).toBe('❤️ 😂 👍 🎉');
     expect(within(row).UNSAFE_queryAllByType(SystemIcon)).toHaveLength(0);
   });
@@ -92,20 +97,38 @@ describe('MOMENT: one compact card per upload', () => {
     fireEvent.press(within(card).getByRole('button', { name: 'Hooray' }));
     await waitFor(() => expect(be.state.hearts).toEqual([{ post: id, user: FIXTURE.users.jo.id, emoji: '🎉' }]));
     // RD-53 (B3, Nov 17): the count sits beside the emoji in its own button, and is read as its value.
-    await waitFor(() => expect(within(card).getByRole('button', { name: 'Hooray' }).props.accessibilityValue?.text).toBe('1'));
-    expect(within(within(card).getByRole('button', { name: 'Hooray' })).UNSAFE_queryAllByType(Text).map((t) => String(t.props.children)).join(' ')).toBe('🎉 1');
+    await waitFor(() =>
+      expect(within(card).getByRole('button', { name: 'Hooray' }).props.accessibilityValue?.text).toBe('1'),
+    );
+    expect(
+      within(within(card).getByRole('button', { name: 'Hooray' }))
+        .UNSAFE_queryAllByType(Text)
+        .map((t) => String(t.props.children))
+        .join(' '),
+    ).toBe('🎉 1');
   });
 
   // Updated Nov 17 for RD-53 (B3, DEC-65): no chip row under the photo; each emoji button carries its own count.
-  it('REACT-11 RD-53 each kind\'s count sits beside its emoji in the one row (the phone\'s own emoji, no icons)', async () => {
+  it("REACT-11 RD-53 each kind's count sits beside its emoji in the one row (the phone's own emoji, no icons)", async () => {
     const { be, id } = await one();
     await be.clientFor(FIXTURE.users.jo.id).setReaction(id, '❤️');
     await renderApp(<PhotosScreen />, { be, user: 'chase' });
     const card = await screen.findByTestId(`post-${id}`);
     const love = within(within(card).getByTestId(`actions-${id}`)).getByRole('button', { name: 'Love it' });
-    await waitFor(() => expect(within(love).UNSAFE_queryAllByType(Text).map((t) => String(t.props.children)).join(' ')).toBe('❤️ 1'));
+    await waitFor(() =>
+      expect(
+        within(love)
+          .UNSAFE_queryAllByType(Text)
+          .map((t) => String(t.props.children))
+          .join(' '),
+      ).toBe('❤️ 1'),
+    );
     expect(within(card).queryAllByTestId(/^chip-/)).toHaveLength(0);
-    expect(within(card).UNSAFE_queryAllByType(SystemIcon).filter((i) => /heart|thumb|smil/.test(JSON.stringify(i.props.icon)))).toHaveLength(0);
+    expect(
+      within(card)
+        .UNSAFE_queryAllByType(SystemIcon)
+        .filter((i) => /heart|thumb|smil/.test(JSON.stringify(i.props.icon))),
+    ).toHaveLength(0);
   });
 
   it('REACT-8 tapping Haha picks it, Love switches to Love, tapping Love again takes it back', async () => {
@@ -117,7 +140,11 @@ describe('MOMENT: one compact card per upload', () => {
     fireEvent.press(btn('Haha'));
     await waitFor(() => expect(be.state.hearts).toEqual([{ post: id, user: FIXTURE.users.jo.id, emoji: '😂' }]));
     expect(btn('Haha').props.accessibilityState.selected).toBe(true);
-    const words = (name: string) => within(btn(name)).UNSAFE_queryAllByType(Text).map((t) => String(t.props.children)).join(' ');
+    const words = (name: string) =>
+      within(btn(name))
+        .UNSAFE_queryAllByType(Text)
+        .map((t) => String(t.props.children))
+        .join(' ');
     await waitFor(() => expect(words('Haha')).toBe('😂 1')); // RD-53: the count beside the emoji
     fireEvent.press(btn('Love it'));
     await waitFor(() => expect(be.state.hearts).toEqual([{ post: id, user: FIXTURE.users.jo.id, emoji: '❤️' }]));
@@ -137,7 +164,9 @@ describe('MOMENT: one compact card per upload', () => {
     const card = await screen.findByTestId(`post-${id}`);
     const row = within(card).getByTestId(`actions-${id}`);
     fireEvent.press(within(row).getByRole('button', { name: 'Love it' }));
-    await waitFor(() => expect(within(row).getByRole('button', { name: 'Love it' }).props.accessibilityState.selected).toBe(true));
+    await waitFor(() =>
+      expect(within(row).getByRole('button', { name: 'Love it' }).props.accessibilityState.selected).toBe(true),
+    );
     const s = StyleSheet.flatten(within(row).getByRole('button', { name: 'Love it' }).props.style);
     expect(s.borderWidth).toBe(2);
     expect(s.backgroundColor === undefined || s.backgroundColor === 'transparent').toBe(true);
@@ -152,8 +181,19 @@ describe('MOMENT: one compact card per upload', () => {
     await renderApp(<PhotosScreen />, { be, user: 'jo' });
     const card = await screen.findByTestId(`post-${id}`);
     const row = within(card).getByTestId(`actions-${id}`);
-    const words = (name: string) => within(within(row).getByRole('button', { name })).UNSAFE_queryAllByType(Text).map((t) => String(t.props.children)).join(' ');
-    await waitFor(() => expect([words('Love it'), words('Haha'), words('Like it'), words('Hooray')]).toEqual(['❤️ 1', '😂 2', '👍', '🎉']));
+    const words = (name: string) =>
+      within(within(row).getByRole('button', { name }))
+        .UNSAFE_queryAllByType(Text)
+        .map((t) => String(t.props.children))
+        .join(' ');
+    await waitFor(() =>
+      expect([words('Love it'), words('Haha'), words('Like it'), words('Hooray')]).toEqual([
+        '❤️ 1',
+        '😂 2',
+        '👍',
+        '🎉',
+      ]),
+    );
     expect(within(row).getByRole('button', { name: 'Haha' }).props.accessibilityValue?.text).toBe('2');
     expect(within(card).getByRole('button', { name: 'Love it' }).props.accessibilityState.selected).toBe(true);
   });
@@ -179,7 +219,11 @@ describe('MOMENT: one compact card per upload', () => {
 
   it('MOMENT-5 the card shows only the newest comment and "See all 3 comments"', async () => {
     const { be, id } = await one();
-    for (const [who, body] of [['jo', 'First'], ['alex', 'Second'], ['chase', 'Third and newest']] as const) {
+    for (const [who, body] of [
+      ['jo', 'First'],
+      ['alex', 'Second'],
+      ['chase', 'Third and newest'],
+    ] as const) {
       await be.clientFor(FIXTURE.users[who].id).addComment({ post: id, body, clientId: `${who}-c` });
     }
     await renderApp(<PhotosScreen />, { be, user: 'chase' });
@@ -209,7 +253,7 @@ describe('MOMENT: one compact card per upload', () => {
     await waitFor(() => expect(be.state.posts[id]!.deleted).toBe(true));
   });
 
-  it('MOMENT-6 a viewer\'s More has no Delete, and Close shuts it', async () => {
+  it("MOMENT-6 a viewer's More has no Delete, and Close shuts it", async () => {
     const { be, id } = await one();
     await renderApp(<PhotosScreen />, { be, user: 'jo' });
     await screen.findByTestId(`who-${id}`);
@@ -217,7 +261,7 @@ describe('MOMENT: one compact card per upload', () => {
     const menu = await screen.findByTestId(`more-${id}`);
     expect(within(menu).getByText(/^You, .+ can see this\.$/)).toBeTruthy(); // WHO-7: names, not a group; UX-R34: ends with a period
     expect(within(menu).queryByRole('button', { name: /Delete/ })).toBeNull();
-    fireEvent.press(within(menu).getByRole('button', { name: 'Close this menu' }));
+    fireEvent.press(within(menu).getByRole('button', { name: 'Close' }));
     await waitFor(() => expect(screen.queryByTestId(`more-${id}`)).toBeNull());
   });
 
@@ -242,12 +286,19 @@ describe('MOMENT: one compact card per upload', () => {
 describe('RD-54 collage tiles (pure)', () => {
   it('RD-54 at most 4 tiles: one alone keeps its shape, two side by side 4:5, three or more a wide 3:2 then squares', () => {
     expect(collageTiles(1, 0.8)).toEqual([{ aspect: 0.8, wide: true }]);
-    expect(collageTiles(2)).toEqual([{ aspect: 0.8, wide: false }, { aspect: 0.8, wide: false }]);
-    expect(collageTiles(3)).toEqual([{ aspect: 1.5, wide: true }, { aspect: 1, wide: false }, { aspect: 1, wide: false }]);
+    expect(collageTiles(2)).toEqual([
+      { aspect: 0.8, wide: false },
+      { aspect: 0.8, wide: false },
+    ]);
+    expect(collageTiles(3)).toEqual([
+      { aspect: 1.5, wide: true },
+      { aspect: 1, wide: false },
+      { aspect: 1, wide: false },
+    ]);
     expect(collageTiles(9)).toHaveLength(4);
     expect(collageTiles(9).map((t) => t.aspect)).toEqual([1.5, 1, 1, 1]);
   });
-  it('RD-54 one photo is clamped to Instagram\'s range, 4:5 tall to 3:2 wide', () => {
+  it("RD-54 one photo is clamped to Instagram's range, 4:5 tall to 3:2 wide", () => {
     expect(singleAspect({ width: 1536, height: 4000 })).toBe(0.8);
     expect(singleAspect({ width: 4000, height: 1000 })).toBe(1.5);
     expect(singleAspect({ width: 1200, height: 1000 })).toBe(1.2);

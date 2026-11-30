@@ -3,23 +3,26 @@
 // SITEBAR-3 (intake #183): the portfolio's shared top bar sits on a white page (data-page="white"), so in the light
 // look the laptop demo frame's page is plain white (#FFFFFF), not the theme's page color, and the bar and the demo
 // read as one page. Dark is unchanged (the page is c.bg), and the phone column keeps its own color and shadow.
-import { render, screen } from '@testing-library/react-native';
+import { screen } from '@testing-library/react-native';
 import React from 'react';
 import { Platform, StyleSheet, Text } from 'react-native';
 import { DemoFrame } from '../DemoFrame';
-import { LookContext, ThemeContext, paletteFor, type ThemeName } from '../../ui/theme';
+import { paletteFor, type ThemeName } from '@holroyd/building-blocks/native';
+import { renderWithTheme } from '../../test/renderWithTheme';
 
 const flat = (s: unknown) => (StyleSheet.flatten(s as never) ?? {}) as Record<string, unknown>;
 const pal = (dark: boolean, theme: ThemeName) => paletteFor(Platform.OS as 'ios', dark, theme);
 const frame = (dark: boolean, theme: ThemeName) => {
-  const r = render(
-    <LookContext.Provider value={dark ? 'dark' : 'light'}>
-      <ThemeContext.Provider value={theme}>
-        <DemoFrame width={1280}><Text>the app</Text></DemoFrame>
-      </ThemeContext.Provider>
-    </LookContext.Provider>,
+  const r = renderWithTheme(
+    <DemoFrame width={1280}>
+      <Text>the app</Text>
+    </DemoFrame>,
+    { theme, dark: dark },
   );
-  const out = { row: flat(screen.getByTestId('demo-frame').props.style), column: flat(screen.getByTestId('demo-app-column').props.style) };
+  const out = {
+    row: flat(screen.getByTestId('demo-frame').props.style),
+    column: flat(screen.getByTestId('demo-app-column').props.style),
+  };
   r.unmount();
   return out;
 };
