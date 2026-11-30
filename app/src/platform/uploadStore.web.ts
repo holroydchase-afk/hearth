@@ -9,7 +9,7 @@
 // closed). Deleted on publish or remove (release), at sign-out (wipe) and on the next open for records no saved job
 // points at (sweep). 150 MB cap; over it, blocked, full, or no WebCrypto: that post stays in memory only.
 import { uuid } from '../crypto/random';
-import { verifyClean } from '../media/clean';
+import { verifyCleanBytes as verifyClean } from '../media/pipeline';
 import type { Prepared, QueueItem } from '../upload/queue';
 import { secureSessionStorage } from './secureSession.web';
 import type { ByteSealer, UploadDb, UploadRecord, UploadStore, UploadStoreReport } from './uploadStoreTypes';

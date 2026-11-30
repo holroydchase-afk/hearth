@@ -44,7 +44,7 @@ Studio standard: follow holroydchase-afk/studio-agents docs/studio-standard.md; 
   - `tests/`: SQL, perf, integration (PostgREST harness).
 - `app/`: Expo SDK 58, TypeScript strict, `HearthApi` with a Supabase and a Fake implementation, upload queue, media pipeline.
 - Messenger: the shared MLS engine lives in Building Blocks (`@holroyd/building-blocks/messenger`, MIT; Relay, Roster, Store; Supabase relay template). Hearth's `app/src/messenger/` is its adapter over migration 0015. Crew Clock is the next user (DEC-42). `packages/messenger/` is gone (SPEC-BB-MESSENGER).
-- `packages/visibility/`: `@holroyd/visibility`, the reusable visibility core (registry of kinds, `can_see`, narrowing hooks, conformance kit; no product words). Hearth instantiates it in migrations 0031/0032 (R77, DEC-83).
+- Visibility: the reusable visibility core lives in Building Blocks (`@holroyd/building-blocks/visibility`, MIT: registry of kinds, `can_see`, narrowing hooks, conformance kit; no product words). Hearth instantiates it in migrations 0031/0032 (R77, DEC-83); backend tests read its kit from `app/node_modules` (run `cd app && npm ci` first). Hearth's own copy under `packages` is gone (SPEC-BB-VISIBILITY).
 - `prototype/`, `e2e/`: the clickable HTML prototype and its Playwright tests. Throwaway.
 - `tracker/`: Hearth Test Log seed builder.
 - `.claude/agents/`: the specialist agents. See "Chief of staff and agent roster" below.

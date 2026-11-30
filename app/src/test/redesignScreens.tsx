@@ -6,7 +6,7 @@
 //   src/screens/GalleryScreen.tsx  export function GalleryScreen()  + export function titleMotion(reduceMotion: boolean): 'fade' | 'shrink'
 //   src/screens/FeedScreen.tsx     export function FeedScreen()
 //   src/screens/MoreScreen.tsx     export function MoreScreen()
-//   src/ui/greeting.ts             export function greeting(now: Date, name: string | null): string
+//   BB app-kit greeting          export function greeting(now: Date, name: string | null): string
 import React from 'react';
 import { AppRoutes } from './appRoutes';
 
@@ -25,5 +25,8 @@ export function titleMotion(reduceMotion: boolean): string {
   return (require('../screens/GalleryScreen') as { titleMotion: (r: boolean) => string }).titleMotion(reduceMotion);
 }
 export function greeting(now: Date, name: string | null): string {
-  return (require('../ui/greeting') as { greeting: (n: Date, s: string | null) => string }).greeting(now, name);
+  return (require('@holroyd/building-blocks/app-kit') as { greeting: (n: Date, s: string | null) => string }).greeting(
+    now,
+    name,
+  );
 }

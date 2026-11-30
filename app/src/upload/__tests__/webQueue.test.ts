@@ -16,6 +16,8 @@ import { type HearthApi } from '../../api/HearthApi';
 import { FakeBackend, FIXTURE } from '../../api/fake/FakeBackend';
 import { encryptedSize } from '../../crypto/media';
 import { memoryKV } from '../../platform/kv';
+import { cleanImage } from '../../media/clean';
+import { iosReencode } from '../../test/jpeg';
 import { UploadQueue, STORAGE_KEY, jobLabel, type Job, type Prepared, type QueueDeps } from '../queue';
 
 const CHASE = FIXTURE.users.chase.id;
@@ -28,10 +30,27 @@ async function until(cond: () => boolean, tries = 5000) {
 function prepared(): Prepared {
   const display = new Uint8Array(900).map((_, i) => (i * 13) & 0xff);
   const thumb = new Uint8Array(200).map((_, i) => (i * 3) & 0xff);
-  return { spec: { kind: 'photo', mime_type: 'image/jpeg', width: 2048, height: 1536, duration_ms: null, byte_size: encryptedSize(display.length), thumb_byte_size: encryptedSize(thumb.length), exif_stripped: true }, display, thumb };
+  return {
+    spec: {
+      kind: 'photo',
+      mime_type: 'image/jpeg',
+      width: 2048,
+      height: 1536,
+      duration_ms: null,
+      byte_size: encryptedSize(display.length),
+      thumb_byte_size: encryptedSize(thumb.length),
+      exif_stripped: true,
+    },
+    display,
+    thumb,
+  };
 }
 
-interface WebStore { has(uri: string): Promise<boolean>; release(job: Job): void | Promise<void>; sweep(live: string[]): Promise<void> }
+interface WebStore {
+  has(uri: string): Promise<boolean>;
+  release(job: Job): void | Promise<void>;
+  sweep(live: string[]): Promise<void>;
+}
 
 function setup() {
   const be = FakeBackend.withFixture();
@@ -40,17 +59,36 @@ function setup() {
   const api: HearthApi = new Proxy(be.clientFor(CHASE), {
     get(t, p: string) {
       const v = (t as unknown as Record<string, unknown>)[p];
-      if (p === 'reportClientError') return (r: unknown) => { reports.push(r); return Promise.resolve(); };
+      if (p === 'reportClientError')
+        return (r: unknown) => {
+          reports.push(r);
+          return Promise.resolve();
+        };
       return v;
     },
   }) as HearthApi;
   const here = new Set<string>();
-  const store = { has: jest.fn(async (u: string) => here.has(u)), release: jest.fn(async () => {}), sweep: jest.fn(async () => {}) } satisfies WebStore;
+  const store = {
+    has: jest.fn(async (u: string) => here.has(u)),
+    release: jest.fn(async () => {}),
+    sweep: jest.fn(async () => {}),
+  } satisfies WebStore;
   const prepare = jest.fn(async () => prepared());
-  const deps = (extra: Partial<QueueDeps> = {}): QueueDeps => ({
-    api, kv, userId: CHASE, prepare, setTimer: () => () => {}, ...extra,
-  } as QueueDeps);
-  const input = (uris: string[]) => ({ space: FIXTURE.space.id, caption: 'Mia at the park', circleIds: [FIXTURE.circles.dadSide.id], items: uris.map((uri) => ({ uri, kind: 'photo' as const })) });
+  const deps = (extra: Partial<QueueDeps> = {}): QueueDeps =>
+    ({
+      api,
+      kv,
+      userId: CHASE,
+      prepare,
+      setTimer: () => () => {},
+      ...extra,
+    }) as QueueDeps;
+  const input = (uris: string[]) => ({
+    space: FIXTURE.space.id,
+    caption: 'Mia at the park',
+    circleIds: [FIXTURE.circles.dadSide.id],
+    items: uris.map((uri) => ({ uri, kind: 'photo' as const })),
+  });
   const live = () => Object.values(be.state.posts).filter((p) => p.author === CHASE && !p.deleted);
   /** Save a job the way an earlier visit would have (Chrome then closed): open, enqueue while sending can't progress, stop. */
   async function savedJob(uris: string[]) {
@@ -62,13 +100,15 @@ function setup() {
   }
   return { be, kv, reports, store, here, prepare, deps, input, live, savedJob };
 }
-const withStore = (s: WebStore): Partial<QueueDeps> => ({ store: s } as unknown as Partial<QueueDeps>);
+const withStore = (s: WebStore): Partial<QueueDeps> => ({ store: s }) as unknown as Partial<QueueDeps>;
 
 describe('B-WEB3-1 / WEB-APP-31 a saved job whose bytes are gone ends as failed, not "Sending…" forever', () => {
   it('WEB-APP-31 an old blob: job (saved by the build before this PR) is failed at open, before anything is sent', async () => {
     const s = setup();
     await s.savedJob(['blob:http://127.0.0.1:8089/0b1c2d3e-0000-4000-8000-000000000001']);
-    s.prepare.mockImplementation(async () => { throw new TypeError('Failed to fetch'); }); // what a dead blob: URL does
+    s.prepare.mockImplementation(async () => {
+      throw new TypeError('Failed to fetch');
+    }); // what a dead blob: URL does
     const q = await UploadQueue.open(s.deps(withStore(s.store)));
     const [j] = q.jobs();
     expect(j!.state).toBe('failed'); // right after open(): R4, a dead job never shows "Sending…"
@@ -125,7 +165,9 @@ describe('B-WEB3-1 / WEB-APP-31 a saved job whose bytes are gone ends as failed,
     const s = setup();
     await s.savedJob(['hearth-q:stage1/0']);
     s.here.add('hearth-q:stage1/0');
-    s.prepare.mockImplementation(async () => { throw new TypeError('Failed to fetch'); });
+    s.prepare.mockImplementation(async () => {
+      throw new TypeError('Failed to fetch');
+    });
     const q = await UploadQueue.open(s.deps(withStore(s.store)));
     await q.idle();
     expect(q.jobs()[0]!.state).toBe('failed-retryable');
@@ -142,10 +184,16 @@ describe('B-WEB3-1 / WEB-APP-31 a saved job whose bytes are gone ends as failed,
   it('ARCH-WEB-R4 open sweeps with the uris of unpublished jobs only, before the first send', async () => {
     const s = setup();
     await s.savedJob(['hearth-q:stage1/0', 'hearth-q:stage1/1']);
-    s.here.add('hearth-q:stage1/0'); s.here.add('hearth-q:stage1/1');
+    s.here.add('hearth-q:stage1/0');
+    s.here.add('hearth-q:stage1/1');
     const order: string[] = [];
-    s.store.sweep.mockImplementation(async () => { order.push('sweep'); });
-    s.prepare.mockImplementation(async () => { order.push('prepare'); return prepared(); });
+    s.store.sweep.mockImplementation(async () => {
+      order.push('sweep');
+    });
+    s.prepare.mockImplementation(async () => {
+      order.push('prepare');
+      return prepared();
+    });
     const q = await UploadQueue.open(s.deps(withStore(s.store)));
     await q.idle();
     expect(s.store.sweep).toHaveBeenCalledWith(['hearth-q:stage1/0', 'hearth-q:stage1/1']);
@@ -169,7 +217,9 @@ describe('WEB-APP-32 bytes are released when a post is done', () => {
   it('WEB-APP-32 remove(id) of a waiting job releases its bytes; a job that is only retrying is NOT released', async () => {
     const s = setup();
     s.here.add('hearth-q:s2/0');
-    s.prepare.mockImplementation(async () => { throw new TypeError('Failed to fetch'); });
+    s.prepare.mockImplementation(async () => {
+      throw new TypeError('Failed to fetch');
+    });
     const q = await UploadQueue.open(s.deps(withStore(s.store)));
     await q.enqueue(s.input(['hearth-q:s2/0']));
     await q.idle();
@@ -183,17 +233,37 @@ describe('WEB-APP-32 bytes are released when a post is done', () => {
 describe('WEB-APP-29 what the job JSON holds in localStorage', () => {
   it('WEB-APP-29 a staged web post is saved as hearth-q: uris only: no blob: or data: URI and no bytes in the queue JSON', async () => {
     const uploadStore = require('../../platform/uploadStore.web') as object;
-    const create = (uploadStore as unknown as { createUploadStore?: (o: unknown) => { stage(i: unknown[], p: () => Promise<Prepared>): Promise<{ items: { uri: string }[] }> } }).createUploadStore;
-    if (typeof create !== 'function') throw new Error('platform/uploadStore.web.ts does not export createUploadStore({ db, sealer, report })');
+    const create = (
+      uploadStore as unknown as {
+        createUploadStore?: (o: unknown) => {
+          stage(i: unknown[], p: () => Promise<Prepared>): Promise<{ items: { uri: string }[] }>;
+        };
+      }
+    ).createUploadStore;
+    if (typeof create !== 'function')
+      throw new Error('platform/uploadStore.web.ts does not export createUploadStore({ db, sealer, report })');
     const m = new Map();
     const store = create({
-      db: { get: async (k: string) => m.get(k), put: async (k: string, r: unknown) => { m.set(k, r); }, delete: async (k: string) => { m.delete(k); }, keys: async () => [...m.keys()], wipe: async () => m.clear() },
-      sealer: { sealBytes: async (_n: string, b: Uint8Array) => b.slice().reverse(), openBytes: async (_n: string, b: Uint8Array) => b.slice().reverse() },
+      db: {
+        get: async (k: string) => m.get(k),
+        put: async (k: string, r: unknown) => {
+          m.set(k, r);
+        },
+        delete: async (k: string) => {
+          m.delete(k);
+        },
+        keys: async () => [...m.keys()],
+        wipe: async () => m.clear(),
+      },
+      sealer: {
+        sealBytes: async (_n: string, b: Uint8Array) => b.slice().reverse(),
+        openBytes: async (_n: string, b: Uint8Array) => b.slice().reverse(),
+      },
       report: () => {},
     });
     const s = setup();
     const { items } = await store.stage([{ uri: 'blob:http://127.0.0.1:8089/abc', kind: 'photo' }], async () => {
-      const display = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0, 16, 74, 70, 73, 70, 0, 1, 1, 0, 0, 1, 0, 1, 0, 0, 0xff, 0xd9]);
+      const display = cleanImage(iosReencode(16, 9));
       return { ...prepared(), display, thumb: display };
     });
     const q = await UploadQueue.open(s.deps({ prepare: () => new Promise<Prepared>(() => {}) }));

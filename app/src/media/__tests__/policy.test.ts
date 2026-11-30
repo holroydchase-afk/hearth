@@ -4,12 +4,22 @@
 // code-level object in app/src/media/policy.ts. These tests pin its defaults and prove
 // that changing the policy changes what the cleaner keeps and how the photo is encoded.
 import { cleanImage } from '../clean';
-import { DISPLAY_LONG_EDGE, DISPLAY_QUALITY, THUMB_MAX_BYTES, THUMB_TARGET_BYTES, processPhoto, type Manipulator } from '../pipeline';
+import {
+  DISPLAY_LONG_EDGE,
+  DISPLAY_QUALITY,
+  THUMB_MAX_BYTES,
+  THUMB_TARGET_BYTES,
+  processPhoto,
+  type Manipulator,
+} from '../pipeline';
 import { MEDIA_POLICY, type MediaPolicy } from '../policy';
 import { iosReencode, segments, startsWith } from '../../test/jpeg';
 
-const withFields = (f: Partial<MediaPolicy['fields']>): MediaPolicy => ({ ...MEDIA_POLICY, fields: { ...MEDIA_POLICY.fields, ...f } });
-const withCompression = (c: Partial<MediaPolicy['compression']>): MediaPolicy => ({ ...MEDIA_POLICY, compression: { ...MEDIA_POLICY.compression, ...c } });
+// Building Blocks' pipeline refuses a policy that is not deeply frozen (UNSUPPORTED_POLICY), so variants are frozen too.
+const withFields = (f: Partial<MediaPolicy['fields']>): MediaPolicy =>
+  Object.freeze({ ...MEDIA_POLICY, fields: Object.freeze({ ...MEDIA_POLICY.fields, ...f }) });
+const withCompression = (c: Partial<MediaPolicy['compression']>): MediaPolicy =>
+  Object.freeze({ ...MEDIA_POLICY, compression: Object.freeze({ ...MEDIA_POLICY.compression, ...c }) });
 
 describe('media policy (SPEC-MEDIA 1.1, 1.2)', () => {
   it("MEDIA-5 D2 location default is strip (Chase's word + persona check to change)", () => {
@@ -48,16 +58,26 @@ describe('media policy (SPEC-MEDIA 1.1, 1.2)', () => {
 
   it('MEDIA-1 D7 default compression: on, JPEG, 2048 px long edge, quality 0.82, thumb about 40 KB', () => {
     expect(MEDIA_POLICY.compression).toEqual({
-      enabled: true, format: 'jpeg', long_edge: 2048, quality: 0.82, thumb_target_bytes: 40_000, thumb_max_bytes: 48_000,
+      enabled: true,
+      format: 'jpeg',
+      long_edge: 2048,
+      quality: 0.82,
+      thumb_target_bytes: 40_000,
+      thumb_max_bytes: 48_000,
     });
     // One source of truth: the pipeline's numbers come from the policy.
-    expect([DISPLAY_LONG_EDGE, DISPLAY_QUALITY, THUMB_TARGET_BYTES, THUMB_MAX_BYTES])
-      .toEqual([MEDIA_POLICY.compression.long_edge, MEDIA_POLICY.compression.quality, MEDIA_POLICY.compression.thumb_target_bytes, MEDIA_POLICY.compression.thumb_max_bytes]);
+    expect([DISPLAY_LONG_EDGE, DISPLAY_QUALITY, THUMB_TARGET_BYTES, THUMB_MAX_BYTES]).toEqual([
+      MEDIA_POLICY.compression.long_edge,
+      MEDIA_POLICY.compression.quality,
+      MEDIA_POLICY.compression.thumb_target_bytes,
+      MEDIA_POLICY.compression.thumb_max_bytes,
+    ]);
   });
 });
 
 describe('changing the policy changes the result (SPEC-MEDIA 1.5)', () => {
-  const icc = (b: Uint8Array) => segments(b).head.filter((s) => s.marker === 0xe2 && startsWith(s.payload, 'ICC_PROFILE'));
+  const icc = (b: Uint8Array) =>
+    segments(b).head.filter((s) => s.marker === 0xe2 && startsWith(s.payload, 'ICC_PROFILE'));
 
   it('MEDIA-2 D6 icc keep (default) keeps the colour profile; icc strip removes it', () => {
     const src = iosReencode();
@@ -84,11 +104,17 @@ describe('changing the policy changes the result (SPEC-MEDIA 1.5)', () => {
 
   it('MEDIA-2 D7 long edge and quality come from the policy (1024 px at 0.5; original = full size)', async () => {
     const a = manipulator();
-    await processPhoto({ uri: 'file:///pick/1.jpg' }, { manipulator: a.m, readBytes: a.readBytes, policy: withCompression({ long_edge: 1024, quality: 0.5 }) });
+    await processPhoto(
+      { uri: 'file:///pick/1.jpg' },
+      { manipulator: a.m, readBytes: a.readBytes, policy: withCompression({ long_edge: 1024, quality: 0.5 }) },
+    );
     expect(a.calls[0]).toEqual({ size: { width: 1024, height: 768 }, quality: 0.5 });
 
     const b = manipulator();
-    await processPhoto({ uri: 'file:///pick/1.jpg' }, { manipulator: b.m, readBytes: b.readBytes, policy: withCompression({ long_edge: 'original' }) });
+    await processPhoto(
+      { uri: 'file:///pick/1.jpg' },
+      { manipulator: b.m, readBytes: b.readBytes, policy: withCompression({ long_edge: 'original' }) },
+    );
     expect(b.calls[0]!.size).toEqual({ width: 4032, height: 3024 });
 
     const c = manipulator();
