@@ -666,5 +666,12 @@ Status: **Built** (in `main`), **Decided** (agreed, not built yet), **Replaced**
 - **Because:** Chase called the viewer "the worst aspect of the product"; Photos is what every relative already knows; a proven component means less of our own gesture code to break.
 - **Source:** `docs/product/SPEC-VIEWER.md`; persona check `decisions/2026-11-24-photo-viewer.md`; the live viewer tester (claude.ai artifact).
 
+### DEC-93 · Building Blocks is all MIT; Hearth's visibility core moves there in full
+- **When / status:** Nov 28 · Chase: Building Blocks is all MIT, anything from Hearth moves in full, no live users · Built on branch claude/bb-visibility-switch (SPEC-BB-VISIBILITY, BBV-1..9)
+- **Chose:** one MIT copy of the visibility core in Building Blocks (`/visibility`); delete `packages/visibility/` (AGPL) and read the kit and template from the pinned dependency. Hearth stays AGPL, including migrations 0031/0032.
+- **Over:** keeping an AGPL copy in Hearth next to an MIT one (two copies drifting); relicensing in place.
+- **Because:** a reusable core only helps other products if it has one home and a licence they can use; nothing is live, so the move costs nothing.
+- **Source:** `docs/product/SPEC-BB-VISIBILITY.md`; persona check `decisions/2026-11-29-bb-visibility.md`. Issue #233, TRACKER R129.
+
 ---
-Last updated: Nov 26, 2026 (DEC-92)
+Last updated: Nov 29, 2026 (DEC-93)

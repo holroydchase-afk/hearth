@@ -9,7 +9,7 @@
 import React, { useEffect, useState } from 'react';
 import { Animated, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useApp } from '../state/AppContext';
-import { greeting } from '../ui/greeting';
+import { greeting } from '@holroyd/building-blocks/app-kit';
 import { SystemIcon, Txt } from '../ui/kit';
 import { MIN_TARGET, RADIUS, SPACE, useTheme } from '../ui/theme';
 
@@ -29,10 +29,17 @@ export function useFamilyName(enabled = true): string | null | undefined {
   useEffect(() => {
     if (!enabled) return;
     let live = true;
-    api.myProfile()
-      .then((p) => { if (live) setName(p.name_set && p.display_name.trim() ? p.display_name.trim() : null); })
-      .catch(() => { if (live) setName(null); });
-    return () => { live = false; };
+    api
+      .myProfile()
+      .then((p) => {
+        if (live) setName(p.name_set && p.display_name.trim() ? p.display_name.trim() : null);
+      })
+      .catch(() => {
+        if (live) setName(null);
+      });
+    return () => {
+      live = false;
+    };
   }, [api, enabled]);
   return name;
 }
@@ -41,10 +48,15 @@ export function useFamilyName(enabled = true): string | null | undefined {
 export function LargeGreeting({ words, scrollY }: { words: string; scrollY: Animated.Value }) {
   const { reduceMotion } = useTheme();
   const fade = scrollY.interpolate({ inputRange: [0, FOLD_AT], outputRange: [1, 0], extrapolate: 'clamp' });
-  const scale = scrollY.interpolate({ inputRange: [-80, 0, FOLD_AT], outputRange: [1.06, 1, 0.82], extrapolate: 'clamp' });
-  const style = titleMotion(reduceMotion) === 'fade'
-    ? { opacity: fade }
-    : { opacity: fade, transform: [{ scale }], transformOrigin: 'left center' as const };
+  const scale = scrollY.interpolate({
+    inputRange: [-80, 0, FOLD_AT],
+    outputRange: [1.06, 1, 0.82],
+    extrapolate: 'clamp',
+  });
+  const style =
+    titleMotion(reduceMotion) === 'fade'
+      ? { opacity: fade }
+      : { opacity: fade, transform: [{ scale }], transformOrigin: 'left center' as const };
   const { c, type } = useTheme();
   return (
     <Animated.View style={style}>
@@ -70,7 +82,9 @@ export function SearchField({ onPress, testID }: { onPress: () => void; testID?:
       style={({ pressed }) => [styles.field, { backgroundColor: c.fill, opacity: pressed ? 0.7 : 1 }]}
     >
       <SystemIcon icon={{ sf: 'magnifyingglass', md: 'search' }} color={c.muted} />
-      <Txt tone="muted" numberOfLines={1}>Search photos</Txt>
+      <Txt tone="muted" numberOfLines={1}>
+        Search photos
+      </Txt>
     </Pressable>
   );
 }
@@ -83,11 +97,22 @@ export function GalleryTopBar({ words, folded }: { words: string | null; folded:
     Animated.timing(show, { toValue: folded ? 1 : 0, duration: 160, useNativeDriver: false }).start();
   }, [folded, show]);
   return (
-    <View testID="top-bar" style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: c.bg, paddingHorizontal: SPACE.lg, minHeight: folded ? 44 : 0 }}>
+    <View
+      testID="top-bar"
+      style={{
+        flexDirection: 'row',
+        alignItems: 'center',
+        backgroundColor: c.bg,
+        paddingHorizontal: SPACE.lg,
+        minHeight: folded ? 44 : 0,
+      }}
+    >
       <View style={{ flex: 1 }}>
         {folded && words ? (
           <Animated.View style={{ opacity: show }}>
-            <Txt testID="top-bar-title" variant="headline" numberOfLines={1}>{words}</Txt>
+            <Txt testID="top-bar-title" variant="headline" numberOfLines={1}>
+              {words}
+            </Txt>
           </Animated.View>
         ) : null}
       </View>
@@ -96,7 +121,15 @@ export function GalleryTopBar({ words, folded }: { words: string | null; folded:
 }
 
 const styles = StyleSheet.create({
-  field: { alignSelf: 'stretch', flexDirection: 'row', alignItems: 'center', gap: SPACE.sm, minHeight: MIN_TARGET, paddingHorizontal: SPACE.md, borderRadius: RADIUS.medium },
+  field: {
+    alignSelf: 'stretch',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: SPACE.sm,
+    minHeight: MIN_TARGET,
+    paddingHorizontal: SPACE.md,
+    borderRadius: RADIUS.medium,
+  },
 });
 
 export { greeting };

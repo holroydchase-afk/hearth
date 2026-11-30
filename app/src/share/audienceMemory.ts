@@ -2,27 +2,12 @@
 // Copyright (C) 2026 Chase Holroyd
 // BETA-AUD-2 / B8: the share sheet preselects THIS user's last audience, never anyone else's.
 // The key includes the user id so two people on one phone never inherit each other's choice.
+import { createLastPicks } from '@holroyd/building-blocks/app-kit';
 import type { KV } from '../platform/kv';
 
-const key = (userId: string) => `hearth.lastAudience.v1.${userId}`;
+const picks = (kv: KV) => createLastPicks({ kv, keyPrefix: 'hearth.lastAudience.v1' });
 
-export async function loadLastAudience(kv: KV, userId: string, available: string[]): Promise<string[]> {
-  try {
-    const raw = await kv.getItem(key(userId));
-    if (!raw) return [];
-    const ids: unknown = JSON.parse(raw);
-    if (!Array.isArray(ids)) return [];
-    const ok = new Set(available);
-    return ids.filter((x): x is string => typeof x === 'string' && ok.has(x));
-  } catch {
-    return [];
-  }
-}
+export const loadLastAudience = (kv: KV, userId: string, available: string[]): Promise<string[]> =>
+  picks(kv).load(userId, available);
 
-export async function saveLastAudience(kv: KV, userId: string, ids: string[]): Promise<void> {
-  try {
-    await kv.setItem(key(userId), JSON.stringify(ids));
-  } catch {
-    // Not worth bothering anyone about.
-  }
-}
+export const saveLastAudience = (kv: KV, userId: string, ids: string[]): Promise<void> => picks(kv).save(userId, ids);
