@@ -5,20 +5,30 @@
 // overrides (DS-1..DS-9). Text sizes are SPEC-TYPE's named styles; Easy view keeps everything 17+ (DS-2). RN Text scales with the phone's text size (Dynamic Type /
 // Android font scale): we never turn allowFontScaling off.
 // One bundled file per weight (no network, no Google Fonts CDN), so Light, Bold and italics never ship in the app.
-import { AtkinsonHyperlegibleNext_400Regular } from '@expo-google-fonts/atkinson-hyperlegible-next/400Regular';
-import { AtkinsonHyperlegibleNext_500Medium } from '@expo-google-fonts/atkinson-hyperlegible-next/500Medium';
-import { AtkinsonHyperlegibleNext_600SemiBold } from '@expo-google-fonts/atkinson-hyperlegible-next/600SemiBold';
 import { createContext, useContext } from 'react';
+import { FONT } from './fonts';
 import { Platform, useColorScheme } from 'react-native';
 
 export type OS = 'ios' | 'android' | 'web';
 
 export interface Colors {
-  bg: string; surface: string; ink: string; muted: string; line: string;
-  accent: string; accentInk: string; accentSoft: string; fill: string;
-  safe: string; safeSoft: string; danger: string; onDanger: string;
+  bg: string;
+  surface: string;
+  ink: string;
+  muted: string;
+  line: string;
+  accent: string;
+  accentInk: string;
+  accentSoft: string;
+  fill: string;
+  safe: string;
+  safeSoft: string;
+  danger: string;
+  onDanger: string;
   /** RD-72 (UX-R29): red words on the page or a sheet (Delete post, the alert's Delete); iOS systemRed in dark. */
-  dangerText: string; scrim: string; photo: string;
+  dangerText: string;
+  scrim: string;
+  photo: string;
   /** GUX-R18: the tab bar's top line, c.line nudged toward the ink by the least step that is 3:1 against both the
    *  tab bar (surface) and the page (bg). Still a quiet grey; c.line itself stays subtle for other dividers. */
   tabLine: string;
@@ -29,8 +39,29 @@ export interface Colors {
 // or better; muted 4.5:1 on the page and fill; the accent 4.5:1 on the page, fills and its own soft tint, light
 // and dark (RD-96; themes.test.ts). Status colors (safe, danger) are shared by every theme, except dark dangerText
 // (FRUIT-5: #FF6961 on every fruit, Paper keeps #FF453A).
-export type ThemeName = 'paper' | 'avocado' | 'pomegranate' | 'blood-orange' | 'kiwi' | 'fig' | 'dragon-fruit' | 'watermelon' | 'beet' | 'red-cabbage';
-export const THEME_NAMES: readonly ThemeName[] = ['paper', 'avocado', 'pomegranate', 'blood-orange', 'kiwi', 'fig', 'dragon-fruit', 'watermelon', 'beet', 'red-cabbage'];
+export type ThemeName =
+  | 'paper'
+  | 'avocado'
+  | 'pomegranate'
+  | 'blood-orange'
+  | 'kiwi'
+  | 'fig'
+  | 'dragon-fruit'
+  | 'watermelon'
+  | 'beet'
+  | 'red-cabbage';
+export const THEME_NAMES: readonly ThemeName[] = [
+  'paper',
+  'avocado',
+  'pomegranate',
+  'blood-orange',
+  'kiwi',
+  'fig',
+  'dragon-fruit',
+  'watermelon',
+  'beet',
+  'red-cabbage',
+];
 export const ThemeContext = createContext<ThemeName>('paper');
 
 /** How far a soft tint (accentSoft; safeSoft, the "sent" tint) mixes its color into the page. */
@@ -48,7 +79,15 @@ const STATUS = {
 
 /** A theme's own colors: page (bg), sheets (surface), words (ink, muted), hairlines (line), fills and the accent.
  *  photo (the empty photo tile) is the fill. */
-interface Base { bg: string; surface: string; ink: string; muted: string; line: string; fill: string; accent: string }
+interface Base {
+  bg: string;
+  surface: string;
+  ink: string;
+  muted: string;
+  line: string;
+  fill: string;
+  accent: string;
+}
 
 type Given = Omit<Base, 'surface' | 'line'>;
 /** FRUIT-2: surface = page and fill 50/50; line = page mixed toward ink 12% light, 16% dark (as Avocado). */
@@ -60,15 +99,47 @@ function fruit(light: Given, dark: Given): { light: Base; dark: Base } {
 /** RD-94 / RD-95: the given values (RD-105: Paper light page is Linen #F7F7F4, Chase Nov 19). Paper's surface is white; the others' sits halfway between page and fill. */
 const BASES: Record<ThemeName, { light: Base; dark: Base }> = {
   paper: {
-    light: { bg: '#F7F7F4', surface: '#FFFFFF', ink: '#1E1B17', muted: '#5C564E', line: '#E3DED4', fill: '#EFECE5', accent: '#AD371D' },
-    dark: { bg: '#131210', surface: '#1C1A17', ink: '#F1EEE8', muted: '#B2ACA2', line: '#2E2B27', fill: '#24221E', accent: '#FF8A65' },
+    light: {
+      bg: '#F7F7F4',
+      surface: '#FFFFFF',
+      ink: '#1E1B17',
+      muted: '#5C564E',
+      line: '#E3DED4',
+      fill: '#EFECE5',
+      accent: '#AD371D',
+    },
+    dark: {
+      bg: '#131210',
+      surface: '#1C1A17',
+      ink: '#F1EEE8',
+      muted: '#B2ACA2',
+      line: '#2E2B27',
+      fill: '#24221E',
+      accent: '#FF8A65',
+    },
   },
   // RD-111 / RD-112 (DEC-76, Chase Nov 20): a Hass avocado, layer by layer. Ripe skin → light ink and the dark page
   // (a dark skin brown); just under the skin → light accent; middle flesh → fill; inner flesh → light page. Dark accent
   // is "Fresh leaf". line is the page mixed toward the ink (12% light, 16% dark).
   avocado: {
-    light: { bg: '#F6F5E4', surface: mix('#F6F5E4', '#E7ECC6', 0.5), ink: '#1F1A1B', muted: '#4F4A42', line: '#DCDBCC', fill: '#E7ECC6', accent: '#2F5419' },
-    dark: { bg: '#2A2426', surface: mix('#2A2426', '#3A3335', 0.5), ink: '#F3F1DA', muted: '#C2BDA8', line: '#4A4543', fill: '#3A3335', accent: '#7ED69B' },
+    light: {
+      bg: '#F6F5E4',
+      surface: mix('#F6F5E4', '#E7ECC6', 0.5),
+      ink: '#1F1A1B',
+      muted: '#4F4A42',
+      line: '#DCDBCC',
+      fill: '#E7ECC6',
+      accent: '#2F5419',
+    },
+    dark: {
+      bg: '#2A2426',
+      surface: mix('#2A2426', '#3A3335', 0.5),
+      ink: '#F3F1DA',
+      muted: '#C2BDA8',
+      line: '#4A4543',
+      fill: '#3A3335',
+      accent: '#7ED69B',
+    },
   },
   // FRUIT-2 (DEC-80): the Cut-Open Palettes values (page, fill, ink, muted, accent); surface and line by Avocado's rules.
   pomegranate: fruit(
@@ -134,7 +205,9 @@ function edge(line: string, ink: string, surface: string, page: string): string 
 
 let palettes: Record<ThemeName, { light: Colors; dark: Colors }> | null = null;
 function allPalettes() {
-  palettes ??= Object.fromEntries(THEME_NAMES.map((n) => [n, { light: build(BASES[n].light, false, n), dark: build(BASES[n].dark, true, n) }])) as Record<ThemeName, { light: Colors; dark: Colors }>;
+  palettes ??= Object.fromEntries(
+    THEME_NAMES.map((n) => [n, { light: build(BASES[n].light, false, n), dark: build(BASES[n].dark, true, n) }]),
+  ) as Record<ThemeName, { light: Colors; dark: Colors }>;
   return palettes;
 }
 
@@ -150,7 +223,14 @@ export function paletteFor(_os: OS, dark: boolean, theme: ThemeName = 'paper', h
 /** Mix two #RRGGBB colors: t = 0 is a, 1 is b. */
 export function mix(a: string, b: string, t: number): string {
   const ch = (h: string, i: number) => parseInt(h.slice(i, i + 2), 16);
-  return `#${[1, 3, 5].map((i) => Math.round(ch(a, i) + (ch(b, i) - ch(a, i)) * t).toString(16).padStart(2, '0')).join('').toUpperCase()}`;
+  return `#${[1, 3, 5]
+    .map((i) =>
+      Math.round(ch(a, i) + (ch(b, i) - ch(a, i)) * t)
+        .toString(16)
+        .padStart(2, '0'),
+    )
+    .join('')
+    .toUpperCase()}`;
 }
 
 /** The least nudge of `from` toward `to` that reaches `ratio` against `against` (at least `min`). */
@@ -185,23 +265,8 @@ function highContrast(c: Colors): Colors {
   return out;
 }
 
-// FONT-1..FONT-3 (DEC-78, Chase Nov 21; replaces RD-2 / DEC-59's phone font): Atkinson Hyperlegible Next on
-// iPhone, Android and the web. Regular for reading; SemiBold for names, titles, buttons, the picked tab and the large
-// title; Medium for a person's name on a post (RD-48). The weight comes from the family, never fontWeight: Android
-// can't synthesize a weight from one family. No Bold anywhere (RD-55, DEC-65), never Light, italics or all caps.
-export const FONT = {
-  regular: 'AtkinsonHyperlegibleNext_400Regular',
-  medium: 'AtkinsonHyperlegibleNext_500Medium',
-  semibold: 'AtkinsonHyperlegibleNext_600SemiBold',
-} as const;
-export type FontWeightName = keyof typeof FONT;
-
-/** For expo-font's useFonts in the root layout (bundled assets, loaded once). */
-export const FONT_FILES: Record<string, number> = {
-  [FONT.regular]: AtkinsonHyperlegibleNext_400Regular,
-  [FONT.medium]: AtkinsonHyperlegibleNext_500Medium,
-  [FONT.semibold]: AtkinsonHyperlegibleNext_600SemiBold,
-};
+// FONT-1..FONT-3 live in ui/fonts.ts (SPEC-BB-THEME BBT-13); the same objects are re-exported here.
+export { FONT, FONT_FILES, type FontWeightName } from './fonts';
 
 export const MIN_TARGET = 48;
 
@@ -253,10 +318,36 @@ export function photoShadow(dark: boolean): { boxShadow: string } | null {
 // view is xxLarge, two steps up, raised to 17 where Apple goes under (TYPE-3). The phone's text size still multiplies
 // both. A style never sets color (Txt's tone does). Titles and headline are SemiBold; every other style is Regular,
 // with an emphasized form in SemiBold (TYPE-4). Medium belongs to no style.
-export type TextStyleName = 'largeTitle' | 'title1' | 'title2' | 'title3' | 'headline' | 'body' | 'callout'
-  | 'subheadline' | 'footnote' | 'caption1' | 'caption2';
-export const TEXT_STYLES: readonly TextStyleName[] = ['largeTitle', 'title1', 'title2', 'title3', 'headline', 'body', 'callout', 'subheadline', 'footnote', 'caption1', 'caption2'];
-export interface TextStyleSpec { fontFamily: string; fontSize: number; lineHeight: number }
+export type TextStyleName =
+  | 'largeTitle'
+  | 'title1'
+  | 'title2'
+  | 'title3'
+  | 'headline'
+  | 'body'
+  | 'callout'
+  | 'subheadline'
+  | 'footnote'
+  | 'caption1'
+  | 'caption2';
+export const TEXT_STYLES: readonly TextStyleName[] = [
+  'largeTitle',
+  'title1',
+  'title2',
+  'title3',
+  'headline',
+  'body',
+  'callout',
+  'subheadline',
+  'footnote',
+  'caption1',
+  'caption2',
+];
+export interface TextStyleSpec {
+  fontFamily: string;
+  fontSize: number;
+  lineHeight: number;
+}
 
 /** [standard size, leading, easy size, leading, SemiBold]. */
 const TYPE_TABLE: Record<TextStyleName, [number, number, number, number, boolean]> = {
@@ -273,10 +364,15 @@ const TYPE_TABLE: Record<TextStyleName, [number, number, number, number, boolean
   caption2: [11, 13, 17, 22, false],
 };
 function typeSet(easy: boolean): Record<TextStyleName, TextStyleSpec> {
-  return Object.fromEntries(TEXT_STYLES.map((n) => {
-    const [s, l, es, el, semi] = TYPE_TABLE[n];
-    return [n, { fontFamily: semi ? FONT.semibold : FONT.regular, fontSize: easy ? es : s, lineHeight: easy ? el : l }];
-  })) as Record<TextStyleName, TextStyleSpec>;
+  return Object.fromEntries(
+    TEXT_STYLES.map((n) => {
+      const [s, l, es, el, semi] = TYPE_TABLE[n];
+      return [
+        n,
+        { fontFamily: semi ? FONT.semibold : FONT.regular, fontSize: easy ? es : s, lineHeight: easy ? el : l },
+      ];
+    }),
+  ) as Record<TextStyleName, TextStyleSpec>;
 }
 export const TYPE: { standard: Record<TextStyleName, TextStyleSpec>; easy: Record<TextStyleName, TextStyleSpec> } = {
   standard: typeSet(false),
@@ -296,14 +392,19 @@ export const EMOJI_GLYPH = { fontSize: TYPE_TABLE.title2[0], lineHeight: TYPE_TA
 
 /** SPEC-VIEWER: the sizes of the named styles the full-screen viewer uses (always the standard set, VIEWER-9/10). */
 export const VIEWER_TYPE = {
-  headline: TYPE.standard.headline.fontSize, caption1: TYPE.standard.caption1.fontSize, body: TYPE.standard.body.fontSize,
-  title3: TYPE.standard.title3.fontSize, title2: TYPE.standard.title2.fontSize,
+  headline: TYPE.standard.headline.fontSize,
+  caption1: TYPE.standard.caption1.fontSize,
+  body: TYPE.standard.body.fontSize,
+  title3: TYPE.standard.title3.fontSize,
+  title2: TYPE.standard.title2.fontSize,
 } as const;
 
 /** WCAG 2 contrast ratio of two opaque #RRGGBB colors. */
 export function contrast(a: string, b: string): number {
   const lum = (hex: string) => {
-    const [r, g, b2] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+    const [r, g, b2] = [1, 3, 5]
+      .map((i) => parseInt(hex.slice(i, i + 2), 16) / 255)
+      .map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
     return 0.2126 * r! + 0.7152 * g! + 0.0722 * b2!;
   };
   const [hi, lo] = [lum(a), lum(b)].sort((x, y) => y - x);
@@ -314,13 +415,19 @@ export interface Theme {
   c: Colors;
   /** TYPE-2: the named styles for Easy view on (TYPE.easy) or off (TYPE.standard). */
   type: Record<TextStyleName, TextStyleSpec>;
-  bigText: boolean; dark: boolean; os: OS;
+  bigText: boolean;
+  dark: boolean;
+  os: OS;
   /** HIG-7 / HIG-8: the phone's Increase Contrast and Reduce Motion. */
-  highContrast: boolean; reduceMotion: boolean;
+  highContrast: boolean;
+  reduceMotion: boolean;
 }
 
 /** HIG-7 / HIG-8: the phone's accessibility settings that change how Hearth draws (AppProvider keeps it current). */
-export interface PhoneA11y { highContrast: boolean; reduceMotion: boolean }
+export interface PhoneA11y {
+  highContrast: boolean;
+  reduceMotion: boolean;
+}
 export const PhoneA11yContext = createContext<PhoneA11y>({ highContrast: false, reduceMotion: false });
 
 export const BigTextContext = createContext(false);
@@ -352,5 +459,13 @@ export function useTheme(): Theme {
   const { highContrast, reduceMotion } = useContext(PhoneA11yContext);
   const dark = isDark(look, scheme);
   const os = Platform.OS as OS;
-  return { c: paletteFor(os, dark, theme, highContrast), type: TYPE[bigText ? 'easy' : 'standard'], bigText, dark, os, highContrast, reduceMotion };
+  return {
+    c: paletteFor(os, dark, theme, highContrast),
+    type: TYPE[bigText ? 'easy' : 'standard'],
+    bigText,
+    dark,
+    os,
+    highContrast,
+    reduceMotion,
+  };
 }

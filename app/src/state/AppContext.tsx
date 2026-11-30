@@ -13,6 +13,7 @@ import React, {
   useSyncExternalStore,
   type ReactNode,
 } from 'react';
+import { ThemeProvider as BBThemeProvider } from '@holroyd/building-blocks/native';
 import { AccessibilityInfo, AppState, Appearance, Platform } from 'react-native';
 import type { HearthApi, Session, Space } from '../api/HearthApi';
 import { FeedStore, clearFeedCache, type FeedState } from '../feed/store';
@@ -23,7 +24,19 @@ import { clearArrivals, recordArrival } from '../notify/latency';
 import { listenForArrivals, pushStatus, registerForPush } from '../notify/push';
 import type { KV } from '../platform/kv';
 import type { PickedAsset } from '../share/bulk';
-import { BigTextContext, LookContext, PhoneA11yContext, ThemeContext, nativeScheme, type PhoneA11y } from '../ui/theme';
+import { FONT } from '../ui/fonts';
+import {
+  BigTextContext,
+  LookContext,
+  PhoneA11yContext,
+  ThemeContext,
+  isDark,
+  nativeScheme,
+  type PhoneA11y,
+} from '../ui/theme';
+
+// BBT-10: Building Blocks' fonts are Hearth's three family names (one object, so the theme value stays stable).
+const BB_FONTS = { regular: FONT.regular, medium: FONT.medium, semibold: FONT.semibold } as const;
 import { UploadQueue, type Job, type Prepared, type QueueItem } from '../upload/queue';
 import { defaultDataPrefs, loadDataPrefs, saveDataPrefs, type DataPrefs } from './dataPrefs';
 import { defaultPrefs, loadPrefs, savePrefs, serverPrefs, type NotifyChoice, type Prefs } from './prefs';
@@ -236,6 +249,7 @@ export function AppProvider({ deps, children }: { deps: AppDeps; children: React
     if (who) void deps.kv.setItem(pushSkipKey(who), '1').catch(() => {});
   }, [deps.kv]);
   const a11y = usePhoneA11y();
+  const scheme = usePhoneScheme();
   const [dataPrefs, setDataPrefsState] = useState<DataPrefs>(defaultDataPrefs);
   const dataPrefsRef = useRef<DataPrefs | null>(null);
   const setDataPrefs = useCallback(
@@ -495,12 +509,24 @@ export function AppProvider({ deps, children }: { deps: AppDeps; children: React
     ],
   );
 
+  const themeName = s.space?.role === 'owner' ? s.prefs.theme : 'paper';
   return (
     <Ctx.Provider value={value}>
       <LookContext.Provider value={s.prefs.look}>
-        <ThemeContext.Provider value={s.space?.role === 'owner' ? s.prefs.theme : 'paper'}>
+        <ThemeContext.Provider value={themeName}>
           <BigTextContext.Provider value={s.prefs.easyView}>
-            <PhoneA11yContext.Provider value={a11y}>{children}</PhoneA11yContext.Provider>
+            <PhoneA11yContext.Provider value={a11y}>
+              <BBThemeProvider
+                theme={themeName}
+                dark={isDark(s.prefs.look, scheme)}
+                easyView={s.prefs.easyView}
+                highContrast={a11y.highContrast}
+                reduceMotion={a11y.reduceMotion}
+                fonts={BB_FONTS}
+              >
+                {children}
+              </BBThemeProvider>
+            </PhoneA11yContext.Provider>
           </BigTextContext.Provider>
         </ThemeContext.Provider>
       </LookContext.Provider>
@@ -510,6 +536,19 @@ export function AppProvider({ deps, children }: { deps: AppDeps; children: React
 
 const pushSkipKey = (userId: string) => `hearth.pushAsk.skipped.${userId}`;
 const lastSpaceKey = (userId: string) => `hearth.lastSpace.${userId}`;
+
+/** The phone's light or dark, live: the same value as react-native's useColorScheme (which reads Appearance too),
+ *  read through Appearance's own methods so a test can stand in for the phone. */
+function usePhoneScheme(): 'light' | 'dark' | null | undefined {
+  return useSyncExternalStore(
+    (fn) => {
+      const sub = Appearance.addChangeListener?.(fn);
+      return () => sub?.remove?.();
+    },
+    () => Appearance.getColorScheme?.(),
+    () => Appearance.getColorScheme?.(),
+  );
+}
 
 /** HIG-7 / HIG-8: follow the phone's Increase Contrast (iPhone: darker system colors; Android: high contrast
  *  text) and Reduce Motion, live, so Hearth's own colors and sheets change with the phone. */
