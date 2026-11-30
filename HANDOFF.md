@@ -11,6 +11,9 @@ blockers:
   - none. Nov 25 deploy done: migrations 0026-0034 and sign-media live; notify, cron and sign-in templates untouched (deploy.sh stops after migrations when functions/.env is comment-only)
 -->
 
+## Nov 29: the last small pieces move to Building Blocks (R129, SPEC-BB-SMALL.md)
+- PR A (this branch): `ui/format` and `platform/saveToPhone(.web)` import BB (BBI-10, BBI-11). B secureSession, C uploadStore and D typing + tabBarSpace follow as stacked PRs; B and C need Building Blocks PR #44 (web entries) merged and the pin bumped. Each `app/**` PR waits for Chase's merge word.
+
 ## Nov 29: media pipeline runs on Building Blocks (R129, SPEC-BB-MEDIA.md PR5, BBMED-11..22)
 - `app/src/media/{clean,cleanVideo,pixels,captureDate,preview,policy,expoManipulator,expoPoster}.ts` and `app/src/test/{jpeg,mp4}.ts` re-export BB `/media`, `/media/expo`, `/media/testing`; `pipeline.ts`, `prepare.ts`, `pick.ts` are thin adapters (wire word `photo`; `encryptedSize` as `sizeOf`; `placeholderPoster` stays in `videoPosterPlaceholder.ts`; `MediaError` becomes `ApiError` only at `pipeline.ts`: unreadable or unsupported is `EXIF`, `META_*` and `VIDEO_TOO_LONG` keep their code). Seeded copies of the cleaners, walkers, fixtures and picker are deleted. Hearth keeps SPEC-MEDIA and the MEDIA-5 pin test.
 - Knock-on: `clean.test.ts` and `cleanVideo.test.ts` check `code` instead of `ApiError`; BB's own `cleanVideo` reports unreadable files as `UNREADABLE` (mapped to `EXIF` at the pipeline).
