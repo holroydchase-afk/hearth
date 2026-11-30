@@ -1,23 +1,60 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Chase Holroyd
+import {
+  ApiError as BbApiError,
+  isApiError as bbIsApiError,
+  isRetryable as bbIsRetryable,
+} from '@holroyd/building-blocks/app-kit';
 import type {
   ReplyAudience,
-  CircleKind, CommentMode, Person, ShareHistory,
+  CircleKind,
+  CommentMode,
+  Person,
+  ShareHistory,
   MyProfile,
   ClientErrorReport,
   NotificationPrefs,
   PushPlatform,
-  AddCommentArgs, Circle, CommentRow, CreateInviteArgs, CreatePostArgs, FeedArgs, FeedPost,
-  FinalizeResult, HeartState, InvitePreview, Reaction, ReactionState, ReactionSummary, PostViewers, Session, Space, UploadGrant, UploadItemSpec, ViewGrant,
-  TimelineArgs, TimelinePost, TimelineYear, SearchArgs,
-  ChatMember, ChatRow, ChatRowKind, ChatSummary, ClaimedKeyPackage,
-  FamilyDate, SaveFamilyDateArgs,
+  AddCommentArgs,
+  Circle,
+  CommentRow,
+  CreateInviteArgs,
+  CreatePostArgs,
+  FeedArgs,
+  FeedPost,
+  FinalizeResult,
+  HeartState,
+  InvitePreview,
+  Reaction,
+  ReactionState,
+  ReactionSummary,
+  PostViewers,
+  Session,
+  Space,
+  UploadGrant,
+  UploadItemSpec,
+  ViewGrant,
+  TimelineArgs,
+  TimelinePost,
+  TimelineYear,
+  SearchArgs,
+  ChatMember,
+  ChatRow,
+  ChatRowKind,
+  ChatSummary,
+  ClaimedKeyPackage,
+  FamilyDate,
+  SaveFamilyDateArgs,
 } from './types';
 
 export * from './types';
 
 /** start_family's arguments: the name (1 to 60 after trim) and no sides or exactly two. */
-export interface StartFamilyArgs { clientId: string; name: string; sides: [] | [string, string] }
+export interface StartFamilyArgs {
+  clientId: string;
+  name: string;
+  sides: [] | [string, string];
+}
 
 /**
  * Error codes: the PostgREST codes from API.md, plus a few app-side codes for things
@@ -34,8 +71,16 @@ export type ApiErrorCode =
   | 'SMS_OFF' // BETA-SMS-6: the server can't send texts now (switched off or the provider failed); offer email
   | 'EXIF' // sign-media 422: metadata not stripped; or the phone couldn't read the photo it made
   // MEDIA-3: the on-phone verifier found a field group the media policy strips (SPEC-MEDIA 1.1)
-  | 'META_LOCATION' | 'META_DATETIME' | 'META_CAMERA' | 'META_ORIENTATION' | 'META_SOFTWARE'
-  | 'META_MAKERNOTE' | 'META_XMP' | 'META_ICC' | 'META_FACES' | 'META_OTHER'
+  | 'META_LOCATION'
+  | 'META_DATETIME'
+  | 'META_CAMERA'
+  | 'META_ORIENTATION'
+  | 'META_SOFTWARE'
+  | 'META_MAKERNOTE'
+  | 'META_XMP'
+  | 'META_ICC'
+  | 'META_FACES'
+  | 'META_OTHER'
   | 'VIDEO_CAP' // sign-media 402
   | 'VIDEO_TOO_LONG' // pipeline: > 60 s
   | 'FAMILY_FULL' // HF001 (0024, BETA-START-12): a family started in the app reached 500 photos or 2 GB
@@ -44,19 +89,26 @@ export type ApiErrorCode =
   | 'NETWORK' // no connection, timeout, 5xx
   | 'UNKNOWN';
 
-export class ApiError extends Error {
+/** Hearth's ApiError: the package's error with the code narrowed to Hearth's union (FAKE-BB-2). */
+export class ApiError extends BbApiError {
   /** UX-G7: only invite_preview's 22023 sets this (the inviter's name, for "Ask Chase for a new one."). */
-  constructor(public readonly code: ApiErrorCode, message?: string, public readonly inviter?: string) {
-    super(message ?? code);
-    this.name = 'ApiError';
+  constructor(code: ApiErrorCode, message?: string, inviter?: string) {
+    super(code, message, inviter);
+  }
+  get inviter(): string | undefined {
+    return this.detail;
   }
 }
 
-export const isApiError = (e: unknown): e is ApiError => e instanceof ApiError;
+// Type-only narrowing of the inherited string code (no runtime field, so Babel needs no 'declare').
+export interface ApiError {
+  readonly code: ApiErrorCode;
+}
 
-/** Errors worth retrying later (the upload queue keeps waiting on these). */
-export const isRetryable = (e: unknown): boolean =>
-  !isApiError(e) || e.code === 'NETWORK' || e.code === 'UNKNOWN' || e.code === '54000';
+export const isApiError = (e: unknown): e is ApiError => bbIsApiError(e);
+
+/** Errors worth retrying later (the upload queue keeps waiting on these): the package default, NETWORK, UNKNOWN, 54000. */
+export const isRetryable = bbIsRetryable;
 
 /**
  * Mirrors API.md. Every method maps 1:1 to an RPC or a sign-media call, except the auth
