@@ -26,10 +26,15 @@ psql "$DB_URL" -v ON_ERROR_STOP=1 -X -q -f ../app/node_modules/@holroyd/building
 # VIS-21: its word check. VIS-2/6/23 gate bites (tests/vis_gate_test.sh) build scratch databases, so they run in tests/run.sh.
 # The kit installs the template itself, and Hearth's 0031 already made `vis` in postgres, so it gets its own database
 # on the same server (Supabase's roles are cluster-wide; the kit stubs auth).
-echo "== ../packages/visibility/core/test.sql (scratch database vis_kit)" >&2
+# Building Blocks' visibility layer (@holroyd/building-blocks/src/visibility/test.sql and @holroyd/building-blocks/src/visibility/no-product-words.sh) comes from app/node_modules (git dependency); fail loudly when it is not installed.
+VIS_DIR=../app/node_modules/@holroyd/building-blocks/src/visibility
+for f in test.sql no-product-words.sh; do
+  [ -f "$VIS_DIR/$f" ] || { echo "missing $VIS_DIR/$f: run 'cd app && npm ci' first (Building Blocks visibility layer, SPEC-BB-VISIBILITY)" >&2; exit 1; }
+done
+echo "== $VIS_DIR/test.sql (scratch database vis_kit)" >&2
 KIT_URL="${DB_URL%/*}/vis_kit"
 psql "$DB_URL" -X -q -c "drop database if exists vis_kit" -c "create database vis_kit" >&2 || STATUS=1
-psql "$KIT_URL" -v ON_ERROR_STOP=1 -X -q -f ../packages/visibility/core/test.sql >/dev/null || STATUS=1
+psql "$KIT_URL" -v ON_ERROR_STOP=1 -X -q -f "$VIS_DIR/test.sql" >/dev/null || STATUS=1
 psql "$DB_URL" -X -q -c "drop database if exists vis_kit" >&2 || true
-bash ../packages/visibility/core/no_product_words_test.sh || STATUS=1
+bash "$VIS_DIR/no-product-words.sh" || STATUS=1
 exit $STATUS

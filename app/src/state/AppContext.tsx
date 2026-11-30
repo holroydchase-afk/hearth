@@ -1,7 +1,18 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Chase Holroyd
 // Session, family space, prefs and the long-lived stores (feed, upload queue, media cache).
-import React, { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
+import React, {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type ReactNode,
+} from 'react';
 import { AccessibilityInfo, AppState, Appearance, Platform } from 'react-native';
 import type { HearthApi, Session, Space } from '../api/HearthApi';
 import { FeedStore, clearFeedCache, type FeedState } from '../feed/store';
@@ -50,7 +61,10 @@ export interface AppDeps {
    * closing. stage() prepares each photo before its job is saved; the rest is what the queue and QueueStatus need.
    */
   uploadStore?: {
-    stage: (items: QueueItem[], onProgress?: (done: number, total: number) => void) => Promise<{ items: QueueItem[]; durable: boolean }>;
+    stage: (
+      items: QueueItem[],
+      onProgress?: (done: number, total: number) => void,
+    ) => Promise<{ items: QueueItem[]; durable: boolean }>;
     has: (uri: string) => Promise<boolean>;
     release: (job: { items: { uri: string }[] }) => Promise<void>;
     sweep: (liveUris: string[]) => Promise<void>;
@@ -110,7 +124,18 @@ export function useSaveData(): boolean {
   return useContext(Ctx)?.dataPrefs.saveData === true;
 }
 
-const EMPTY_FEED: FeedState = { posts: [], status: 'loading', loaded: false, hasMore: false, notice: null, failed: null, comments: {}, drafts: {}, opened: {}, fetchedAt: null };
+const EMPTY_FEED: FeedState = {
+  posts: [],
+  status: 'loading',
+  loaded: false,
+  hasMore: false,
+  notice: null,
+  failed: null,
+  comments: {},
+  drafts: {},
+  opened: {},
+  fetchedAt: null,
+};
 
 export function useFeed(): FeedState {
   const { feed } = useApp();
@@ -140,10 +165,16 @@ export function useJobs(): Job[] {
     if (cache.current.q !== queue) cache.current = { q: queue, v: queue.jobs() };
     return cache.current.v;
   }, [queue]);
-  const sub = useCallback((fn: () => void) => {
-    if (!queue) return () => {};
-    return queue.subscribe(() => { cache.current = { q: queue, v: queue.jobs() }; fn(); });
-  }, [queue]);
+  const sub = useCallback(
+    (fn: () => void) => {
+      if (!queue) return () => {};
+      return queue.subscribe(() => {
+        cache.current = { q: queue, v: queue.jobs() };
+        fn();
+      });
+    },
+    [queue],
+  );
   return useSyncExternalStore(sub, get, get);
 }
 
@@ -159,22 +190,42 @@ interface Loaded {
 }
 
 const NO_FEATURES: string[] = [];
-const SIGNED_OUT: Loaded = { status: 'signedOut', session: null, space: null, feed: null, queue: null, media: null, prefs: defaultPrefs('owner'), features: NO_FEATURES };
+const SIGNED_OUT: Loaded = {
+  status: 'signedOut',
+  session: null,
+  space: null,
+  feed: null,
+  queue: null,
+  media: null,
+  prefs: defaultPrefs('owner'),
+  features: NO_FEATURES,
+};
 
 export function AppProvider({ deps, children }: { deps: AppDeps; children: ReactNode }) {
   const [s, setS] = useState<Loaded>({ ...SIGNED_OUT, status: 'loading' });
   const live = useRef<Loaded>(s);
   const unlisten = useRef<(() => void) | null>(null);
-  useLayoutEffect(() => { live.current = s; });
+  useLayoutEffect(() => {
+    live.current = s;
+  });
 
   const [pushAsk, setPushAsk] = useState(false);
   const [shared, setShared] = useState<string | null>(null);
-  const register = useCallback(async (ask: boolean) => {
-    try {
-      const token = await registerForPush({ ask });
-      if (token) await deps.api.registerPushToken(token, Platform.OS === 'ios' ? 'ios' : Platform.OS === 'android' ? 'android' : 'web');
-    } catch { /* silent; the next launch retries */ }
-  }, [deps.api]);
+  const register = useCallback(
+    async (ask: boolean) => {
+      try {
+        const token = await registerForPush({ ask });
+        if (token)
+          await deps.api.registerPushToken(
+            token,
+            Platform.OS === 'ios' ? 'ios' : Platform.OS === 'android' ? 'android' : 'web',
+          );
+      } catch {
+        /* silent; the next launch retries */
+      }
+    },
+    [deps.api],
+  );
   const askPush = useCallback(async () => {
     setPushAsk(false);
     await register(true);
@@ -187,12 +238,15 @@ export function AppProvider({ deps, children }: { deps: AppDeps; children: React
   const a11y = usePhoneA11y();
   const [dataPrefs, setDataPrefsState] = useState<DataPrefs>(defaultDataPrefs);
   const dataPrefsRef = useRef<DataPrefs | null>(null);
-  const setDataPrefs = useCallback((p: Partial<DataPrefs>) => {
-    const next = { ...(dataPrefsRef.current ?? defaultDataPrefs()), ...p };
-    dataPrefsRef.current = next;
-    setDataPrefsState(next);
-    void saveDataPrefs(deps.kv, next);
-  }, [deps.kv]);
+  const setDataPrefs = useCallback(
+    (p: Partial<DataPrefs>) => {
+      const next = { ...(dataPrefsRef.current ?? defaultDataPrefs()), ...p };
+      dataPrefsRef.current = next;
+      setDataPrefsState(next);
+      void saveDataPrefs(deps.kv, next);
+    },
+    [deps.kv],
+  );
 
   const load = useCallback(async () => {
     live.current.queue?.stop();
@@ -221,7 +275,10 @@ export function AppProvider({ deps, children }: { deps: AppDeps; children: React
       if (space) void deps.kv.setItem(savedKey, JSON.stringify(space)).catch(() => {});
       else void deps.kv.removeItem(savedKey).catch(() => {});
     } catch {
-      space = await deps.kv.getItem(savedKey).then((v) => (v ? (JSON.parse(v) as Space) : null)).catch(() => null);
+      space = await deps.kv
+        .getItem(savedKey)
+        .then((v) => (v ? (JSON.parse(v) as Space) : null))
+        .catch(() => null);
       if (!space) {
         setS({ ...SIGNED_OUT, status: 'offline', session });
         return;
@@ -234,37 +291,58 @@ export function AppProvider({ deps, children }: { deps: AppDeps; children: React
     // PRIV-FL-R1: the old "Last shared" line's key is never read now; delete the orphan once at startup.
     void deps.kv.removeItem(`hearth.lastShared.v1.${session.userId}`).catch(() => {});
     const prefs = await loadPrefs(deps.kv, session.userId, space.role);
-    const media = new MediaCache(deps.api, { disk: deps.mediaDisk ? { ...deps.mediaDisk, userId: session.userId } : null, videoFiles: deps.videoFiles ?? null });
-    media.clearVideos(); // VID-18: any decrypted video a crash left behind
+    const media = new MediaCache(deps.api, {
+      disk: deps.mediaDisk ? { ...deps.mediaDisk, userId: session.userId } : null,
+      videoFiles: deps.videoFiles ?? null,
+    });
+    await media.clearVideos().catch(() => {}); // VID-18: any decrypted video a crash left behind
     // A3: kept photo files follow the feed: a deleted post or lost access drops its files and keys.
     const feed = new FeedStore({
-      api: deps.api, kv: deps.kv, userId: session.userId, spaceId: space.space_id, inviter: space.inviter_name,
-      onRefreshed: (posts) => { void media.prune(new Set(posts.flatMap((p) => p.media.map((m) => m.media_id)))); },
+      api: deps.api,
+      kv: deps.kv,
+      userId: session.userId,
+      spaceId: space.space_id,
+      inviter: space.inviter_name,
+      onRefreshed: (posts) => {
+        void media.prune(new Set(posts.flatMap((p) => p.media.map((m) => m.media_id))));
+      },
     });
     let queue: UploadQueue | null = null;
     if (space.can_post) {
       queue = await UploadQueue.open({
-        api: deps.api, kv: deps.kv, userId: session.userId, prepare: deps.prepare,
+        api: deps.api,
+        kv: deps.kv,
+        userId: session.userId,
+        prepare: deps.prepare,
         ...(deps.uploadStore ? { store: deps.uploadStore } : {}),
-        onPublished: (job) => { void feed.refresh().then(() => queue?.remove(job.id)); },
+        onPublished: (job) => {
+          void feed.refresh().then(() => queue?.remove(job.id));
+        },
       });
     }
     setS({ status: 'ready', session, space, feed, queue, media, prefs, features: NO_FEATURES });
     // FLAG-5: the server decides features (default off). A failed read leaves them off; the next launch retries.
-    void deps.api.myFeatures(space.space_id).then((features) => {
-      setS((cur) => (cur.space?.space_id === space.space_id ? { ...cur, features } : cur));
-    }).catch(() => {});
+    void deps.api
+      .myFeatures(space.space_id)
+      .then((features) => {
+        setS((cur) => (cur.space?.space_id === space.space_id ? { ...cur, features } : cur));
+      })
+      .catch(() => {});
     await feed.hydrate();
     void feed.refresh();
     // AE-10: note when each notice reaches this phone (kept on the phone only).
     unlisten.current?.();
-    unlisten.current = listenForArrivals((postId, at) => { void recordArrival(deps.kv, session.userId, postId, at); });
+    unlisten.current = listenForArrivals((postId, at) => {
+      void recordArrival(deps.kv, session.userId, postId, at);
+    });
     // AE-2: tell the server where to send notices. Failures are silent; the next launch retries.
     // HIG-1: only if the phone already said yes. Asking happens on the Photos card, after the first photo.
     void register(false);
-    void Promise.all([pushStatus(), deps.kv.getItem(pushSkipKey(session.userId))]).then(([st, skipped]) => {
-      setPushAsk(st === 'undetermined' && !skipped);
-    }).catch(() => {});
+    void Promise.all([pushStatus(), deps.kv.getItem(pushSkipKey(session.userId))])
+      .then(([st, skipped]) => {
+        setPushAsk(st === 'undetermined' && !skipped);
+      })
+      .catch(() => {});
   }, [deps, register]);
 
   useEffect(() => {
@@ -273,12 +351,22 @@ export function AppProvider({ deps, children }: { deps: AppDeps; children: React
   }, [load]);
 
   // Unmount (sign-out, tests): no timers or retries may outlive the provider.
-  useEffect(() => () => { live.current.queue?.stop(); unlisten.current?.(); }, []);
+  useEffect(
+    () => () => {
+      live.current.queue?.stop();
+      unlisten.current?.();
+    },
+    [],
+  );
 
   // DS-10: the phone's own parts (tab bar, keyboard, alerts) match the light or dark screen picked on Help or Me.
   useEffect(() => {
     if (Platform.OS === 'web' || typeof Appearance.setColorScheme !== 'function') return;
-    try { Appearance.setColorScheme(nativeScheme(s.prefs.look)); } catch { /* older phones: Hearth's own colors still switch */ }
+    try {
+      Appearance.setColorScheme(nativeScheme(s.prefs.look));
+    } catch {
+      /* older phones: Hearth's own colors still switch */
+    }
   }, [s.prefs.look]);
 
   // HRT-WEB.1 (QA-R6): once signed in on web, ask the browser to keep Hearth's storage (the sealed session and
@@ -287,58 +375,73 @@ export function AppProvider({ deps, children }: { deps: AppDeps; children: React
   useEffect(() => {
     if (Platform.OS !== 'web' || !signedInAs) return;
     try {
-      const storage = (globalThis as { navigator?: { storage?: { persist?: () => Promise<boolean> } } }).navigator?.storage;
+      const storage = (globalThis as { navigator?: { storage?: { persist?: () => Promise<boolean> } } }).navigator
+        ?.storage;
       if (typeof storage?.persist === 'function') void storage.persist().catch(() => {});
-    } catch { /* not offered: the session still works, it may just be cleared sooner */ }
+    } catch {
+      /* not offered: the session still works, it may just be cleared sooner */
+    }
   }, [signedInAs]);
 
   // Back in front: retry waiting uploads and fetch new photos (BETA-SHARE-4).
   useEffect(() => {
     const sub = AppState.addEventListener('change', (st) => {
       if (st !== 'active') return;
-      if (live.current.status === 'offline') { void load(); return; }
+      if (live.current.status === 'offline') {
+        void load();
+        return;
+      }
       live.current.queue?.kick();
       void live.current.feed?.refresh();
     });
     return () => sub.remove();
   }, [load]);
 
-  const setPrefs = useCallback((p: Partial<Prefs>) => {
-    setS((cur) => {
-      const prefs = { ...cur.prefs, ...p };
-      if (cur.session) void savePrefs(deps.kv, cur.session.userId, prefs);
-      return { ...cur, prefs };
-    });
-  }, [deps.kv]);
+  const setPrefs = useCallback(
+    (p: Partial<Prefs>) => {
+      setS((cur) => {
+        const prefs = { ...cur.prefs, ...p };
+        if (cur.session) void savePrefs(deps.kv, cur.session.userId, prefs);
+        return { ...cur, prefs };
+      });
+    },
+    [deps.kv],
+  );
 
   // HARD-11: how to be told is only "Saved" once the server has it; otherwise it goes back to what is set.
-  const saveNotify = useCallback(async (notify: NotifyChoice): Promise<boolean> => {
-    const cur = live.current;
-    const before = cur.prefs.notify;
-    if (notify === before) return true;
-    setPrefs({ notify });
-    if (!cur.space) return true;
-    try {
-      await deps.api.setNotificationPrefs(cur.space.space_id, serverPrefs(notify));
-      return true;
-    } catch {
-      setPrefs({ notify: before });
-      return false;
-    }
-  }, [deps.api, setPrefs]);
+  const saveNotify = useCallback(
+    async (notify: NotifyChoice): Promise<boolean> => {
+      const cur = live.current;
+      const before = cur.prefs.notify;
+      if (notify === before) return true;
+      setPrefs({ notify });
+      if (!cur.space) return true;
+      try {
+        await deps.api.setNotificationPrefs(cur.space.space_id, serverPrefs(notify));
+        return true;
+      } catch {
+        setPrefs({ notify: before });
+        return false;
+      }
+    },
+    [deps.api, setPrefs],
+  );
 
-  const setFamilyFeature = useCallback(async (feature: string, enabled: boolean): Promise<boolean> => {
-    const space = live.current.space?.space_id;
-    if (!space) return false;
-    try {
-      await deps.api.setFamilyFeature(space, feature, enabled);
-    } catch {
-      return false;
-    }
-    const features = await deps.api.myFeatures(space).catch(() => null);
-    if (features) setS((cur) => (cur.space?.space_id === space ? { ...cur, features } : cur));
-    return true;
-  }, [deps.api]);
+  const setFamilyFeature = useCallback(
+    async (feature: string, enabled: boolean): Promise<boolean> => {
+      const space = live.current.space?.space_id;
+      if (!space) return false;
+      try {
+        await deps.api.setFamilyFeature(space, feature, enabled);
+      } catch {
+        return false;
+      }
+      const features = await deps.api.myFeatures(space).catch(() => null);
+      if (features) setS((cur) => (cur.space?.space_id === space ? { ...cur, features } : cur));
+      return true;
+    },
+    [deps.api],
+  );
 
   const signOut = useCallback(async () => {
     // PRIV-WEB-R5: open chats stop writing before the store is cleared, so nothing is sealed again after it.
@@ -357,23 +460,40 @@ export function AppProvider({ deps, children }: { deps: AppDeps; children: React
     setS(SIGNED_OUT);
   }, [deps]);
 
-  const value = useMemo<AppValue>(() => ({
-    ...s,
-    deps,
-    helper: s.space ? (s.space.role === 'owner' ? null : s.space.inviter_name) : null,
-    setPrefs,
-    saveNotify,
-    setFamilyFeature,
-    reload: load,
-    signOut,
-    pushAsk: pushAsk && s.status === 'ready',
-    askPush,
-    skipPushAsk,
-    shared: s.status === 'ready' ? shared : null,
-    setShared,
-    dataPrefs,
-    setDataPrefs,
-  }), [dataPrefs, setDataPrefs, s, deps, setPrefs, saveNotify, setFamilyFeature, load, signOut, pushAsk, askPush, skipPushAsk, shared]);
+  const value = useMemo<AppValue>(
+    () => ({
+      ...s,
+      deps,
+      helper: s.space ? (s.space.role === 'owner' ? null : s.space.inviter_name) : null,
+      setPrefs,
+      saveNotify,
+      setFamilyFeature,
+      reload: load,
+      signOut,
+      pushAsk: pushAsk && s.status === 'ready',
+      askPush,
+      skipPushAsk,
+      shared: s.status === 'ready' ? shared : null,
+      setShared,
+      dataPrefs,
+      setDataPrefs,
+    }),
+    [
+      dataPrefs,
+      setDataPrefs,
+      s,
+      deps,
+      setPrefs,
+      saveNotify,
+      setFamilyFeature,
+      load,
+      signOut,
+      pushAsk,
+      askPush,
+      skipPushAsk,
+      shared,
+    ],
+  );
 
   return (
     <Ctx.Provider value={value}>
@@ -397,17 +517,31 @@ function usePhoneA11y(): PhoneA11y {
   const [v, setV] = useState<PhoneA11y>({ highContrast: false, reduceMotion: false });
   useEffect(() => {
     let alive = true;
-    const set = (p: Partial<PhoneA11y>) => { if (alive) setV((cur) => ({ ...cur, ...p })); };
-    const read = (f: (() => Promise<boolean>) | undefined) => (typeof f === 'function' ? f().catch(() => false) : Promise.resolve(false));
+    const set = (p: Partial<PhoneA11y>) => {
+      if (alive) setV((cur) => ({ ...cur, ...p }));
+    };
+    const read = (f: (() => Promise<boolean>) | undefined) =>
+      typeof f === 'function' ? f().catch(() => false) : Promise.resolve(false);
     const ios = Platform.OS === 'ios';
-    void read(ios ? AccessibilityInfo.isDarkerSystemColorsEnabled?.bind(AccessibilityInfo) : AccessibilityInfo.isHighTextContrastEnabled?.bind(AccessibilityInfo))
-      .then((on) => set({ highContrast: !!on }));
-    void read(AccessibilityInfo.isReduceMotionEnabled?.bind(AccessibilityInfo)).then((on) => set({ reduceMotion: !!on }));
+    void read(
+      ios
+        ? AccessibilityInfo.isDarkerSystemColorsEnabled?.bind(AccessibilityInfo)
+        : AccessibilityInfo.isHighTextContrastEnabled?.bind(AccessibilityInfo),
+    ).then((on) => set({ highContrast: !!on }));
+    void read(AccessibilityInfo.isReduceMotionEnabled?.bind(AccessibilityInfo)).then((on) =>
+      set({ reduceMotion: !!on }),
+    );
     const subs = [
-      AccessibilityInfo.addEventListener?.(ios ? 'darkerSystemColorsChanged' : 'highTextContrastChanged', (on: boolean) => set({ highContrast: on })),
+      AccessibilityInfo.addEventListener?.(
+        ios ? 'darkerSystemColorsChanged' : 'highTextContrastChanged',
+        (on: boolean) => set({ highContrast: on }),
+      ),
       AccessibilityInfo.addEventListener?.('reduceMotionChanged', (on: boolean) => set({ reduceMotion: on })),
     ];
-    return () => { alive = false; subs.forEach((x) => x?.remove()); };
+    return () => {
+      alive = false;
+      subs.forEach((x) => x?.remove());
+    };
   }, []);
   return v;
 }

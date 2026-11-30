@@ -1,6 +1,6 @@
 # 7. Visibility model: one core for routing, visibility and permissions
 
-**Status: Phase 1 and 1b Built locally** (migrations 0031 and 0032, `packages/visibility/core`, DEC-83; not deployed). The registry, the gate, `vis.sees_item`, `vis.can_see` and `vis.attach` exist; nothing reads them yet, so access is unchanged and [05-access-control.md](05-access-control.md) still describes what decides it. **Planned:** the oracle (Phase 2), swapping `sees_post` for `sees_item`, and links (the co-parent bridge, after the beta). Spec: `docs/product/SPEC-VISIBILITY-CORE.md`, TRACKER R77.
+**Status: Phase 1 and 1b Built locally** (migrations 0031 and 0032, Building Blocks `/visibility`, DEC-83, DEC-93; not deployed). The registry, the gate, `vis.sees_item`, `vis.can_see` and `vis.attach` exist; nothing reads them yet, so access is unchanged and [05-access-control.md](05-access-control.md) still describes what decides it. **Planned:** the oracle (Phase 2), swapping `sees_post` for `sees_item`, and links (the co-parent bridge, after the beta). Spec: `docs/product/SPEC-VISIBILITY-CORE.md`, TRACKER R77.
 
 ## Terms
 
@@ -178,7 +178,7 @@ Unchanged by this model: RLS limits what each member's app reads, not the servic
 
 ## Reuse beyond Hearth
 
-Following `packages/messenger` (DEC-42): the generic core is `packages/visibility/core` (`@holroyd/visibility`, Built: `supabase.sql`, copied verbatim into migration 0031): the `vis` schema template, the rule and dispatch functions, `vis.attach`, and a conformance test kit (unregistered relation fails; a throwaway kind needs no new policy; every reader agrees with `can_see`). Hearth's migrations instantiate it with its four adapter views and two hooks. Moving it to a studio-wide repo is Product Studio's call later, by intake.
+Following the messenger (DEC-42): the generic core lives in Building Blocks (`@holroyd/building-blocks/visibility`, MIT, SPEC-BB-VISIBILITY; it used to live in Hearth's `packages` folder). Its `supabase.sql` is copied into migration 0031, and a test holds the two equal as SQL with comments stripped (the applied migration keeps its older AGPL header comment): the `vis` schema template, the rule and dispatch functions, `vis.attach`, and a conformance test kit (unregistered relation fails; a throwaway kind needs no new policy; every reader agrees with `can_see`). Hearth's migrations instantiate it with its four adapter views and two hooks. Moving it to a studio-wide repo is Product Studio's call later, by intake.
 
 ## Limits
 
@@ -190,4 +190,4 @@ Following `packages/messenger` (DEC-42): the generic core is `packages/visibilit
 - Privacy review findings: `docs/product/SPEC-VISIBILITY-CORE.md`, "Privacy review".
 
 ---
-Last checked against code: 2026-11-24, migrations 0001 to 0029 and 0031 to 0034 on branch claude/project-thread-jtelk5 (0034 attaches post_events and post_sayings; 0029 life calendar registered, VIS-18; 0030 is the video-fixes branch, not merged).
+Last checked against code: 2026-11-29 (visibility core now read from Building Blocks, rule 6; no schema change), 2026-11-24, migrations 0001 to 0029 and 0031 to 0034 on branch claude/project-thread-jtelk5 (0034 attaches post_events and post_sayings; 0029 life calendar registered, VIS-18; 0030 is the video-fixes branch, not merged).
