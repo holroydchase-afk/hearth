@@ -11,6 +11,9 @@ blockers:
   - none. Nov 25 deploy done: migrations 0026-0034 and sign-media live; notify, cron and sign-in templates untouched (deploy.sh stops after migrations when functions/.env is comment-only)
 -->
 
+## Dec 2: Expo preview republished
+- Expo preview (channel `preview`, SDK 58) republished from main a2a0c3d, update group 14195916-dd6a-4d5f-9778-d83a6ce937a2, so Expo Go has the Building Blocks switches (R129). The environment's token is named `EXPO_ACCESS_TOKEN`; export it as `EXPO_TOKEN` for `eas update`. Chase's BBI-5 phone check (returning visitor stays signed in with a queued photo) is tracked in the to-do checklist thread. DEPLOYS.md row updated.
+
 ## Nov 30: live-check DEMO-5 allows the portfolio page's root-relative links (test only)
 - **Done:** demo-site's `live-check` had failed since Nov 29 on DEMO-5 because the live page now carries the portfolio nav (`/`, `/#cases`, `/building.html`, `/agents.html`, `/resume.html`, `/#contact`) and the test only allowed `/hearth/` or full chaseholroyd.com URLs. New `app/e2e-web/siteLinks.js` (`isSiteLink`) allows same-site root-relative paths, the demo's own base and full https chaseholroyd.com URLs; it rejects `//host`, `http:`, `mailto:`, `javascript:` and look-alike hosts. Unit test `app/src/__tests__/siteLinks.test.ts` (DEMO-LINKS-1, red first). Nothing in the app changed.
 

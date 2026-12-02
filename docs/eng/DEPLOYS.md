@@ -8,7 +8,7 @@ One table of what runs on the hosted project, so nobody has to guess from chat o
 | `start_family_open` switch | off | | Nov 11, 2026 |
 | Edge function `notify` | yes (1-minute cron `hearth-notify`) | | Oct 28, 2026 (unchanged since Oct 18) |
 | Edge function `sign-media` | yes (HF002 cap code, 402 on the video cap) | | Nov 25, 2026 |
-| Expo preview (Expo Go) | main f882255, update group 3f7d0149 | everything merged after Nov 13 | Nov 13, 2026 |
+| Expo preview (Expo Go) | main a2a0c3d, update group 14195916 | everything merged after Dec 2 | Dec 2, 2026 |
 | Public web demo (chaseholroyd.com/hearth/) | follows main on every merge (`demo-site.yml`, live checks before and after) | | each merge |
 
 How to deploy: `backend/scripts/deploy.sh --dry-run`, then the real run, then `backend/scripts/smoke-check.sh`.
