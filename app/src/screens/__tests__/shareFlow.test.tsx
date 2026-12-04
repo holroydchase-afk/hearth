@@ -134,6 +134,7 @@ async function fillStep1(kind: Exclude<Kind, 'photos'>) {
     { event: 'Pumpkin patch', news: 'Leo lost his first tooth', saying: 'Pawpaw, your beard is a cloud' }[kind],
   );
   if (kind === 'event') {
+    fakeToday(); // the sheet only offers days from today on, so pin today (a date bomb otherwise)
     fireEvent.press(chip('Pick a day'));
     fireEvent.press(await screen.findByTestId('day-2026-11-28', {}, slow));
     fireEvent.press(screen.getByRole('button', { name: 'Done' }));
