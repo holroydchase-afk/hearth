@@ -59,18 +59,21 @@ describe('TIDY-1 Gallery start screen is tidy', () => {
     expect(o.indexOf('new-for-you')).toBeLessThan(o.indexOf('today-line'));
   });
 
-  it('TIDY-1b the birthday line is Body 17 text, not title2, and not a Card', async () => {
+  it('TIDY-2a the birthday notice is a card with a 🎂 emoji', async () => {
     await joWithNewAndBirthday();
     const line = screen.getByTestId('today-line') as unknown as Node;
-    const text = line.findAll(
-      (n) => n.type === Text && /^Today/.test(String(([] as unknown[]).concat(n.props.children).join(''))),
-    )[0];
+    const box = flat(line.props.style);
+    expect(box.backgroundColor).toBeTruthy();
+    expect(box.borderRadius).toBeGreaterThan(0);
+    const textOf = (n: Node) => String(([] as unknown[]).concat(n.props.children).join(''));
+    const emoji = line.findAll((n) => n.type === Text && textOf(n).includes('🎂'))[0];
+    expect(emoji).toBeTruthy();
+    expect(emoji!.props.accessibilityElementsHidden).toBe(true);
+    expect(['no-hide-descendants', 'no']).toContain(emoji!.props.importantForAccessibility);
+    const text = line.findAll((n) => n.type === Text && /^Today/.test(textOf(n)))[0];
     expect(text).toBeTruthy();
     expect(flat(text!.props.style).fontSize).toBe(TYPE.standard.body.fontSize);
-    expect(flat(text!.props.style).fontSize).not.toBe(TYPE.standard.title2.fontSize);
-    const box = flat(line.props.style);
-    expect(box.backgroundColor).toBeUndefined();
-    expect(box.borderRadius).toBeUndefined();
+    expect(screen.getByRole('button', { name: 'See birthdays' })).toBeTruthy();
   });
 
   it('TIDY-1c "See birthdays" stays a 48 pt button and opens the list', async () => {
