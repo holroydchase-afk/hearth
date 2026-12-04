@@ -7,7 +7,7 @@
 // CAL-18: labels are shown on screen only; nothing here logs them or puts them in a report.
 import { router } from 'expo-router';
 import React, { useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { isApiError, type FamilyDate, type FamilyDateKind } from '../api/HearthApi';
 import { MONTHS, dateName, dateWords, daysIn, soonestFirst, todayLine, whenWords } from '../calendar/dates';
 import { calendarMissing, markMissing, useFamilyDates } from '../calendar/useFamilyDates';
@@ -16,6 +16,7 @@ import {
   AlertDialog,
   BackButton,
   Button,
+  RADIUS,
   Choice,
   Field,
   Loading,
@@ -95,19 +96,36 @@ export function MonthDayPicker({
 export function TodayLine() {
   const app = useApp();
   const cal = useFamilyDates(app.deps.api, app.space?.space_id ?? null);
+  const { c, type } = useTheme();
   const line = cal.status === 'ready' ? todayLine(cal.dates, new Date(), app.session?.userId ?? null) : null;
   if (!line) return null;
   return (
-    // TIDY-1 (Chase, Nov 28): one quiet line (Body 17, no card) under New for you, with a small See birthdays button.
-    <View testID="today-line" style={{ alignItems: 'flex-start' }}>
-      <Txt>{line}</Txt>
-      <Button
-        label="See birthdays"
-        text="See birthdays"
-        variant="quiet"
-        onPress={openBirthdays}
-        style={{ minHeight: MIN_TARGET, paddingHorizontal: 16, marginLeft: -16 }}
-      />
+    // TIDY-2 (Chase, Dec 4): a warm card with a birthday emoji (replaces the quiet line of TIDY-1), still under New for you.
+    <View
+      testID="today-line"
+      style={{
+        backgroundColor: c.accentSoft,
+        borderRadius: RADIUS.medium,
+        padding: 16,
+        flexDirection: 'row',
+        flexWrap: 'wrap',
+        alignItems: 'center',
+        gap: 12,
+      }}
+    >
+      <Text accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={type.largeTitle}>
+        🎂
+      </Text>
+      <View style={{ flexShrink: 1, flexGrow: 1, alignItems: 'flex-start' }}>
+        <Txt>{line}</Txt>
+        <Button
+          label="See birthdays"
+          text="See birthdays"
+          variant="quiet"
+          onPress={openBirthdays}
+          style={{ minHeight: MIN_TARGET, paddingHorizontal: 0 }}
+        />
+      </View>
     </View>
   );
 }
