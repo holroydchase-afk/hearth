@@ -88,7 +88,7 @@ import { memoryKV, type KV } from '../../platform/kv';
 import type { PickedAsset } from '../../share/bulk';
 import { expectGrandparentSafe, renderApp, screenWords, type FixtureUser } from '../../test/renderApp';
 import type { AppDeps } from '../../state/AppContext';
-import { paletteFor, photoShadow, THEME_NAMES } from '@holroyd/building-blocks/native';
+import { iconSize, paletteFor, photoShadow, THEME_NAMES } from '@holroyd/building-blocks/native';
 import { FONT } from '../../ui/fonts';
 import { ShareScreen } from '../ShareScreen';
 
@@ -1019,7 +1019,7 @@ describe('SHARE-ST-28 "New post" is title2', () => {
 });
 
 describe('SHARE-ST-29 the empty card at standard sizes', () => {
-  it('SHARE-ST-29 the add-photo icon in the circle is 26 (30 in Easy view), scaled with text up to 1.5x', async () => {
+  it('SHARE-ST-29 the add-photo icon in the circle is 26 (30 in Easy view), scaled with text up to 2x', async () => {
     for (const easy of [false, true]) {
       const r = await start({ kv: prefs('chase', { easyView: easy }) });
       const want = easy ? 60 : 52;
@@ -1030,7 +1030,8 @@ describe('SHARE-ST-29 the empty card at standard sizes', () => {
       const icon = circle?.findAll((x: Inst) => x.props.tintColor !== undefined && typeof x.props.size === 'number')[0];
       expect({ easy, size: icon?.props.size }).toEqual({
         easy,
-        size: Math.round((easy ? 30 : 26) * Math.min(Dimensions.get('window').fontScale || 1, 1.5) * 100) / 100,
+        // BB bump (85e42c9): the icon grows with text up to 2x (was 1.5x) and is rounded to whole points by iconSize.
+        size: iconSize(easy ? 30 : 26, Dimensions.get('window').fontScale || 1),
       });
       r.unmount();
     }

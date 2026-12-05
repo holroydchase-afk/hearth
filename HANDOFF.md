@@ -15,6 +15,11 @@ blockers:
 - Cause: the app saves "last visit = now" once a visit loads, so a reload or return showed no New for you (DEC-58 behaviour, copied by the demo). Demo only: each returning load now puts the pretend last visit back just before Eliza's newest post (`resetDemoLastVisit`, fakeRuntime). Real app untouched.
 - Checked: jest 3x (3096), demo e2e 99 passed, local returning visitor at 390 and 1280 (fresh, return, return). Waits on Chase's merge word (DEC-48), then live check.
 
+## Dec 5: Hearth on the latest Building Blocks (R130; intakes #255, #253, #256)
+- **Done:** pin 6b8c07f to 85e42c9 (Chase: "be on the latest"). `hearthPreset` in `ui/hearthTheme.tsx` keeps 48 pt targets (BB's base is 44); Easy view is BB's preset. Button labels contain their visible words (BB's label-in-name rule); tests updated, none weakened; jest 0 failed, typecheck clean. What changed for people and screen readers: `docs/product/BB-BUMP-NOTES.md` (also the #253 Easy view sizes table). Scope and plan: `docs/product/SPEC-SAGE-DEFAULT.md`.
+- **Decisions (Chase, Dec 5):** leave the demo birthday banner alone; sage is the default for everyone, viewers included (FRUIT-9 retired).
+- **Next:** qa-tdd 3x, PR (waits for Chase's merge, app/**); then the white-and-sage default via BB's `palette` slot, persona check first. Themes and Easy view leaving the BB core waits for Chase's go.
+
 ## Dec 5: Building Blocks bump PRs (CI only; Chase: why no regular releases?)
 - **Done:** `.github/workflows/bb-bump.yml` runs every morning after Building Blocks' daily release and opens one `Bump Building Blocks to vX.Y.Z` PR when the pin is older (closes superseded ones; never force-pushes); `ci.yml` gained `workflow_dispatch` so the checks run on that branch. The pin becomes a release tag, not a commit. Companion: building-blocks PR #126 (release.yml, docs/RELEASING.md).
 - **Next:** after BB #126 merges, run bb-bump once by hand. Waiting on Chase: Settings > Actions > General > allow Actions to create pull requests (or add a BUMP_TOKEN secret), see below. Bump PRs touch app/** so Chase merges them (DEC-48).

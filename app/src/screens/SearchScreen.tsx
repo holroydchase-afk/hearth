@@ -135,12 +135,7 @@ export function SearchScreen({ onClose }: { onClose: () => void }) {
           data={post ? [post] : []}
           keyExtractor={(p) => p.post_id}
           ListHeaderComponent={
-            <Button
-              label="Back to the search"
-              text="Back to search"
-              variant="secondary"
-              onPress={() => setOpenId(null)}
-            />
+            <Button label="Back to search" text="Back to search" variant="secondary" onPress={() => setOpenId(null)} />
           }
           renderItem={({ item }) => <PostCard post={item} />}
           contentContainerStyle={{ padding: 16, gap: 16, paddingBottom: 32 + under }}

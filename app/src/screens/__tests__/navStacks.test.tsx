@@ -20,9 +20,19 @@ function phoneBack() {
   const handlers: (() => boolean)[] = [];
   const spy = jest.spyOn(BackHandler, 'addEventListener').mockImplementation((_e, h) => {
     handlers.push(h as () => boolean);
-    return { remove: () => { handlers.splice(handlers.indexOf(h as () => boolean), 1); } };
+    return {
+      remove: () => {
+        handlers.splice(handlers.indexOf(h as () => boolean), 1);
+      },
+    };
   });
-  const press = () => { let used = false; act(() => { used = [...handlers].reverse().some((h) => h()); }); return used; };
+  const press = () => {
+    let used = false;
+    act(() => {
+      used = [...handlers].reverse().some((h) => h());
+    });
+    return used;
+  };
   return { press, restore: () => spy.mockRestore() };
 }
 
@@ -45,8 +55,17 @@ describe('ENG-R6 More is a stack', () => {
 
   it('ENG-R6 each More row opens its own screen under More', async () => {
     await renderApp(<AppRoutes at="/more" />, { user: 'chase' });
-    for (const [row, header] of [['Messages', 'Messages'], ['Groups', 'Your groups'], ['Me', 'Me'], ['Help', 'Help'], ['Easy view', 'Easy view'], ['Theme', 'Theme']] as const) {
-      const button = (await screen.findAllByRole('button')).find((b) => String(b.props.accessibilityLabel).split(',')[0] === row)!;
+    for (const [row, header] of [
+      ['Messages', 'Messages'],
+      ['Groups', 'Your groups'],
+      ['Me', 'Me'],
+      ['Help', 'Help'],
+      ['Easy view', 'Easy view'],
+      ['Theme', 'Theme'],
+    ] as const) {
+      const button = (await screen.findAllByRole('button')).find(
+        (b) => String(b.props.accessibilityLabel).split(',')[0] === row,
+      )!;
       fireEvent.press(button);
       expect(await screen.findByRole('header', { name: header })).toBeTruthy();
       fireEvent.press(screen.getByRole('button', { name: 'Back to More' }));
@@ -90,7 +109,10 @@ describe('ENG-R6 More is a stack', () => {
 
 describe('ENG-R6 old links still land', () => {
   it('ENG-R6 B19 /help and /me land on the row under More, and Back goes to the menu', async () => {
-    for (const [at, header] of [['/help', 'Help'], ['/me', 'Me']] as const) {
+    for (const [at, header] of [
+      ['/help', 'Help'],
+      ['/me', 'Me'],
+    ] as const) {
       const r = await renderApp(<AppRoutes at={at} />, { user: 'jo' });
       expect(await screen.findByRole('header', { name: header })).toBeTruthy();
       fireEvent.press(screen.getByRole('button', { name: 'Back to More' }));
@@ -150,7 +172,7 @@ describe('ENG-R6 Feed is a stack', () => {
     try {
       await renderApp(<AppRoutes at="/feed" />, { be: await family(), user: 'jo' });
       const feedTitle = await screen.findByRole('header', { name: 'Feed' });
-      fireEvent.press(await screen.findByRole('button', { name: "See Chase's older photos by date" }));
+      fireEvent.press(await screen.findByRole('button', { name: "See them: Chase's older photos by date" }));
       expect(await screen.findByRole('header', { name: 'July 2024' })).toBeTruthy();
       expect(screen.getByRole('button', { name: 'Back to Feed' })).toBeTruthy();
       expect(back.press()).toBe(true);

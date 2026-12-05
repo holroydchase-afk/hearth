@@ -9,7 +9,7 @@
 //     comes back. Focus is the trigger so the web build behaves the same (no Keyboard events there).
 //   - UX-R2: testID `new-one-at-a-time` moves to the walk's whole screen; the post scrolls inside it and the step
 //     buttons sit in testID `walk-bar`, a row pinned under the scroll (not inside any ScrollView), hairline on top.
-//     Previous is always there (disabled on the first); the forward button is spoken "Next new photo" and shows
+//     Previous is always there (disabled on the first); the forward button is spoken "Next photo, the next new one" and shows
 //     "Next photo" ("Done, back to Gallery" / "Done" on the last).
 //   - UX-R5/R6: no 💬 button. (UX-R16, round 2: no "Comments" heading any more.) A field shown as "Add a comment…" and
 //     spoken "Add a comment for <sender>" ("Add a comment" on your own post), with a "Post" text button.
@@ -139,7 +139,7 @@ describe("UX-R2 the walk's Previous and Next photo share one bar pinned at the b
       inScroll: false,
       row: 'row',
       hairline: true,
-      buttons: ['Previous new photo', 'Next new photo'],
+      buttons: ['Previous new photo', 'Next photo, the next new one'],
       prevDisabled: true,
       nextWords: 'Next photo',
     });
@@ -148,7 +148,9 @@ describe("UX-R2 the walk's Previous and Next photo share one bar pinned at the b
 
   it('UX-R2 on the last post the same bar holds Previous (enabled) and Done', async () => {
     await openWalk();
-    fireEvent.press(within(screen.getByTestId('walk-bar')).getByRole('button', { name: 'Next new photo' }));
+    fireEvent.press(
+      within(screen.getByTestId('walk-bar')).getByRole('button', { name: 'Next photo, the next new one' }),
+    );
     await screen.findByText('Then the cake');
     const bar = screen.getByTestId('walk-bar');
     const btns = bar.findAll((n: Inst) => isHost(n) && n.props.accessibilityRole === 'button');
@@ -296,7 +298,7 @@ describe('UX-R9 (P2) in the walk the accent is only on Next photo (RD-4)', () =>
         }
       owners.add(owner);
     }
-    expect([...owners]).toEqual(['Next new photo']);
+    expect([...owners]).toEqual(['Next photo, the next new one']);
   });
 });
 

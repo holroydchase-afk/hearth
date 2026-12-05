@@ -7,6 +7,7 @@ import { StyleSheet } from 'react-native';
 import * as TabBar from '../../screens/TabBar';
 import { NATIVE_TAB_OPTIONS, TAB_ICONS, tabsFor } from '../../screens/TabBar';
 import { expectGrandparentSafe } from '../../test/renderApp';
+import { renderWithTheme } from '../../test/renderWithTheme';
 import { Button, contrast, paletteFor } from '@holroyd/building-blocks/native';
 import * as theme from '@holroyd/building-blocks/native';
 
@@ -83,7 +84,7 @@ describe('DS native design system', () => {
   });
 
   it('DS-1 / DS-3: a button with an icon still shows its word and is 48 pt', () => {
-    render(<Button label="Close" icon={{ sf: 'xmark', md: 'close' }} onPress={() => {}} />);
+    renderWithTheme(<Button label="Close" icon={{ sf: 'xmark', md: 'close' }} onPress={() => {}} />);
     expect(screen.getByText('Close')).toBeTruthy();
     expectGrandparentSafe();
   });

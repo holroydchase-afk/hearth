@@ -26,13 +26,26 @@ import { renderApp, type SeedDataPrefs } from '../../test/renderApp';
 import { seedPost, seedVideoPost } from '../../test/seed';
 import { PhotosScreen } from '../PhotosScreen';
 
-type Player = { source: unknown; muted: boolean; loop: boolean; playing: boolean; play: jest.Mock; pause: jest.Mock; __emit(e: string, p?: unknown): void };
+type Player = {
+  source: unknown;
+  muted: boolean;
+  loop: boolean;
+  playing: boolean;
+  play: jest.Mock;
+  pause: jest.Mock;
+  __emit(e: string, p?: unknown): void;
+};
 const players = (): Player[] => (jest.requireMock('expo-video') as { __players: Player[] }).__players;
 const playingNow = () => players().filter((p) => p.playing);
-const AUTOPLAY_VIEWABILITY = () => (require('../../feed/autoplay') as { AUTOPLAY_VIEWABILITY: object }).AUTOPLAY_VIEWABILITY;
+const AUTOPLAY_VIEWABILITY = () =>
+  (require('../../feed/autoplay') as { AUTOPLAY_VIEWABILITY: object }).AUTOPLAY_VIEWABILITY;
 
 type VideoUri = (postId: string, mediaId: string, opts?: { signal?: AbortSignal }) => Promise<string>;
-type WithVideo = { videoUri: VideoUri; releaseVideo(mediaId: string): void; uri(p: string, m: string, w: 'thumb' | 'display'): Promise<string> };
+type WithVideo = {
+  videoUri: VideoUri;
+  releaseVideo(mediaId: string): void;
+  uri(p: string, m: string, w: 'thumb' | 'display'): Promise<string>;
+};
 let videoUri: jest.SpyInstance<Promise<string>, Parameters<VideoUri>>;
 let release: jest.SpyInstance;
 let mediaUri: jest.SpyInstance;
@@ -41,7 +54,9 @@ const fileFor = (mediaId: string) => `file:///cache/video/${mediaId}.mp4`;
 beforeEach(() => {
   players().length = 0;
   jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(false);
-  videoUri = jest.spyOn(MediaCache.prototype as unknown as WithVideo, 'videoUri').mockImplementation(async (_p, m) => fileFor(m));
+  videoUri = jest
+    .spyOn(MediaCache.prototype as unknown as WithVideo, 'videoUri')
+    .mockImplementation(async (_p, m) => fileFor(m));
   release = jest.spyOn(MediaCache.prototype as unknown as WithVideo, 'releaseVideo');
   mediaUri = jest.spyOn(MediaCache.prototype as unknown as WithVideo, 'uri');
 });
@@ -70,14 +85,21 @@ async function feed(opts: { dataPrefs?: SeedDataPrefs; be?: FakeBackend } = {}) 
 /** Feed's post list (not any other list inside a card). */
 function list() {
   const all = screen.UNSAFE_getAllByType(FlatList);
-  const l = all.find((x) => Array.isArray(x.props.data) && (x.props.data as PhotosRow[]).some((r) => r && r.type === 'post'));
+  const l = all.find(
+    (x) => Array.isArray(x.props.data) && (x.props.data as PhotosRow[]).some((r) => r && r.type === 'post'),
+  );
   if (!l) throw new Error('Feed list not found');
   return l;
 }
 type Pair = { viewabilityConfig: object; onViewableItemsChanged: (i: unknown) => void };
 function viewability(): Pair {
-  const p = list().props as { viewabilityConfig?: object; onViewableItemsChanged?: Pair['onViewableItemsChanged']; viewabilityConfigCallbackPairs?: Pair[] };
-  if (p.viewabilityConfig && p.onViewableItemsChanged) return { viewabilityConfig: p.viewabilityConfig, onViewableItemsChanged: p.onViewableItemsChanged };
+  const p = list().props as {
+    viewabilityConfig?: object;
+    onViewableItemsChanged?: Pair['onViewableItemsChanged'];
+    viewabilityConfigCallbackPairs?: Pair[];
+  };
+  if (p.viewabilityConfig && p.onViewableItemsChanged)
+    return { viewabilityConfig: p.viewabilityConfig, onViewableItemsChanged: p.onViewableItemsChanged };
   const pair = p.viewabilityConfigCallbackPairs?.[0];
   if (!pair) throw new Error('Feed list has no viewabilityConfig / onViewableItemsChanged (AUTO-9)');
   return pair;
@@ -95,17 +117,27 @@ async function seeOnly(mediaIds: string[]) {
   const data = list().props.data as PhotosRow[];
   const next = data.filter((r) => mediaIds.includes(videoIn(r) ?? ''));
   const token = (r: PhotosRow, isViewable: boolean) => ({ item: r, key: r.key, index: data.indexOf(r), isViewable });
-  const changed = [...shown.filter((r) => !next.includes(r)).map((r) => token(r, false)), ...next.filter((r) => !shown.includes(r)).map((r) => token(r, true))];
+  const changed = [
+    ...shown.filter((r) => !next.includes(r)).map((r) => token(r, false)),
+    ...next.filter((r) => !shown.includes(r)).map((r) => token(r, true)),
+  ];
   shown = next;
   const { onViewableItemsChanged } = viewability();
-  await act(async () => { onViewableItemsChanged({ viewableItems: next.map((r) => token(r, true)), changed }); });
+  await act(async () => {
+    onViewableItemsChanged({ viewableItems: next.map((r) => token(r, true)), changed });
+  });
 }
-beforeEach(() => { shown = []; });
-const tick = async (ms: number) => act(async () => { jest.advanceTimersByTime(ms); });
+beforeEach(() => {
+  shown = [];
+});
+const tick = async (ms: number) =>
+  act(async () => {
+    jest.advanceTimersByTime(ms);
+  });
 const playerFor = (mediaId: string) => players().find((p) => JSON.stringify(p.source).includes(mediaId));
 
 describe('AUTO-9 Feed uses the one constant', () => {
-  it('AUTO-9 Feed\'s list passes AUTOPLAY_VIEWABILITY itself (80 / 1000 / waitForInteraction), not a copy', async () => {
+  it("AUTO-9 Feed's list passes AUTOPLAY_VIEWABILITY itself (80 / 1000 / waitForInteraction), not a copy", async () => {
     await feed();
     expect(viewability().viewabilityConfig).toBe(AUTOPLAY_VIEWABILITY());
   });
@@ -129,9 +161,9 @@ describe('AUTO-2 one video plays quietly once she stops on it', () => {
     await feed();
     const [top] = videoRows().map((r) => videoIn(r)!);
     await seeOnly([top!]);
-    const btn = await screen.findByRole('button', { name: 'Play video with sound' });
+    const btn = await screen.findByRole('button', { name: 'Play with sound, this video' });
     expect(within(btn).getByText('Play with sound')).toBeTruthy();
-    expect(screen.getAllByRole('button', { name: 'Play video with sound' })).toHaveLength(1);
+    expect(screen.getAllByRole('button', { name: 'Play with sound, this video' })).toHaveLength(1);
     expect(screen.getAllByRole('button', { name: 'Play video' })).toHaveLength(1); // the one not playing
   });
 });
@@ -142,7 +174,13 @@ describe('AUTO-8 nothing downloads before the pause', () => {
     const l = list();
     for (let y = 0; y < 5; y++) {
       fireEvent(l, 'scrollBeginDrag', { nativeEvent: { contentOffset: { x: 0, y: y * 300 } } });
-      fireEvent.scroll(l, { nativeEvent: { contentOffset: { x: 0, y: y * 300 }, contentSize: { height: 3000, width: 360 }, layoutMeasurement: { height: 800, width: 360 } } });
+      fireEvent.scroll(l, {
+        nativeEvent: {
+          contentOffset: { x: 0, y: y * 300 },
+          contentSize: { height: 3000, width: 360 },
+          layoutMeasurement: { height: 800, width: 360 },
+        },
+      });
       await tick(400);
     }
     await tick(5000);
@@ -170,7 +208,10 @@ describe('AUTO-3 pauses when she moves on; loops, never advances', () => {
     await feed();
     const [top] = videoRows().map((r) => videoIn(r)!);
     let signal: AbortSignal | undefined;
-    videoUri.mockImplementation((_p, _m, o) => { signal = o?.signal; return new Promise<string>(() => {}); });
+    videoUri.mockImplementation((_p, _m, o) => {
+      signal = o?.signal;
+      return new Promise<string>(() => {});
+    });
     await seeOnly([top!]);
     await waitFor(() => expect(videoUri).toHaveBeenCalledTimes(1));
     expect(signal).toBeDefined();
@@ -205,7 +246,9 @@ describe('AUTO-3 pauses when she moves on; loops, never advances', () => {
     await waitFor(() => expect(playingNow()).toHaveLength(1));
     const p = playingNow()[0]!;
     expect(p.loop).toBe(true);
-    await act(async () => { p.__emit('playToEnd'); });
+    await act(async () => {
+      p.__emit('playToEnd');
+    });
     await tick(3000);
     expect(videoUri.mock.calls.map((c) => c[1])).toEqual([top]); // the next one is never fetched
     expect(playerFor(below!)).toBeUndefined();
@@ -220,7 +263,7 @@ describe('AUTO-4 tap for the full-screen player with sound', () => {
     await seeOnly([top!]);
     await waitFor(() => expect(playingNow()).toHaveLength(1));
     const quiet = playingNow()[0]!;
-    fireEvent.press(await screen.findByRole('button', { name: 'Play video with sound' }));
+    fireEvent.press(await screen.findByRole('button', { name: 'Play with sound, this video' }));
     expect(await screen.findByRole('button', { name: 'Close the video' })).toBeTruthy();
     const full = players()[players().length - 1]!;
     expect(full).not.toBe(quiet);
@@ -249,7 +292,7 @@ describe('AUTO-5 off, reduce motion or Save data: poster and Play only, nothing 
     await tick(3000);
     expect(videoUri).not.toHaveBeenCalled();
     expect(players()).toHaveLength(0);
-    expect(screen.queryByRole('button', { name: 'Play video with sound' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Play with sound, this video' })).toBeNull();
     const play = screen.getAllByRole('button', { name: 'Play video' });
     expect(within(play[0]!).getByText('Play')).toBeTruthy();
     jest.useRealTimers();
@@ -263,7 +306,7 @@ describe('AUTO-5 off, reduce motion or Save data: poster and Play only, nothing 
     await expectPosterOnly();
   });
 
-  it('AUTO-5 the phone\'s reduce motion on', async () => {
+  it("AUTO-5 the phone's reduce motion on", async () => {
     jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(true);
     await feed();
     await expectPosterOnly();
@@ -286,14 +329,22 @@ describe('AUTO-6 the Gallery grid never autoplays', () => {
   it('AUTO-6 Gallery with videos, scrolled and left still: posters only, no video fetched, nothing plays', async () => {
     const { be, older, newer } = await family();
     await renderApp(<PhotosScreen mode="gallery" />, { be, user: 'jo' });
-    await waitFor(() => expect(mediaUri.mock.calls.some((c) => c[1] === older.mediaId || c[1] === newer.mediaId)).toBe(true));
+    await waitFor(() =>
+      expect(mediaUri.mock.calls.some((c) => c[1] === older.mediaId || c[1] === newer.mediaId)).toBe(true),
+    );
     jest.useFakeTimers();
     const scroll = screen.getByTestId('gallery-scroll');
-    fireEvent.scroll(scroll, { nativeEvent: { contentOffset: { x: 0, y: 400 }, contentSize: { height: 3000, width: 360 }, layoutMeasurement: { height: 800, width: 360 } } });
+    fireEvent.scroll(scroll, {
+      nativeEvent: {
+        contentOffset: { x: 0, y: 400 },
+        contentSize: { height: 3000, width: 360 },
+        layoutMeasurement: { height: 800, width: 360 },
+      },
+    });
     await tick(5000);
     expect(videoUri).not.toHaveBeenCalled();
     expect(players()).toHaveLength(0);
-    expect(screen.queryByRole('button', { name: 'Play video with sound' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Play with sound, this video' })).toBeNull();
     expect(screen.queryByTestId('expo-video-view')).toBeNull();
   });
 });

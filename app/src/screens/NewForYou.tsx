@@ -228,7 +228,7 @@ export function OneAtATime({
           <View style={{ flex: 1 }} />
           <Button
             variant="tinted"
-            label={last ? 'Done, back to Gallery' : 'Next new photo'}
+            label={last ? 'Done, back to Gallery' : 'Next photo, the next new one'}
             text={last ? 'Done' : 'Next photo'}
             style={{ alignSelf: 'center' }}
             onPress={() => (last ? (onDone ?? onClose)() : setAt(step + 1))}

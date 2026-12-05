@@ -23,7 +23,7 @@ import { clearArrivals, recordArrival } from '../notify/latency';
 import { listenForArrivals, pushStatus, registerForPush } from '../notify/push';
 import type { KV } from '../platform/kv';
 import type { PickedAsset } from '../share/bulk';
-import { BB_FONTS, HearthIcons } from '../ui/hearthTheme';
+import { BB_FONTS, HearthIcons, hearthPreset } from '../ui/hearthTheme';
 import { isDark, nativeScheme, ThemeProvider as BBThemeProvider } from '@holroyd/building-blocks/native';
 
 /** HIG-7 / HIG-8: the phone's accessibility settings that change how Hearth draws (usePhoneA11y keeps it current). */
@@ -511,7 +511,7 @@ export function AppProvider({ deps, children }: { deps: AppDeps; children: React
       <BBThemeProvider
         theme={themeName}
         dark={isDark(s.prefs.look, scheme)}
-        easyView={s.prefs.easyView}
+        preset={hearthPreset(s.prefs.easyView)}
         highContrast={a11y.highContrast}
         reduceMotion={a11y.reduceMotion}
         fonts={BB_FONTS}

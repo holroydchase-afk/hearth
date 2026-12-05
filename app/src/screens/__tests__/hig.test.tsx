@@ -139,7 +139,7 @@ describe('HIG-2 / BETA-SEE-4 photos zoom', () => {
 });
 
 describe('HIG-3 / HIG-11 the biggest text sizes', () => {
-  it('HIG-3 tab words stop growing at 1.5x and the tab shows the large pop-up label', async () => {
+  it('HIG-3 tab words stop growing at 2x (BB bump 85e42c9: cap raised from 1.5x for WCAG 1.4.4, 200% text) and the tab shows the large pop-up label', async () => {
     // RD-9: the first tab is Gallery now. engineer, flagged for qa-tdd: the words show only with Easy view On (RD-77).
     await renderApp(
       <ThemeOverride easyView>
@@ -149,7 +149,7 @@ describe('HIG-3 / HIG-11 the biggest text sizes', () => {
     );
     const word = screen.getByText('Gallery');
     expect(word.props.maxFontSizeMultiplier).toBe(LABEL_SCALE_CAP);
-    expect(LABEL_SCALE_CAP).toBe(1.5);
+    expect(LABEL_SCALE_CAP).toBe(2);
     const tab = screen.getByRole('tab', { name: 'Gallery' });
     expect(tab.props.accessibilityShowsLargeContentViewer).toBe(true);
     expect(tab.props.accessibilityLargeContentTitle).toBe('Gallery');
@@ -161,7 +161,7 @@ describe('HIG-3 / HIG-11 the biggest text sizes', () => {
   it("HIG-11 icons grow with the phone's text size, up to the same cap", () => {
     expect(iconSize(28, 1)).toBe(28);
     expect(iconSize(28, 1.2)).toBe(34);
-    expect(iconSize(28, 3.1)).toBe(42);
+    expect(iconSize(28, 3.1)).toBe(56); // BB bump: cap 2x (was 1.5x, 42)
     expect(iconSize(22, 0.8)).toBe(22); // smaller text never shrinks an icon
   });
 });

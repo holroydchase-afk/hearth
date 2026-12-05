@@ -269,7 +269,7 @@ describe('SHARE-PC-5 face tiles inside the card (parents)', () => {
   }
   /** Columns from a tile's width (or flexBasis) as a share of its row, on the tile or one of its two wrappers. */
   const across = (t: Inst) => {
-    for (let n: Inst | null = t, i = 0; n && i < 3; n = n.parent, i++) {
+    for (let n: Inst | null = t, i = 0; n && i < 8; n = n.parent, i++) {
       const s = flat(n.props.style);
       const w = s.width ?? s.flexBasis;
       if (typeof w === 'string' && w.endsWith('%')) return Math.floor(100 / parseFloat(w) + 0.05);
@@ -320,20 +320,18 @@ describe('SHARE-PC-6 a relative who can post sees people, never group names', ()
       reply_audience: 'parents',
     };
     jest.spyOn(api, 'mySpaces').mockResolvedValue([space]);
-    jest
-      .spyOn(api, 'myCircles')
-      .mockResolvedValue(
-        sixCircles().concat([
-          {
-            circle_id: '00000000-0000-4000-8000-000000000304',
-            name: 'Kids',
-            member_count: 5,
-            member_names: ['Alex', 'Chase', 'Grandma Jo', 'Nana Ruth', 'Tammy'],
-            kind: 'group',
-            parent_ids: [],
-          },
-        ]),
-      );
+    jest.spyOn(api, 'myCircles').mockResolvedValue(
+      sixCircles().concat([
+        {
+          circle_id: '00000000-0000-4000-8000-000000000304',
+          name: 'Kids',
+          member_count: 5,
+          member_names: ['Alex', 'Chase', 'Grandma Jo', 'Nana Ruth', 'Tammy'],
+          kind: 'group',
+          parent_ids: [],
+        },
+      ]),
+    );
     await openPostcard({ user: 'jo', be, deps: { api } });
     await toWho();
     await waitFor(() => expect(tiles().length).toBeGreaterThan(0));
