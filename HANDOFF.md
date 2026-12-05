@@ -11,6 +11,10 @@ blockers:
   - none. Nov 25 deploy done: migrations 0026-0034 and sign-media live; notify, cron and sign-in templates untouched (deploy.sh stops after migrations when functions/.env is comment-only)
 -->
 
+## Dec 5: the demo shows New for you on every visit (DEMO-NEW-5, Chase's "Yes, reset each visit")
+- Cause: the app saves "last visit = now" once a visit loads, so a reload or return showed no New for you (DEC-58 behaviour, copied by the demo). Demo only: each returning load now puts the pretend last visit back just before Eliza's newest post (`resetDemoLastVisit`, fakeRuntime). Real app untouched.
+- Checked: jest 3x (3096), demo e2e 99 passed, local returning visitor at 390 and 1280 (fresh, return, return). Waits on Chase's merge word (DEC-48), then live check.
+
 ## Dec 5: Hearth on the latest Building Blocks (R130; intakes #255, #253, #256)
 - **Done:** pin 6b8c07f to 85e42c9 (Chase: "be on the latest"). `hearthPreset` in `ui/hearthTheme.tsx` keeps 48 pt targets (BB's base is 44); Easy view is BB's preset. Button labels contain their visible words (BB's label-in-name rule); tests updated, none weakened; jest 0 failed, typecheck clean. What changed for people and screen readers: `docs/product/BB-BUMP-NOTES.md` (also the #253 Easy view sizes table). Scope and plan: `docs/product/SPEC-SAGE-DEFAULT.md`.
 - **Decisions (Chase, Dec 5):** leave the demo birthday banner alone; sage is the default for everyone, viewers included (FRUIT-9 retired).

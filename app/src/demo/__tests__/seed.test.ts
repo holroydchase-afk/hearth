@@ -8,9 +8,17 @@ import { FIXTURE, FakeBackend } from '../../api/fake/FakeBackend';
 import * as fs from 'fs';
 import * as path from 'path';
 import { memoryKV } from '../../platform/kv';
-import { loadLastSeen } from '../../state/lastSeen';
+import { loadLastSeen, saveLastSeen } from '../../state/lastSeen';
 import { newForYou } from '../../feed/newForYou';
-import { DEMO_NAMES, DEMO_POSTS, demoKeysToClear, seedDemo, setDemoViewer, type DemoPicture } from '../seed';
+import {
+  DEMO_NAMES,
+  DEMO_POSTS,
+  demoKeysToClear,
+  resetDemoLastVisit,
+  seedDemo,
+  setDemoViewer,
+  type DemoPicture,
+} from '../seed';
 
 const F = FIXTURE;
 const DAY = 864e5;
@@ -18,7 +26,12 @@ const DAY = 864e5;
 // Stand-in pictures: distinct bytes per name, so a mix-up shows.
 const picture = async (name: string): Promise<DemoPicture> => {
   const fill = name.charCodeAt(0);
-  return { display: new Uint8Array(3000).fill(fill), thumb: new Uint8Array(300).fill(fill + 1), width: 1200, height: 900 };
+  return {
+    display: new Uint8Array(3000).fill(fill),
+    thumb: new Uint8Array(300).fill(fill + 1),
+    width: 1200,
+    height: 900,
+  };
 };
 
 async function seeded() {
@@ -47,7 +60,9 @@ describe('DEMO-1..3, DEMO-10 sample-data demo', () => {
     expect(feed.some((p) => p.heart_count > 0)).toBe(true);
     expect(feed.some((p) => p.comment_count > 0)).toBe(true);
     // Newest first, as the app shows them.
-    expect([...feed].sort((a, b) => b.published_at.localeCompare(a.published_at)).map((p) => p.post_id)).toEqual(feed.map((p) => p.post_id));
+    expect([...feed].sort((a, b) => b.published_at.localeCompare(a.published_at)).map((p) => p.post_id)).toEqual(
+      feed.map((p) => p.post_id),
+    );
   });
 
   it('DEMO-2 each picture opens: the stored copy decrypts to the sample bytes', async () => {
@@ -78,7 +93,10 @@ describe('DEMO-1..3, DEMO-10 sample-data demo', () => {
 
   it('DEMO-PHOTO-9 no seeded caption, title or reply says "Chase"', async () => {
     const be = await seeded();
-    const words = [...Object.values(be.state.posts).flatMap((p) => [p.caption ?? '', p.title ?? '']), ...Object.values(be.state.comments).map((c) => c.body)];
+    const words = [
+      ...Object.values(be.state.posts).flatMap((p) => [p.caption ?? '', p.title ?? '']),
+      ...Object.values(be.state.comments).map((c) => c.body),
+    ];
     expect(words.filter((w) => /Chase/i.test(w))).toEqual([]);
   });
 
@@ -92,7 +110,7 @@ describe('DEMO-1..3, DEMO-10 sample-data demo', () => {
     expect(DEMO_POSTS[2]!.pictures).toEqual(['orchard-4543661']);
   });
 
-  it('DEMO-10 Grandma Jo\'s view shows only what was shared with her groups; back to the parent shows all', async () => {
+  it("DEMO-10 Grandma Jo's view shows only what was shared with her groups; back to the parent shows all", async () => {
     const be = await seeded();
     const api = be.clientFor(null, { trackAppSession: true });
     setDemoViewer(be, 'grandma');
@@ -113,8 +131,15 @@ describe('DEMO-1..3, DEMO-10 sample-data demo', () => {
     expect((await be.clientFor(null, { trackAppSession: true }).getSession())?.userId).toBe(F.users.chase.id);
   });
 
-  it('DEMO-3 Start over clears only Hearth\'s own browser keys, never another demo\'s on the same site', () => {
-    const keys = ['hearth.fakeBackend.v1', 'hearth.prefs.v1.u1', 'hs_session', 'role-radar.jobs', 'theme', 'ccwatts.v1'];
+  it("DEMO-3 Start over clears only Hearth's own browser keys, never another demo's on the same site", () => {
+    const keys = [
+      'hearth.fakeBackend.v1',
+      'hearth.prefs.v1.u1',
+      'hs_session',
+      'role-radar.jobs',
+      'theme',
+      'ccwatts.v1',
+    ];
     expect(demoKeysToClear(keys)).toEqual(['hearth.fakeBackend.v1', 'hearth.prefs.v1.u1', 'hs_session']);
   });
 
@@ -154,12 +179,42 @@ describe('DEMO-NEW New for you in the demo', () => {
     const be = FakeBackend.withFixture({ joIsMember: true });
     const kv = memoryKV();
     await seedDemo(be, picture, kv);
-    const kevin = F.users.chase.id, jo = F.users.jo.id;
-    const kevinNew = newForYou(be.getFeed(kevin, { space: F.space.id, limit: 50 }), await loadLastSeen(kv, kevin), kevin);
+    const kevin = F.users.chase.id,
+      jo = F.users.jo.id;
+    const kevinNew = newForYou(
+      be.getFeed(kevin, { space: F.space.id, limit: 50 }),
+      await loadLastSeen(kv, kevin),
+      kevin,
+    );
     expect(kevinNew.reduce((n, p) => n + p.media.length, 0)).toBeGreaterThanOrEqual(2);
     expect(kevinNew.every((p) => p.author_id === F.users.alex.id)).toBe(true);
     const joNew = newForYou(be.getFeed(jo, { space: F.space.id, limit: 50 }), await loadLastSeen(kv, jo), jo);
     expect(joNew.length).toBeGreaterThanOrEqual(2);
+  });
+
+  // DEMO-NEW-5 (Chase, Dec 5): a returning visitor's saved last visit moved up to "now" on the first open, so New for you
+  // vanished on every reload. Each load puts the pretend last visit back, even when the sample family is days old.
+  it('DEMO-NEW-5 a returning visit (saved last visit = now, family seeded 6 days ago) sees New for you again', async () => {
+    const be = FakeBackend.withFixture({ joIsMember: true });
+    const kv = memoryKV();
+    const real = Date.now;
+    Date.now = () => real() - 6 * DAY;
+    try {
+      await seedDemo(be, picture, kv);
+    } finally {
+      Date.now = real;
+    }
+    const chase = F.users.chase.id,
+      jo = F.users.jo.id;
+    for (const u of [chase, jo]) await saveLastSeen(kv, u, new Date().toISOString());
+    expect(
+      newForYou(be.getFeed(chase, { space: F.space.id, limit: 50 }), await loadLastSeen(kv, chase), chase),
+    ).toHaveLength(0);
+    await resetDemoLastVisit(be, kv);
+    for (const u of [chase, jo]) {
+      const n = newForYou(be.getFeed(u, { space: F.space.id, limit: 50 }), await loadLastSeen(kv, u), u);
+      expect(n.reduce((c, p) => c + p.media.length, 0)).toBeGreaterThanOrEqual(2);
+    }
   });
 
   it("DEMO-PHOTO-12 a fresh visit's New for you starts with Alex's balance bike post and its 3 photos", async () => {
@@ -167,7 +222,11 @@ describe('DEMO-NEW New for you in the demo', () => {
     const kv = memoryKV();
     await seedDemo(be, picture, kv);
     const kevin = F.users.chase.id;
-    const first = newForYou(be.getFeed(kevin, { space: F.space.id, limit: 50 }), await loadLastSeen(kv, kevin), kevin)[0];
+    const first = newForYou(
+      be.getFeed(kevin, { space: F.space.id, limit: 50 }),
+      await loadLastSeen(kv, kevin),
+      kevin,
+    )[0];
     expect(first?.author_id).toBe(F.users.alex.id);
     expect([first?.title, first?.caption]).toContain('First ride on the balance bike');
     expect(first?.media).toHaveLength(3);
@@ -191,7 +250,10 @@ describe('DEMO-NEW New for you in the demo', () => {
 // visitor reads in the demo sounds like a real grandparent, says what the photo shows, and stays short.
 describe('GUX-DP demo words', () => {
   const post = (n: number) => DEMO_POSTS[n - 1]!;
-  const reply = (n: number, who: string) => post(n).replies.filter((r) => r.who === who).map((r) => r.body);
+  const reply = (n: number, who: string) =>
+    post(n)
+      .replies.filter((r) => r.who === who)
+      .map((r) => r.body);
 
   it('GUX-DP-AC1 post 6: Nana Eloise (fixture ruth) says "Look at that little yellow coat go!" and no reply says "smile"', () => {
     expect(reply(6, 'ruth')).toEqual(['Look at that little yellow coat go!']);

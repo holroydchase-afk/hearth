@@ -1195,15 +1195,13 @@ test('RD-117 RD-116 Avocado (Hass) light and dark; a picked ❤️ is a 2 px acc
       await onFeed(page);
       await turnOn();
       const on = await look();
-      expect
-        .soft({ mode, clear: clear(on.bg), widths: on.widths, color: on.color, count: on.count })
-        .toEqual({
-          mode,
-          clear: true,
-          widths: ['2px', '2px', '2px', '2px'],
-          color: ACCENT.avocadoDark,
-          count: ACCENT.avocadoDark,
-        });
+      expect.soft({ mode, clear: clear(on.bg), widths: on.widths, color: on.color, count: on.count }).toEqual({
+        mode,
+        clear: true,
+        widths: ['2px', '2px', '2px', '2px'],
+        color: ACCENT.avocadoDark,
+        count: ACCENT.avocadoDark,
+      });
     }
   }
 
@@ -1694,12 +1692,10 @@ test('SHARE-ST-8 SHARE-ST-27 (DEC-91) wordless Share start: only "New post", "Ad
   if (await page.getByRole('tab', { name: /^Share/ }).count()) {
     await startPage(10, 'jo-easy-view');
   } else {
-    test
-      .info()
-      .annotations.push({
-        type: 'SHARE-ST-27',
-        description: 'Grandma Jo has no Share tab in the demo (viewer, RD-9); her "up to 10" is not checked here.',
-      });
+    test.info().annotations.push({
+      type: 'SHARE-ST-27',
+      description: 'Grandma Jo has no Share tab in the demo (viewer, RD-9); her "up to 10" is not checked here.',
+    });
   }
 });
 
@@ -2249,13 +2245,11 @@ test('SHARE-ST-34 DEMO-KINDS-7 Share start at standard sizes on the demo: "New p
   if (await page.getByRole('tab', { name: /^Share/ }).count()) {
     await check(true, 'jo-easy-view');
   } else {
-    test
-      .info()
-      .annotations.push({
-        type: 'SHARE-ST-34',
-        description:
-          'Grandma Jo has no Share tab in the demo (viewer, RD-9); her Easy view sizes were checked as Kevin with Easy view on.',
-      });
+    test.info().annotations.push({
+      type: 'SHARE-ST-34',
+      description:
+        'Grandma Jo has no Share tab in the demo (viewer, RD-9); her Easy view sizes were checked as Kevin with Easy view on.',
+    });
   }
   await resetDemo(page);
 });

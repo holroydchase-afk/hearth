@@ -8,7 +8,7 @@ import { FakeBackend, type FakeState } from '../api/fake/FakeBackend';
 import type { HearthApi } from '../api/HearthApi';
 import { DEMO_MODE } from '../demo/flags';
 import { loadDemoPicture } from '../demo/pictures';
-import { freshenDemoStorage, seedDemo, seedDemoDates } from '../demo/seed';
+import { freshenDemoStorage, resetDemoLastVisit, seedDemo, seedDemoDates } from '../demo/seed';
 import { asyncStorageKV } from '../platform/storage';
 import { webStorage } from '../platform/webStorage';
 import { idbObjects, objectsComplete, splitSaver } from './fakeSave';
@@ -22,21 +22,49 @@ function fakeBackend(): FakeBackend {
   const saver = ls ? splitSaver(ls, FAKE_KEY, store) : undefined;
   // DEMO-2: nothing is saved until the sample family is complete, so a reload mid-seed starts over.
   let seeding = DEMO_MODE;
-  const persist = saver ? (s: FakeState) => { if (!seeding) saver.save(s); } : undefined;
+  const persist = saver
+    ? (s: FakeState) => {
+        if (!seeding) saver.save(s);
+      }
+    : undefined;
   const fresh = (be: FakeBackend): Promise<void> => {
     // DEMO-1/2: the demo opens on a sample family already signed in; the web smoke test starts empty.
     saver?.reset();
     be.state = FakeBackend.withFixture({ joIsMember: DEMO_MODE }).state;
-    if (!DEMO_MODE) { be.changed(); return Promise.resolve(); }
+    if (!DEMO_MODE) {
+      be.changed();
+      return Promise.resolve();
+    }
     seeding = true;
-    return seedDemo(be, loadDemoPicture, asyncStorageKV).catch(() => undefined).then(() => { seeding = false; be.changed(); });
+    return seedDemo(be, loadDemoPicture, asyncStorageKV)
+      .catch(() => undefined)
+      .then(() => {
+        seeding = false;
+        be.changed();
+      });
   };
   let saved: string | null | undefined;
   // DEMO-FRESH-1: a family saved by an older demo is dropped, so returning visitors see the new one.
-  if (DEMO_MODE && ls) { try { freshenDemoStorage(ls); } catch { /* blocked: start fresh below */ } }
-  try { saved = ls?.getItem(FAKE_KEY); } catch { /* blocked: start fresh */ }
+  if (DEMO_MODE && ls) {
+    try {
+      freshenDemoStorage(ls);
+    } catch {
+      /* blocked: start fresh below */
+    }
+  }
+  try {
+    saved = ls?.getItem(FAKE_KEY);
+  } catch {
+    /* blocked: start fresh */
+  }
   let state: FakeState | undefined;
-  if (saved) { try { state = JSON.parse(saved) as FakeState; } catch { /* reseed */ } }
+  if (saved) {
+    try {
+      state = JSON.parse(saved) as FakeState;
+    } catch {
+      /* reseed */
+    }
+  }
   const be = new FakeBackend(state ?? FakeBackend.empty(), persist);
   if (saver) be.flush = saver.flush;
   if (!state) {
@@ -49,13 +77,29 @@ function fakeBackend(): FakeBackend {
     const inline = kept.objects ?? {};
     kept.objects = {};
     be.ready = (store ? store.getAll() : Promise.resolve({} as Record<string, string>))
-      .catch(() => ({} as Record<string, string>))
+      .catch(() => ({}) as Record<string, string>)
       .then((objects) => {
         kept.objects = { ...objects, ...inline };
         saver?.know(Object.keys(objects));
         if (!objectsComplete(kept)) return fresh(be);
         // CAL-19: the demo's birthdays are counted from the visit, so a family saved on another day gets them moved.
-        if (DEMO_MODE) { try { seedDemoDates(be); } catch { /* the dates are a nice-to-have; the family still shows */ } }
+        if (DEMO_MODE) {
+          try {
+            seedDemoDates(be);
+          } catch {
+            /* the dates are a nice-to-have; the family still shows */
+          }
+        }
+        // DEMO-NEW-5: a returning visitor sees New for you again.
+        if (DEMO_MODE) {
+          try {
+            return resetDemoLastVisit(be, asyncStorageKV).then(() => {
+              if (store && Object.keys(inline).length) be.changed();
+            });
+          } catch {
+            /* optional */
+          }
+        }
         if (store && Object.keys(inline).length) be.changed();
       });
   }
