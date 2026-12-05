@@ -5,15 +5,15 @@
 // New-for-you photos showed through at the right. Wanted: the backing spans the full screen width in the page color
 // (the field keeps its 16 pt gutters inside it), and once content is under it a soft shade (testID
 // "search-bar-shade") shows below the bar; none at the top. Written first (Nov 17), red until fixed.
+import { sagePal } from '../../test/sagePal';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 import React from 'react';
-import { Platform, StyleSheet } from 'react-native';
+import { StyleSheet } from 'react-native';
 import { FakeBackend, FIXTURE } from '../../api/fake/FakeBackend';
 import { memoryKV } from '../../platform/kv';
 import { seedPost } from '../../test/seed';
 import { GalleryScreen } from '../../test/redesignScreens';
 import { renderApp } from '../../test/renderApp';
-import { paletteFor } from '@holroyd/building-blocks/native';
 
 type Inst = ReturnType<typeof screen.getByTestId>;
 const flat = (s: unknown) => (StyleSheet.flatten(s as never) ?? {}) as Record<string, number | string | undefined>;
@@ -74,7 +74,7 @@ describe('RD-82 the pinned Search photos bar spans the screen', () => {
       const gutter = side(s, 'padding', edge) + side(flat(field.props.style), 'margin', edge);
       expect({ edge, gutter }).toEqual({ edge, gutter: 16 });
     }
-    expect(s.backgroundColor).toBe(paletteFor(Platform.OS as 'ios', false).bg); // the page color, no gray
+    expect(s.backgroundColor).toBe(sagePal(false).bg); // the page color, no gray
   });
 
   it('RD-82 a soft shade shows under the bar only while content is scrolled under it', async () => {

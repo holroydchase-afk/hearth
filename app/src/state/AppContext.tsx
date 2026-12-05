@@ -23,7 +23,8 @@ import { clearArrivals, recordArrival } from '../notify/latency';
 import { listenForArrivals, pushStatus, registerForPush } from '../notify/push';
 import type { KV } from '../platform/kv';
 import type { PickedAsset } from '../share/bulk';
-import { BB_FONTS, HearthIcons, hearthPreset } from '../ui/hearthTheme';
+import { BB_FONTS, HearthIcons, hearthPreset, SageScope } from '../ui/hearthTheme';
+import { SAGE_PALETTE, type HearthThemeName } from '../ui/sageTheme';
 import { isDark, nativeScheme, ThemeProvider as BBThemeProvider } from '@holroyd/building-blocks/native';
 
 /** HIG-7 / HIG-8: the phone's accessibility settings that change how Hearth draws (usePhoneA11y keeps it current). */
@@ -503,20 +504,24 @@ export function AppProvider({ deps, children }: { deps: AppDeps; children: React
     ],
   );
 
-  const themeName = s.space?.role === 'owner' ? s.prefs.theme : 'paper';
+  // SAGE-THEME-7: only the owner's pick counts; everyone else gets the default (FRUIT-9 retired). Sage is a palette, the rest are names.
+  const themeName: HearthThemeName = s.space?.role === 'owner' ? s.prefs.theme : 'sage';
+  const sage = themeName === 'sage';
   // BBT-10: Building Blocks' one ThemeProvider (SPEC-BB-THEME): the owner's theme, the look (system follows the phone),
   // Easy view, the phone's Increase Contrast and Reduce Motion, and Hearth's bundled font.
   return (
     <Ctx.Provider value={value}>
       <BBThemeProvider
-        theme={themeName}
+        {...(sage ? { palette: SAGE_PALETTE } : { theme: themeName })}
         dark={isDark(s.prefs.look, scheme)}
         preset={hearthPreset(s.prefs.easyView)}
         highContrast={a11y.highContrast}
         reduceMotion={a11y.reduceMotion}
         fonts={BB_FONTS}
       >
-        <HearthIcons>{children}</HearthIcons>
+        <SageScope.Provider value={sage}>
+          <HearthIcons>{children}</HearthIcons>
+        </SageScope.Provider>
       </BBThemeProvider>
     </Ctx.Provider>
   );

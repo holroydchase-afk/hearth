@@ -16,15 +16,16 @@
 //     name row. (Whether the sender's name also stays in the description is the engineer's and ux-reviewer's call.)
 //   - UX-R29: "Delete post" (and the dialog's "Delete") are #FF453A in dark mode; in light, #D70015 or the palette's
 //     red, at 4.5:1 or better on the sheet.
+import { sagePal } from '../../test/sagePal';
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react-native';
 import React from 'react';
-import { Modal, Platform, StyleSheet, Text } from 'react-native';
+import { Modal, StyleSheet, Text } from 'react-native';
 import { FIXTURE, FakeBackend } from '../../api/fake/FakeBackend';
 import { memoryKV } from '../../platform/kv';
 import { seedPost } from '../../test/seed';
 import { FeedScreen, GalleryScreen } from '../../test/redesignScreens';
 import { renderApp } from '../../test/renderApp';
-import { type Colors, contrast, paletteFor } from '@holroyd/building-blocks/native';
+import { type Colors, contrast } from '@holroyd/building-blocks/native';
 import { namesLine } from '../PostCard';
 
 const { dadSide } = FIXTURE.circles;
@@ -34,8 +35,8 @@ const PREFS = (u: string) => `hearth.prefs.v1.${u}`;
 const HOUR = 3600e3;
 const slow = { timeout: 4000 };
 const GREETING = /^Good (morning|afternoon|evening), Grandma Jo$/;
-const light = (): Colors => paletteFor(Platform.OS as 'ios', false);
-const dark = (): Colors => paletteFor(Platform.OS as 'ios', true);
+const light = (): Colors => sagePal(false);
+const dark = (): Colors => sagePal(true);
 const SAME = 'Your comment goes to the same people.';
 
 type Inst = ReturnType<typeof screen.getByTestId>;

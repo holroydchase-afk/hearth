@@ -12,6 +12,7 @@
 //     text input fields (reply field, Share caption), and reaction / tinted capsules (buttons, chips, the "who can see" people, chat bubbles).
 //   - In source, c.surface / c.fill appear only inside the allowlisted components below. The Settings-style section
 //     lives in a kit component named `GroupedSection` (Card turns plain), used only by the More settings screens.
+import { sagePal } from '../../test/sagePal';
 import { fireEvent, screen, within } from '@testing-library/react-native';
 import fs from 'fs';
 import path from 'path';
@@ -22,7 +23,7 @@ import { memoryKV } from '../../platform/kv';
 import { seedPost } from '../../test/seed';
 import { FeedScreen, GalleryScreen, MoreScreen } from '../../test/redesignScreens';
 import { renderApp } from '../../test/renderApp';
-import { type Colors, GroupedSection, paletteFor } from '@holroyd/building-blocks/native';
+import { type Colors, GroupedSection } from '@holroyd/building-blocks/native';
 import { HelpScreen } from '../HelpScreen';
 import { ShareScreen } from '../ShareScreen';
 import { HearthTabBar } from '../TabBar';
@@ -34,7 +35,7 @@ const HOUR = 3600e3;
 const slow = { timeout: 5000 };
 const LOOKS = [false, true] as const;
 const lookName = (dark: boolean) => (dark ? 'dark' : 'light');
-const pal = (dark: boolean): Colors => paletteFor(Platform.OS as 'ios', dark);
+const pal = (dark: boolean): Colors => sagePal(dark);
 
 type Inst = ReturnType<typeof screen.getByTestId>;
 const flat = (s: unknown) =>

@@ -80,6 +80,7 @@
 //     "share-to", "share-to-faces", "share-to-names", "share-last", the "Last shared ..." line and the
 //     "Add photos first, ..." line (GUX-R1). The empty card's words are only "Add photos", "To:" and the stamp's.
 //   - Playwright SHARE-ST-27 (app/e2e-web/demo.spec.js) reads the same testIDs as data-testid on the web.
+import { sagePal } from '../../test/sagePal';
 import { fireEvent, screen, waitFor } from '@testing-library/react-native';
 import React from 'react';
 import { AccessibilityInfo, Animated, Dimensions, Image, Platform, StyleSheet, Text, TextInput } from 'react-native';
@@ -98,7 +99,7 @@ const flat = (s: unknown) =>
   (StyleSheet.flatten((typeof s === 'function' ? (s as (p: object) => unknown)({ pressed: false }) : s) as never) ??
     {}) as Record<string, unknown>;
 const isHost = (n: Inst) => typeof n.type === 'string';
-const pal = (dark: boolean) => paletteFor(Platform.OS as 'ios', dark);
+const pal = (dark: boolean) => sagePal(dark);
 function wordsIn(root: Inst): string {
   const parts: string[] = [];
   const walk = (c: unknown) => {

@@ -85,10 +85,10 @@ describe('BBT-13 fonts live in ui/fonts.ts', () => {
 describe('BBT-10 AppProvider feeds Building Blocks useTheme', () => {
   it('BBT-10 defaults: paper, light, standard text, no contrast, no reduce motion, fonts equal FONT', async () => {
     phone();
-    await renderApp(<BBProbe />, { user: 'chase', kv: kvFor(chase.id, {}) });
+    await renderApp(<BBProbe />, { user: 'chase', kv: kvFor(chase.id, { theme: undefined }) });
     await waitFor(() =>
       expect(bb()).toEqual({
-        theme: 'paper',
+        theme: 'paper', // SAGE-THEME: Sage reaches BB as a palette, so the theme name stays BB's default; sageTheme.test.ts checks the colors
         dark: false,
         easyView: false,
         highContrast: false,
@@ -157,11 +157,19 @@ describe('BBT-10 AppProvider feeds Building Blocks useTheme', () => {
     await renderApp(<BBProbe />, { user: 'chase', kv: kvFor(chase.id, { theme: 'kiwi' }) });
     await waitFor(() => expect(bb().theme).toBe('kiwi'));
   });
-  it('BBT-10 a non-owner is always paper, whatever their phone saved', async () => {
+  // SAGE-THEME-7: a non-owner gets the default (Sage, passed as the `palette`, so BB's theme name stays 'paper'), never the saved kiwi.
+  it('BBT-10 a non-owner always gets the default look (Sage), whatever their phone saved', async () => {
     phone();
-    await renderApp(<BBProbe />, { user: 'jo', kv: kvFor(jo.id, { theme: 'kiwi' }) });
-    await waitFor(() => expect(screen.getByTestId('bb-probe')).toBeTruthy());
-    expect(bb().theme).toBe('paper');
+    function BgProbe() {
+      return (
+        <Text testID="bg-probe" style={{ fontSize: 17 }}>
+          {useBBTheme().c.bg}
+        </Text>
+      );
+    }
+    await renderApp(<BgProbe />, { user: 'jo', kv: kvFor(jo.id, { theme: 'kiwi' }) });
+    await waitFor(() => expect(screen.getByTestId('bg-probe')).toBeTruthy());
+    expect(screen.getByTestId('bg-probe').props.children).toBe('#FBFCFA');
   });
 });
 

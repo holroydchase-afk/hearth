@@ -5,10 +5,11 @@
 // top bar; the top bar's right side is only Search and By date; Messages, Groups, Events, Easy view (was Bigger text), Light or
 // dark, Theme (RD-97, was Family color), Me and Help live in More. Members never see a group's name (DEC-49). Written first (Nov 15).
 // RD-10 (Gallery picked on open) is in redesignStart.test.tsx (it mocks expo-router). RD-12 on phones: RD-28 (manual).
+import { sagePal } from '../../test/sagePal';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
 import { SymbolView } from 'expo-symbols';
 import React from 'react';
-import { Platform, StyleSheet } from 'react-native';
+import { StyleSheet } from 'react-native';
 import { FakeBackend, FIXTURE } from '../../api/fake/FakeBackend';
 import type { Role } from '../../api/HearthApi';
 import { ChatClient, memoryStore } from '../../messenger/client';
@@ -16,7 +17,6 @@ import { seedPost } from '../../test/seed';
 import { FeedScreen, GalleryScreen, MoreScreen, greeting, titleMotion } from '../../test/redesignScreens';
 import { expectGrandparentSafe, renderApp, screenWords } from '../../test/renderApp';
 import { tapSearchField } from '../../test/galleryEntry';
-import { paletteFor } from '@holroyd/building-blocks/native';
 import { MeScreen } from '../MeScreen';
 import { HearthTabBar, TAB_ICONS, tabsFor } from '../TabBar';
 import { renderWithTheme } from '../../test/renderWithTheme';
@@ -29,7 +29,7 @@ const TabBar = HearthTabBar as unknown as React.ComponentType<{
   newMessages?: number;
 }>;
 const icons = TAB_ICONS as unknown as Record<string, { sf: string; md: string } | undefined>;
-const light = () => paletteFor(Platform.OS as 'ios', false);
+const light = () => sagePal(false);
 const flat = (s: unknown) =>
   (StyleSheet.flatten((typeof s === 'function' ? (s as (p: object) => unknown)({ pressed: false }) : s) as never) ??
     {}) as Record<string, unknown>;

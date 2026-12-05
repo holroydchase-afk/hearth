@@ -6,15 +6,16 @@ import type { Role } from '../api/HearthApi';
 import type { NotificationPrefs } from '../api/types';
 import type { KV } from '../platform/kv';
 import { SCREEN_LOOKS, type ScreenLook, THEME_NAMES, type ThemeName } from '@holroyd/building-blocks/native';
+import type { HearthThemeName } from '../ui/sageTheme';
 
 export type NotifyChoice = 'push' | 'evening' | 'sunday';
-/** look (DS-10): light or dark screen; 'system' follows the phone. theme (RD-97, RD-98, FRUIT-8): Paper or one of
- *  the nine fruits, picked by the family's owner and saved on the owner's phone only (phase 1). */
+/** look (DS-10): light or dark screen; 'system' follows the phone. theme (RD-97, RD-98, FRUIT-8, SAGE-THEME): Sage (the default), Paper or one
+ *  of the nine fruits, picked by the family's owner and saved on the owner's phone only (phase 1). */
 export interface Prefs {
   easyView: boolean;
   notify: NotifyChoice;
   look: ScreenLook;
-  theme: ThemeName;
+  theme: HearthThemeName;
 }
 
 /** What the server needs for each Help choice (AE-2, set_notification_prefs). */
@@ -30,13 +31,14 @@ const OLD_EASY_KEY = 'big' + 'Text';
 const key = (u: string) => `hearth.prefs.v1.${u}`;
 
 export function defaultPrefs(role: Role): Prefs {
-  return { easyView: role === 'viewer', notify: 'push', look: 'system', theme: 'paper' };
+  return { easyView: role === 'viewer', notify: 'push', look: 'system', theme: 'sage' };
 }
 
-/** RD-98: only the owner's saved theme counts; anything else (and the old `color` key, no longer read) is Paper. */
-function savedTheme(saved: unknown, role: Role): ThemeName {
-  if (role !== 'owner') return 'paper';
-  return THEME_NAMES.includes(saved as ThemeName) ? (saved as ThemeName) : 'paper';
+/** RD-98 / SAGE-THEME-1/7: only the owner's saved theme counts; anything else (a viewer or adult, nothing saved, an unknown
+ *  name, the old `color` key, no longer read) is Sage, the default. */
+function savedTheme(saved: unknown, role: Role): HearthThemeName {
+  if (role !== 'owner') return 'sage';
+  return saved === 'sage' || THEME_NAMES.includes(saved as ThemeName) ? (saved as HearthThemeName) : 'sage';
 }
 
 export async function loadPrefs(kv: KV, userId: string, role: Role): Promise<Prefs> {

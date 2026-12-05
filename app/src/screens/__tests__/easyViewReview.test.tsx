@@ -4,22 +4,23 @@
 // same radio rows as Light or dark (kit `Choice kind="radio"`): an accent check on the picked row, 48 pt+, and
 // aria-checked for the web build. GUX-R12: the Easy view block (title, line, On and Off) works from More
 // (EF-HE-4, Nov 24: no longer on Me). Written first (Nov 17).
+import { sagePal } from '../../test/sagePal';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react-native';
 import { SymbolView } from 'expo-symbols';
 import React from 'react';
-import { Platform, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { FIXTURE } from '../../api/fake/FakeBackend';
 import { memoryKV } from '../../platform/kv';
 import { MoreScreen } from '../../test/redesignScreens';
 import { renderApp } from '../../test/renderApp';
-import { Choice, paletteFor } from '@holroyd/building-blocks/native';
+import { Choice } from '@holroyd/building-blocks/native';
 import { HearthTabBar } from '../TabBar';
 
 type Inst = ReturnType<typeof screen.getByTestId>;
 const flat = (s: unknown) =>
   (StyleSheet.flatten((typeof s === 'function' ? (s as (p: object) => unknown)({ pressed: false }) : s) as never) ??
     {}) as Record<string, unknown>;
-const light = () => paletteFor(Platform.OS as 'ios', false);
+const light = () => sagePal(false);
 const slow = { timeout: 5000 };
 const LINE = 'Bigger words, and a word under each button at the bottom of the screen.';
 

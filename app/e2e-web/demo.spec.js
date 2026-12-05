@@ -318,13 +318,15 @@ test('DEMO-BAR Reset asks first: Keep changes nothing; Reset restores and says s
 // qa-tdd, Nov 23 (FRUIT-11, SPEC-REDESIGN 1l, DEC-80): now walks Paper plus all nine fruits; each fruit's page is the
 // JSON's `page` as rgb() (fixture copy of palettes-v2.json); Pomegranate light is rgb(251, 245, 233), replacing
 // RD-117's rgb(245, 234, 223). The last pick (Red cabbage) must survive the reload. Screenshots of all 10, light and dark.
-test('RD-102 RD-117 FRUIT-11 Paper by default; Chase picks each of the nine fruits, the last survives a reload; Grandma Jo stays Paper', async ({
+test('RD-102 RD-117 FRUIT-11 Sage by default, Paper stays a pick; Chase picks each of the nine fruits, the last survives a reload; Grandma Jo sees Sage', async ({
   page,
 }) => {
   const FRUIT = require('../src/ui/__tests__/fixtures/fruit-palettes.json');
   const toRgb = (h) => `rgb(${[1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)).join(', ')})`;
   const PAGE = {
     paper: { light: 'rgb(247, 247, 244)', dark: 'rgb(19, 18, 16)' },
+    // SAGE-THEME-1 (Dec 5): Sage is the default page for everyone.
+    sage: { light: 'rgb(251, 252, 250)', dark: 'rgb(15, 26, 20)' },
     ...Object.fromEntries(
       Object.entries(FRUIT).map(([k, v]) => [k, { light: toRgb(v.light.page), dark: toRgb(v.dark.page) }]),
     ),
@@ -333,7 +335,11 @@ test('RD-102 RD-117 FRUIT-11 Paper by default; Chase picks each of the nine frui
     avocado: { light: 'rgb(246, 245, 228)', dark: 'rgb(42, 36, 38)' },
     pomegranateLight: 'rgb(251, 245, 233)',
   });
-  const WORD = { paper: 'Paper (standard)', ...Object.fromEntries(Object.entries(FRUIT).map(([k, v]) => [k, v.name])) };
+  const WORD = {
+    paper: 'Paper',
+    sage: 'Sage',
+    ...Object.fromEntries(Object.entries(FRUIT).map(([k, v]) => [k, v.name])),
+  };
   const FRUITS = Object.keys(FRUIT);
   const LAST = FRUITS[FRUITS.length - 1];
   const shots = path.join(__dirname, '..', 'test-results', 'rd-102');
@@ -386,17 +392,21 @@ test('RD-102 RD-117 FRUIT-11 Paper by default; Chase picks each of the nine frui
     await resetDemo(page);
     await page.reload();
     await galleryLoaded(page);
-    // Light starts from a fresh demo (the default); dark follows light's last fruit, so it picks Paper back first.
+    // Light starts from a fresh demo (the default, Sage); dark follows light's last fruit, so it picks Sage back first.
     if (look === 'dark') {
-      await pick('paper');
+      await pick('sage');
       await toGallery();
     }
-    expect.soft({ look, gallery: await galleryBg() }).toEqual({ look, gallery: PAGE.paper[look] });
+    expect.soft({ look, gallery: await galleryBg() }).toEqual({ look, gallery: PAGE.sage[look] });
     const bar = await tabBar();
     expect
-      .soft({ look, painted: bar.painted, notPage: bar.bg !== PAGE.paper[look], top: bar.top })
+      .soft({ look, painted: bar.painted, notPage: bar.bg !== PAGE.sage[look], top: bar.top })
       .toEqual({ look, painted: true, notPage: true, top: '1px' });
-    await page.screenshot({ path: path.join(shots, `rd-102-paper-${look}.png`) });
+    await page.screenshot({ path: path.join(shots, `rd-102-sage-${look}.png`) });
+    // Paper stays a pick (SAGE-THEME-3).
+    await pick('paper');
+    await toGallery();
+    expect.soft({ look, paper: await galleryBg() }).toEqual({ look, paper: PAGE.paper[look] });
     for (const theme of FRUITS) {
       await pick(theme);
       await expect.poll(themeBg).toBe(PAGE[theme][look]);
@@ -410,14 +420,14 @@ test('RD-102 RD-117 FRUIT-11 Paper by default; Chase picks each of the nine frui
     expect.soft({ look, afterReload: await galleryBg() }).toEqual({ look, afterReload: PAGE[LAST][look] });
   }
 
-  // Grandma Jo stays Paper, with no Theme row.
+  // Grandma Jo sees the default, Sage (FRUIT-9 retired), with no Theme row.
   await page.emulateMedia({ colorScheme: 'light' });
   await details(page);
   await page.getByRole('button', { name: 'See it as Grandma Jo, the photos she sees' }).click();
   await details(page);
   await expect(page.getByText(/You're Grandma Jo/)).toBeVisible();
   await toGallery();
-  expect.soft({ jo: await galleryBg() }).toEqual({ jo: PAGE.paper.light });
+  expect.soft({ jo: await galleryBg() }).toEqual({ jo: PAGE.sage.light });
   await page.getByRole('tab', { name: /^More/ }).click();
   await expect(page.getByRole('heading', { name: 'More' })).toBeVisible();
   await expect(page.getByRole('button', { name: /^(Theme|Family color)(,|$)/ })).toHaveCount(0);
@@ -970,8 +980,9 @@ test("RD-80 RD-78 each person's Easy view pick is kept separately: Chase turns i
 test('RD-92 RD-94 Paper, photo shadows and the reaction pop in the demo, light and dark, with reduced motion', async ({
   page,
 }) => {
-  const PAPER = 'rgb(247, 247, 244)';
-  const WARM_BLACK = 'rgb(19, 18, 16)';
+  // SAGE-THEME-1 (Dec 5): the default page is Sage's (these names stay from DEC-68).
+  const PAPER = 'rgb(251, 252, 250)';
+  const WARM_BLACK = 'rgb(15, 26, 20)';
   const shots = path.join(__dirname, '..', 'test-results', 'rd-92');
   // The page behind the app (the demo frame, the app root, body, html; the browser's white if none) and the Gallery
   // backing (the first painted ancestor of the grid).
@@ -1120,7 +1131,7 @@ test('RD-117 RD-116 Avocado (Hass) light and dark; a picked ❤️ is a 2 px acc
     pomegranate: 'rgb(179, 18, 47)',
     avocadoDark: 'rgb(126, 214, 155)',
   };
-  const WORD = { paper: 'Paper (standard)', avocado: 'Avocado', pomegranate: 'Pomegranate' };
+  const WORD = { paper: 'Paper', avocado: 'Avocado', pomegranate: 'Pomegranate' };
   const shots = path.join(__dirname, '..', 'test-results', 'rd-117');
   const pick = async (theme) => {
     // T28: tapping the heart can scroll Feed and shrink the glass bar (RD-110); a tap on the shrunk oval

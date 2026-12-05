@@ -10,10 +10,11 @@
 //   - The post's options sheet keeps testID `more-<postId>`.
 // Assumption to confirm (grandparent-ux): the card's names line leaves out "You" (the reviewer's example
 // "Alex, Grandma Jo and 2 more can see this."); up to 3 others are all named, past 3 the first two and "N more".
+import { sagePal } from '../../test/sagePal';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react-native';
 import { SymbolView } from 'expo-symbols';
 import React from 'react';
-import { Platform, StyleSheet, Text } from 'react-native';
+import { StyleSheet, Text } from 'react-native';
 import { FIXTURE, FakeBackend } from '../../api/fake/FakeBackend';
 import { demoTip } from '../../demo/DemoTip';
 import { memoryKV } from '../../platform/kv';
@@ -28,7 +29,7 @@ import { ShareScreen } from '../ShareScreen';
 
 const { dadSide, everyone } = FIXTURE.circles;
 const { jo } = FIXTURE.users;
-const light = () => paletteFor(Platform.OS as 'ios', false);
+const light = () => sagePal(false);
 const KEY = (u: string) => `hearth.lastSeen.v1.${u}`;
 const HOUR = 3600e3;
 const slow = { timeout: 5000 };
@@ -54,8 +55,22 @@ function wordsIn(root: Inst): string {
 const TRANSPARENT = /^(transparent|rgba\(\s*\d+,\s*\d+,\s*\d+,\s*0\s*\))$/;
 const noColor = (v: unknown) => v === undefined || v === null || TRANSPARENT.test(String(v));
 /** A grey (or no color at all): red, green and blue within 8 of each other. */
+// SAGE-THEME: Sage's own greens (fill, soft tint, surface, line) are the default look, not a family colour, so they count as neutral.
+const SAGE_NEUTRAL = new Set(
+  [false, true]
+    .flatMap((d) => [
+      sagePal(d).fill,
+      sagePal(d).accentSoft,
+      sagePal(d).surface,
+      sagePal(d).line,
+      sagePal(d).photo,
+      sagePal(d).muted,
+    ])
+    .map((x) => x.toUpperCase()),
+);
 function neutral(v: unknown): boolean {
   if (noColor(v)) return true;
+  if (SAGE_NEUTRAL.has(String(v).toUpperCase())) return true;
   const s = String(v);
   let rgb: number[] | null = null;
   const hex = /^#([0-9a-f]{6})$/i.exec(s) ?? /^#([0-9a-f]{3})$/i.exec(s);

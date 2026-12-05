@@ -5,6 +5,7 @@
 // first page of 20 that Gallery has loaded.
 // EF-HE-1, 2, 5, 6 (SPEC-EVAL-FIXES section 1): written red before the fix. The ff4543e EF-HE-1 guard ("Open the chat …"
 // spoken, "Open" shown) is superseded by EF-HE-1-AC1/AC2: the button shows and speaks the same distinct words.
+import { sagePal } from '../../test/sagePal';
 import { fireEvent, render, screen, within } from '@testing-library/react-native';
 import { SymbolView } from 'expo-symbols';
 import React from 'react';
@@ -133,7 +134,7 @@ describe('EF-HE-2 radio rings', () => {
     );
     const radios = await screen.findAllByRole('radio');
     expect(radios.length).toBe(5); // On, Off; Same as my phone, Light screen, Dark screen
-    const c = paletteFor(os, false);
+    const c = sagePal(false);
     const seen = radios.map((r) => {
       const sym = symOf(r);
       return {
@@ -223,7 +224,7 @@ describe('EF-HE-5 Your groups', () => {
   it('EF-HE-5-AC2 (STATES-17: New group is a tinted capsule now, DS-9) no filled accent button on Groups; Rename stays secondary', async () => {
     await renderApp(<GroupsScreen />, { user: 'chase' });
     await screen.findByRole('button', { name: 'New group' });
-    const c = paletteFor(os, false);
+    const c = sagePal(false);
     const bg = (b: Node) =>
       StyleSheet.flatten(typeof b.props.style === 'function' ? b.props.style({ pressed: false }) : b.props.style)
         ?.backgroundColor;

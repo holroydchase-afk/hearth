@@ -19,6 +19,7 @@
 //     the save doesn't wait for the animation; a second tap never counts twice.
 //   - RD-90: Reduce Motion on, no scale (an opacity fade ≤ 200 ms, or nothing).
 //   - RD-91: no weekday or date line on Gallery; the greeting is the first text.
+import { sagePal } from '../../test/sagePal';
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react-native';
 import fs from 'fs';
 import path from 'path';
@@ -205,7 +206,7 @@ async function feedWithPhotos(dark: boolean, photos = 2) {
 // ---------- RD-87 ----------
 describe('RD-87 every page backing is Paper (c.bg)', () => {
   for (const dark of [false, true]) {
-    const want = dark ? '#131210' : '#F7F7F4';
+    const want = sagePal(dark).bg.toUpperCase(); // SAGE-THEME: the default page (was Paper #F7F7F4 / #131210)
     const screens: Array<[string, () => Promise<void>]> = [
       [
         'Gallery',

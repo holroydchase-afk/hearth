@@ -18,6 +18,7 @@
 //     space above that line's words is 12 pt in both views, counted as: the words' container gap + the line's
 //     marginTop + paddingTop + any room its 48 pt target leaves above the words (half the slack when centered,
 //     all of it at the bottom).
+import { sagePal } from '../../test/sagePal';
 import { fireEvent, screen, within } from '@testing-library/react-native';
 import React from 'react';
 import { Platform, StyleSheet } from 'react-native';
@@ -26,7 +27,7 @@ import { memoryKV } from '../../platform/kv';
 import { seedPost } from '../../test/seed';
 import { FeedScreen } from '../../test/redesignScreens';
 import { renderApp } from '../../test/renderApp';
-import { type Colors, paletteFor } from '@holroyd/building-blocks/native';
+import { type Colors } from '@holroyd/building-blocks/native';
 
 const { dadSide, momSide } = FIXTURE.circles;
 const SEEN = (u: string) => `hearth.lastSeen.v1.${u}`;
@@ -34,7 +35,7 @@ const PREFS = (u: string) => `hearth.prefs.v1.${u}`;
 const HOUR = 3600e3;
 const slow = { timeout: 4000 };
 const GROUP = /Grandparents|Dad's side|Mom's side/;
-const light = (os: string = Platform.OS): Colors => paletteFor(os as 'ios', false);
+const light = (_os?: string): Colors => sagePal(false);
 
 type Inst = ReturnType<typeof screen.getByTestId>;
 const flat = (s: unknown) =>

@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Chase Holroyd
 // STATES-15..19 (SPEC-STATES, intake #208): Groups says "failed" apart from "none", and "New group" is a tinted capsule.
+import { sagePal } from '../../test/sagePal';
 import { fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { StyleSheet } from 'react-native';
 import React from 'react';
 import { FakeBackend } from '../../api/fake/FakeBackend';
 import type { Circle } from '../../api/types';
-import { paletteFor } from '@holroyd/building-blocks/native';
 import { expectGrandparentSafe, renderApp } from '../../test/renderApp';
 import { apiFor, offline } from '../../test/states';
 import { GroupsScreen } from '../GroupsScreen';
@@ -75,17 +75,13 @@ describe('STATES-17 "New group" is a tinted capsule', () => {
     await renderApp(<GroupsScreen />, { user: 'chase' });
     await screen.findByRole('button', { name: 'New group' });
     const s = bg('New group');
-    const accents = [
-      paletteFor('ios', false).accent,
-      paletteFor('android', false).accent,
-      paletteFor('ios', true).accent,
-    ];
+    const accents = [sagePal(false).accent, sagePal(false).accent, sagePal(true).accent];
     expect(accents).not.toContain(s.backgroundColor);
     expect([
-      paletteFor('ios', false).accentSoft,
-      paletteFor('android', false).accentSoft,
-      paletteFor('ios', true).accentSoft,
-      paletteFor('android', true).accentSoft,
+      sagePal(false).accentSoft,
+      sagePal(false).accentSoft,
+      sagePal(true).accentSoft,
+      sagePal(true).accentSoft,
     ]).toContain(s.backgroundColor);
     expect(s.alignSelf).toBe('flex-start');
     expect(Number(s.minHeight)).toBeGreaterThanOrEqual(48);
@@ -99,7 +95,7 @@ describe('STATES-17 "New group" is a tinted capsule', () => {
     expect(screen.queryByRole('button', { name: 'New group' })).toBeNull();
     expect(screen.getAllByRole('button', { name: /^Make a group$/ })).toHaveLength(1);
     const s = bg('Make a group');
-    expect(paletteFor('ios', false).accent).not.toBe(s.backgroundColor);
+    expect(sagePal(false).accent).not.toBe(s.backgroundColor);
   });
 });
 
