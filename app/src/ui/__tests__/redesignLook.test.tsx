@@ -205,7 +205,10 @@ describe('RD 1a the look: black and white with one accent', () => {
       const base = pf('ios', dark, 'paper');
       for (const n of CHOICES) {
         const c = pf('ios', dark, n);
-        for (const k of ['safe', 'danger', 'onDanger', 'scrim'] as const)
+        // BB bump (85e42c9): dark danger is nudged per theme to keep black words on it at 4.5:1; light stays shared.
+        for (const k of (dark ? ['safe', 'onDanger', 'scrim'] : ['safe', 'danger', 'onDanger', 'scrim']) as (
+          'safe' | 'danger' | 'onDanger' | 'scrim'
+        )[])
           expect({ n, dark, k, v: c[k] }).toEqual({ n, dark, k, v: base[k] });
       }
     }

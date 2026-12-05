@@ -129,7 +129,7 @@ describe('DEMO-BAR studio demo bar', () => {
     const { be, reload } = await setup();
     fireEvent.press(toggle(false));
     expect(screen.getByText("You're Graham, a parent.")).toBeTruthy();
-    fireEvent.press(screen.getByRole('button', { name: 'See the photos as Grandma Jo sees them' }));
+    fireEvent.press(screen.getByRole('button', { name: 'See it as Grandma Jo, the photos she sees' }));
     expect(be.state.appSession).toBe(FIXTURE.users.jo.id);
     expect(reload).toHaveBeenCalledTimes(1);
     screen.unmount();

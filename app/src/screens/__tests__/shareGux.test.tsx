@@ -45,8 +45,9 @@ const tiles = () =>
   ) as Inst[];
 const tile = (name: string) => screen.getByLabelText(new RegExp(`^${esc(name)}, \\d+ (person|people), (not )?picked$`));
 /** Columns from a tile's width (or flexBasis) as a share of its row, on the tile or one of its two wrappers. */
+// BB bump: the tile sits in a width wrapper one layer further out than before, so the search goes up to 8 parents.
 const across = (t: Inst) => {
-  for (let n: Inst | null = t, i = 0; n && i < 3; n = n.parent, i++) {
+  for (let n: Inst | null = t, i = 0; n && i < 8; n = n.parent, i++) {
     const s = flat(n.props.style);
     const w = s.width ?? s.flexBasis;
     if (typeof w === 'string' && w.endsWith('%')) return Math.floor(100 / parseFloat(w) + 0.05);

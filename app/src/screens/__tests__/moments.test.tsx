@@ -56,7 +56,7 @@ describe('MOMENT: one compact card per upload', () => {
     fireEvent.press(within(card).getByRole('button', { name: /^Open photo 4 of 9 full screen, and 5 more(,|$)/ }));
     expect(nav.openViewer).toHaveBeenCalledWith(id, 3);
     // no in-card swiping and no "1 of 9" buttons: the viewer has Back and Next
-    expect(within(card).queryByRole('button', { name: 'Next photo' })).toBeNull();
+    expect(within(card).queryByRole('button', { name: 'Next ▶, next photo' })).toBeNull();
     expect(within(card).queryByText('1 of 9')).toBeNull();
   });
 

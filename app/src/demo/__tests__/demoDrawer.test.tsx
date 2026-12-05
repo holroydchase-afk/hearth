@@ -18,8 +18,12 @@ jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
 let mockBar = false;
 jest.mock('../flags', () => ({
   __esModule: true,
-  get DEMO_MODE() { return true; },
-  get DEMO_BAR() { return mockBar; },
+  get DEMO_MODE() {
+    return true;
+  },
+  get DEMO_BAR() {
+    return mockBar;
+  },
 }));
 
 // The jest-expo native environment has no DOM: give the drawer the little it uses (window and document events,
@@ -29,10 +33,25 @@ const g = globalThis as unknown as Record<string, unknown>;
 const saved = { window: g.window, document: g.document };
 function installDom() {
   const win = new EventTarget();
-  const doc = Object.assign(new EventTarget(), { documentElement: { dataset: {} as Record<string, string | undefined> }, activeElement: null });
-  g.window = Object.assign(win, { addEventListener: win.addEventListener.bind(win), removeEventListener: win.removeEventListener.bind(win), dispatchEvent: win.dispatchEvent.bind(win) });
+  const doc = Object.assign(new EventTarget(), {
+    documentElement: { dataset: {} as Record<string, string | undefined> },
+    activeElement: null,
+  });
+  g.window = Object.assign(win, {
+    addEventListener: win.addEventListener.bind(win),
+    removeEventListener: win.removeEventListener.bind(win),
+    dispatchEvent: win.dispatchEvent.bind(win),
+  });
   g.document = doc;
-  g.CustomEvent = g.CustomEvent ?? class extends Event { detail: unknown; constructor(t: string, i?: { detail?: unknown }) { super(t); this.detail = i?.detail; } };
+  g.CustomEvent =
+    g.CustomEvent ??
+    class extends Event {
+      detail: unknown;
+      constructor(t: string, i?: { detail?: unknown }) {
+        super(t);
+        this.detail = i?.detail;
+      }
+    };
 }
 beforeEach(() => {
   installDom();
@@ -50,10 +69,19 @@ afterEach(() => {
 // RNTL's getByRole skips a View that isn't `accessible`; the web sheet is a named dialog, so check its props.
 const isDialog = () => {
   const s = screen.getByTestId('demo-drawer-sheet');
-  return (s.props.role ?? s.props.accessibilityRole) === 'dialog' && (s.props['aria-label'] ?? s.props.accessibilityLabel) === 'Demo info';
+  return (
+    (s.props.role ?? s.props.accessibilityRole) === 'dialog' &&
+    (s.props['aria-label'] ?? s.props.accessibilityLabel) === 'Demo info'
+  );
 };
-const esc = () => act(() => { document.dispatchEvent(Object.assign(new Event('keydown'), { key: 'Escape' })); });
-const toggle = () => act(() => { window.dispatchEvent(new Event('hearth-demo-drawer')); });
+const esc = () =>
+  act(() => {
+    document.dispatchEvent(Object.assign(new Event('keydown'), { key: 'Escape' }));
+  });
+const toggle = () =>
+  act(() => {
+    window.dispatchEvent(new Event('hearth-demo-drawer'));
+  });
 const states = () => {
   const seen: boolean[] = [];
   const on = (e: Event) => seen.push((e as CustomEvent<{ open: boolean }>).detail.open);
@@ -105,7 +133,7 @@ describe('DEMO-DRAWER-1 the drawer component and its event contract', () => {
     expect(isDialog()).toBe(true);
     expect(screen.getByText(/This is the real Hearth, running on made-up sample data/)).toBeTruthy();
     expect(screen.getByText(PHOTO_CREDIT)).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'See the photos as Grandma Jo sees them' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'See it as Grandma Jo, the photos she sees' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Reset demo' })).toBeTruthy();
     fireEvent.press(screen.getByRole('link', { name: 'Back to the Hearth case study' }));
     expect(p.open).toHaveBeenCalledWith(PORTFOLIO_URL);
@@ -124,7 +152,10 @@ describe('DEMO-DRAWER-1 the drawer component and its event contract', () => {
     drawer();
     toggle();
     const done = screen.getByRole('button', { name: 'Done' });
-    const flat = Object.assign({}, ...[([] as unknown[]).concat(done.props.style ?? [])].flat(3)) as { minHeight?: number; height?: number };
+    const flat = Object.assign({}, ...[([] as unknown[]).concat(done.props.style ?? [])].flat(3)) as {
+      minHeight?: number;
+      height?: number;
+    };
     expect(flat.minHeight ?? flat.height ?? 0).toBeGreaterThanOrEqual(48);
     fireEvent.press(done);
     expect(screen.queryByTestId('demo-drawer-sheet')).toBeNull();
@@ -150,7 +181,14 @@ describe('DEMO-DRAWER-1 the drawer component and its event contract', () => {
   });
 
   it('DEMO-DRAWER-10 stops listening when unmounted', () => {
-    const { unmount } = render(<DemoDrawer be={FakeBackend.withFixture({ joIsMember: true })} reload={jest.fn()} startOver={jest.fn()} open={jest.fn()} />);
+    const { unmount } = render(
+      <DemoDrawer
+        be={FakeBackend.withFixture({ joIsMember: true })}
+        reload={jest.fn()}
+        startOver={jest.fn()}
+        open={jest.fn()}
+      />,
+    );
     unmount();
     const s = states();
     toggle();
@@ -165,7 +203,11 @@ describe('DEMO-DRAWER-11 DemoChrome mounts it only for the public build', () => 
     mockWidth = w;
     (globalThis as { __hearthFake?: unknown }).__hearthFake = FakeBackend.withFixture({ joIsMember: true });
     const { DemoChrome } = require('../DemoChrome');
-    return render(<DemoChrome><Text>the app</Text></DemoChrome>);
+    return render(
+      <DemoChrome>
+        <Text>the app</Text>
+      </DemoChrome>,
+    );
   };
 
   it.each([390, 1280])('DEMO-DRAWER-11 flag off at %i px: the event opens the drawer and the app still shows', (w) => {

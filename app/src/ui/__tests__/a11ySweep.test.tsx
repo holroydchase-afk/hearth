@@ -33,16 +33,22 @@ describe('A11Y sweep', () => {
   });
 
   it('A11Y-3: a switch that is Off still shows its track at 3:1 or better (WCAG 1.4.11), in light and dark', () => {
-    renderWithTheme(
-      <Choice kind="switch" label="Bigger text" title="Bigger text" checked={false} onPress={() => {}} />,
-    );
-    expect(screen.UNSAFE_getByType(Switch).props.trackColor).toEqual({
-      true: paletteFor('web', false).accent,
-      false: paletteFor('web', false).muted,
-    });
+    // BB bump (85e42c9): the track is no longer pinned to c.muted; BB lifts it until it reaches 3:1 against the page and
+    // the thumb (WCAG 1.4.11). Same rule, asserted on what is rendered, in light and dark.
     for (const dark of [false, true]) {
       const c = paletteFor('web', dark);
-      expect(contrast(c.muted, c.surface)).toBeGreaterThanOrEqual(3);
+      const { unmount } = renderWithTheme(
+        <Choice kind="switch" label="Bigger text" title="Bigger text" checked={false} onPress={() => {}} />,
+        { os: 'web', dark },
+      );
+      const sw = screen.UNSAFE_getByType(Switch).props as {
+        trackColor: { true: string; false: string };
+        thumbColor: string;
+      };
+      expect(contrast(sw.trackColor.false, c.bg)).toBeGreaterThanOrEqual(3);
+      expect(contrast(sw.trackColor.false, sw.thumbColor)).toBeGreaterThanOrEqual(3);
+      expect(contrast(sw.trackColor.true, c.bg)).toBeGreaterThanOrEqual(3);
+      unmount();
     }
   });
 });

@@ -50,7 +50,7 @@ describe('STATES-10 "Pick a year" years load fails', () => {
     expect(screen.queryByText('No photos yet.')).toBeNull();
     fireEvent.press(screen.getByRole('button', { name: 'Try again' }));
     await waitFor(() => expect(spy).toHaveBeenCalledTimes(2));
-    expect(await screen.findByRole('button', { name: /^See 2023/ })).toBeTruthy();
+    expect(await screen.findByRole('button', { name: /^2023 · / })).toBeTruthy();
   });
 });
 

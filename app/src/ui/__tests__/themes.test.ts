@@ -173,15 +173,17 @@ describe('RD-95 RD-111 RD-112 Avocado', () => {
       });
 
       // qa-tdd, Nov 23: dangerText left this shared set (FRUIT-5: non-Paper dark themes use #FF6961).
-      it(`RD-95 ${name} ${mode}: status colors (safe, danger, onDanger, scrim) are Paper's`, () => {
+      // BB bump (85e42c9): dark danger fill is nudged per theme so its words keep 4.5:1; light danger stays Paper's.
+      it(`RD-95 ${name} ${mode}: status colors (safe, onDanger, scrim) are Paper's; danger is Paper's, or nudged only in dark with onDanger kept at 4.5:1`, () => {
         const c = pal(dark, name);
         const p = pal(dark, 'paper');
-        expect({ safe: c.safe, danger: c.danger, onDanger: c.onDanger, scrim: c.scrim }).toEqual({
+        expect({ safe: c.safe, onDanger: c.onDanger, scrim: c.scrim }).toEqual({
           safe: p.safe,
-          danger: p.danger,
           onDanger: p.onDanger,
           scrim: p.scrim,
         });
+        if (!dark) expect(c.danger).toBe(p.danger);
+        expect(contrast(c.onDanger, c.danger)).toBeGreaterThanOrEqual(4.5);
       });
     }
   }

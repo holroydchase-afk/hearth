@@ -49,7 +49,7 @@ function EarlierCard({ g, onOpen }: { g: EarlierGroup; onOpen: () => void }) {
       <Txt>{`${g.authorName} added ${g.photoCount === 1 ? '1 older photo' : `${g.photoCount} older photos`} from ${monthSpan(g.fromAt, g.openAt)}.`}</Txt>
       <Button
         variant="secondary"
-        label={`See ${g.authorName}'s older photos by date`}
+        label={`See them: ${g.authorName}'s older photos by date`}
         text="See them"
         onPress={onOpen}
       />

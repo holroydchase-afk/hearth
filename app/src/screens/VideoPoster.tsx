@@ -120,7 +120,7 @@ export function VideoPoster({
         {picked ? (
           <Button
             variant="secondary"
-            label="Play video with sound"
+            label="Play with sound, this video"
             text="Play with sound"
             icon={SOUND_ICON}
             onPress={() => openFull(true)}

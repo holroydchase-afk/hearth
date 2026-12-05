@@ -175,7 +175,7 @@ describe('BBT-18 no new dependency', () => {
     expect(strip(pkg.dependencies)).toEqual(strip(old.dependencies));
     expect(strip(pkg.devDependencies)).toEqual(strip(old.devDependencies));
     const { ['@holroyd/building-blocks']: pin } = pkg.dependencies;
-    expect(pin).toContain('#6b8c07f');
+    expect(pin).toContain('#85e42c9');
     const others = (d: Record<string, string> = {}) =>
       Object.entries(d).filter(([k]) => k !== '@holroyd/building-blocks');
     expect(others(pkg.dependencies)).toEqual(others(old.dependencies));
