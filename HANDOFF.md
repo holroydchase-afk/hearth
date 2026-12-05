@@ -11,6 +11,10 @@ blockers:
   - none. Nov 25 deploy done: migrations 0026-0034 and sign-media live; notify, cron and sign-in templates untouched (deploy.sh stops after migrations when functions/.env is comment-only)
 -->
 
+## Dec 5: the demo shows New for you on every visit (DEMO-NEW-5, Chase's "Yes, reset each visit")
+- Cause: the app saves "last visit = now" once a visit loads, so a reload or return showed no New for you (DEC-58 behaviour, copied by the demo). Demo only: each returning load now puts the pretend last visit back just before Eliza's newest post (`resetDemoLastVisit`, fakeRuntime). Real app untouched.
+- Checked: jest 3x (3096), demo e2e 99 passed, local returning visitor at 390 and 1280 (fresh, return, return). Waits on Chase's merge word (DEC-48), then live check.
+
 ## Nov 30: live-check DEMO-5 allows the portfolio page's root-relative links (test only)
 - **Done:** demo-site's `live-check` had failed since Nov 29 on DEMO-5 because the live page now carries the portfolio nav (`/`, `/#cases`, `/building.html`, `/agents.html`, `/resume.html`, `/#contact`) and the test only allowed `/hearth/` or full chaseholroyd.com URLs. New `app/e2e-web/siteLinks.js` (`isSiteLink`) allows same-site root-relative paths, the demo's own base and full https chaseholroyd.com URLs; it rejects `//host`, `http:`, `mailto:`, `javascript:` and look-alike hosts. Unit test `app/src/__tests__/siteLinks.test.ts` (DEMO-LINKS-1, red first). Nothing in the app changed.
 
