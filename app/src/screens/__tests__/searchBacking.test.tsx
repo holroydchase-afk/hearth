@@ -8,13 +8,12 @@
 import { sagePal } from '../../test/sagePal';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 import React from 'react';
-import { Platform, StyleSheet } from 'react-native';
+import { StyleSheet } from 'react-native';
 import { FakeBackend, FIXTURE } from '../../api/fake/FakeBackend';
 import { memoryKV } from '../../platform/kv';
 import { seedPost } from '../../test/seed';
 import { GalleryScreen } from '../../test/redesignScreens';
 import { renderApp } from '../../test/renderApp';
-import { paletteFor } from '@holroyd/building-blocks/native';
 
 type Inst = ReturnType<typeof screen.getByTestId>;
 const flat = (s: unknown) => (StyleSheet.flatten(s as never) ?? {}) as Record<string, number | string | undefined>;

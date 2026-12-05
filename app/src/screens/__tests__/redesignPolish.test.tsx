@@ -14,7 +14,7 @@ import { sagePal } from '../../test/sagePal';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react-native';
 import { SymbolView } from 'expo-symbols';
 import React from 'react';
-import { Platform, StyleSheet, Text } from 'react-native';
+import { StyleSheet, Text } from 'react-native';
 import { FIXTURE, FakeBackend } from '../../api/fake/FakeBackend';
 import { demoTip } from '../../demo/DemoTip';
 import { memoryKV } from '../../platform/kv';

@@ -19,13 +19,13 @@ import { sagePal } from '../../test/sagePal';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react-native';
 import { SymbolView } from 'expo-symbols';
 import React from 'react';
-import { Platform, StyleSheet, Text, TextInput } from 'react-native';
+import { StyleSheet, Text, TextInput } from 'react-native';
 import { FIXTURE, FakeBackend } from '../../api/fake/FakeBackend';
 import { memoryKV } from '../../platform/kv';
 import { seedPost } from '../../test/seed';
 import { GalleryScreen } from '../../test/redesignScreens';
 import { renderApp } from '../../test/renderApp';
-import { Field, paletteFor } from '@holroyd/building-blocks/native';
+import { Field } from '@holroyd/building-blocks/native';
 import { PhotosScreen } from '../PhotosScreen';
 import { HearthTabBar, type TabName } from '../TabBar';
 

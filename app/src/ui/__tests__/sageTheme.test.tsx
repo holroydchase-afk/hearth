@@ -179,10 +179,10 @@ describe('SAGE-THEME-2 Paper is unchanged', () => {
 
 describe('SAGE-THEME-4 Easy view in Sage keeps 17 pt text and 48 pt targets', () => {
   it.each([false, true])('every text style is 17 or more with Easy view on (dark=%s), on the Sage palette', (dark) => {
-    let seen: Record<string, number> = {};
+    const report = jest.fn<void, [Record<string, number>]>();
     function Sizes() {
       const t = useTheme();
-      seen = Object.fromEntries(TEXT_STYLES.map((n) => [n, Number(t.text(n).fontSize)]));
+      report(Object.fromEntries(TEXT_STYLES.map((n) => [n, Number(t.text(n).fontSize)])));
       return <Text style={{ fontSize: 17 }}>x</Text>;
     }
     render(
@@ -190,13 +190,14 @@ describe('SAGE-THEME-4 Easy view in Sage keeps 17 pt text and 48 pt targets', ()
         <Sizes />
       </ThemeProvider>,
     );
+    const seen = report.mock.calls[report.mock.calls.length - 1]?.[0] ?? {};
     expect(Object.entries(seen).filter(([, v]) => !(v >= 17))).toEqual([]);
     expect(Object.keys(seen).length).toBeGreaterThan(5);
   });
   it('Hearth Easy view target is 48 pt on the Sage palette', () => {
-    let min = 0;
+    const report = jest.fn<void, [number]>();
     function M() {
-      min = useTheme().minTarget;
+      report(useTheme().minTarget);
       return <Text style={{ fontSize: 17 }}>x</Text>;
     }
     render(
@@ -204,7 +205,7 @@ describe('SAGE-THEME-4 Easy view in Sage keeps 17 pt text and 48 pt targets', ()
         <M />
       </ThemeProvider>,
     );
-    expect(min).toBeGreaterThanOrEqual(48);
+    expect(report.mock.calls[report.mock.calls.length - 1]?.[0] ?? 0).toBeGreaterThanOrEqual(48);
   });
   it('More in Easy view, default theme: labelled 48 pt controls, every text 17+, and it is drawn in Sage', async () => {
     function Bg() {

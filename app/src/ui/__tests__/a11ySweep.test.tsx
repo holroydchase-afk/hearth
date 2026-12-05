@@ -6,7 +6,7 @@ import { screen } from '@testing-library/react-native';
 import { renderWithTheme } from '../../test/renderWithTheme';
 import React from 'react';
 import { Switch } from 'react-native';
-import { Choice, contrast, dialogRadius, paletteFor, RADIUS, SPACE, Txt } from '@holroyd/building-blocks/native';
+import { Choice, contrast, dialogRadius, RADIUS, SPACE, Txt } from '@holroyd/building-blocks/native';
 
 describe('A11Y sweep', () => {
   it('A11Y-1: the screen title is the only level-1 heading; card and section titles are level 2', () => {

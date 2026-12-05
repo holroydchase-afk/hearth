@@ -8,11 +8,11 @@
 import { sagePal } from '../../test/sagePal';
 import { fireEvent, screen, waitFor } from '@testing-library/react-native';
 import React from 'react';
-import { Dimensions, PixelRatio, Platform, ScrollView, StyleSheet, Text } from 'react-native';
+import { Dimensions, PixelRatio, ScrollView, StyleSheet, Text } from 'react-native';
 import { FIXTURE, FakeBackend } from '../../api/fake/FakeBackend';
 import { memoryKV, type KV } from '../../platform/kv';
 import { renderApp, type FixtureUser } from '../../test/renderApp';
-import { contrast, paletteFor } from '@holroyd/building-blocks/native';
+import { contrast } from '@holroyd/building-blocks/native';
 import { ShareScreen } from '../ShareScreen';
 
 const mockWin = { width: 390, height: 800, scale: 3, fontScale: 1 };

@@ -27,7 +27,7 @@ import { memoryKV } from '../../platform/kv';
 import { seedPost } from '../../test/seed';
 import { FeedScreen } from '../../test/redesignScreens';
 import { renderApp } from '../../test/renderApp';
-import { type Colors, paletteFor } from '@holroyd/building-blocks/native';
+import { type Colors } from '@holroyd/building-blocks/native';
 
 const { dadSide, momSide } = FIXTURE.circles;
 const SEEN = (u: string) => `hearth.lastSeen.v1.${u}`;
@@ -35,7 +35,7 @@ const PREFS = (u: string) => `hearth.prefs.v1.${u}`;
 const HOUR = 3600e3;
 const slow = { timeout: 4000 };
 const GROUP = /Grandparents|Dad's side|Mom's side/;
-const light = (os: string = Platform.OS): Colors => sagePal(false);
+const light = (_os?: string): Colors => sagePal(false);
 
 type Inst = ReturnType<typeof screen.getByTestId>;
 const flat = (s: unknown) =>

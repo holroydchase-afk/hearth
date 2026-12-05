@@ -19,13 +19,13 @@
 import { sagePal } from '../../test/sagePal';
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react-native';
 import React from 'react';
-import { Modal, Platform, StyleSheet, Text } from 'react-native';
+import { Modal, StyleSheet, Text } from 'react-native';
 import { FIXTURE, FakeBackend } from '../../api/fake/FakeBackend';
 import { memoryKV } from '../../platform/kv';
 import { seedPost } from '../../test/seed';
 import { FeedScreen, GalleryScreen } from '../../test/redesignScreens';
 import { renderApp } from '../../test/renderApp';
-import { type Colors, contrast, paletteFor } from '@holroyd/building-blocks/native';
+import { type Colors, contrast } from '@holroyd/building-blocks/native';
 import { namesLine } from '../PostCard';
 
 const { dadSide } = FIXTURE.circles;

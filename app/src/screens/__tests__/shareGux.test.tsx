@@ -10,12 +10,11 @@
 import { sagePal } from '../../test/sagePal';
 import { fireEvent, screen, waitFor } from '@testing-library/react-native';
 import React from 'react';
-import { Dimensions, PixelRatio, Platform, StyleSheet, Text, TextInput } from 'react-native';
+import { Dimensions, PixelRatio, StyleSheet, Text, TextInput } from 'react-native';
 import { FIXTURE, FakeBackend } from '../../api/fake/FakeBackend';
 import type { Circle } from '../../api/types';
 import { memoryKV, type KV } from '../../platform/kv';
 import { renderApp } from '../../test/renderApp';
-import { paletteFor } from '@holroyd/building-blocks/native';
 import { ShareScreen } from '../ShareScreen';
 
 const mockWin = { width: 750, height: 1334, scale: 2, fontScale: 1 };

@@ -8,12 +8,12 @@ import { sagePal } from '../../test/sagePal';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react-native';
 import { SymbolView } from 'expo-symbols';
 import React from 'react';
-import { Platform, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { FIXTURE } from '../../api/fake/FakeBackend';
 import { memoryKV } from '../../platform/kv';
 import { MoreScreen } from '../../test/redesignScreens';
 import { renderApp } from '../../test/renderApp';
-import { Choice, paletteFor } from '@holroyd/building-blocks/native';
+import { Choice } from '@holroyd/building-blocks/native';
 import { HearthTabBar } from '../TabBar';
 
 type Inst = ReturnType<typeof screen.getByTestId>;

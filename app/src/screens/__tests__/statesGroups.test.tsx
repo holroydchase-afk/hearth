@@ -7,7 +7,6 @@ import { StyleSheet } from 'react-native';
 import React from 'react';
 import { FakeBackend } from '../../api/fake/FakeBackend';
 import type { Circle } from '../../api/types';
-import { paletteFor } from '@holroyd/building-blocks/native';
 import { expectGrandparentSafe, renderApp } from '../../test/renderApp';
 import { apiFor, offline } from '../../test/states';
 import { GroupsScreen } from '../GroupsScreen';

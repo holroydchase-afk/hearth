@@ -23,7 +23,7 @@ import { memoryKV } from '../../platform/kv';
 import { seedPost } from '../../test/seed';
 import { FeedScreen, GalleryScreen, MoreScreen } from '../../test/redesignScreens';
 import { renderApp } from '../../test/renderApp';
-import { type Colors, GroupedSection, paletteFor } from '@holroyd/building-blocks/native';
+import { type Colors, GroupedSection } from '@holroyd/building-blocks/native';
 import { HelpScreen } from '../HelpScreen';
 import { ShareScreen } from '../ShareScreen';
 import { HearthTabBar } from '../TabBar';

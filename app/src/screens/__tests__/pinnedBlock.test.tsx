@@ -9,12 +9,11 @@
 import { sagePal } from '../../test/sagePal';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 import React from 'react';
-import { Platform, StyleSheet } from 'react-native';
+import { StyleSheet } from 'react-native';
 import { FakeBackend } from '../../api/fake/FakeBackend';
 import { seedPost } from '../../test/seed';
 import { GalleryScreen } from '../../test/redesignScreens';
 import { renderApp } from '../../test/renderApp';
-import { paletteFor } from '@holroyd/building-blocks/native';
 
 type Inst = ReturnType<typeof screen.getByTestId>;
 const isHost = (n: Inst) => typeof n.type === 'string';
