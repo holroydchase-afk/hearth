@@ -35,6 +35,7 @@ import { HearthTabBar, type TabName } from '../TabBar';
 import { PhotosScreen } from '../PhotosScreen';
 import { ViewerScreen } from '../ViewerScreen';
 import { ThemeOverride } from '../../ui/hearthTheme';
+import { SAGE_PALETTE } from '../../ui/sageTheme';
 
 jest.mock('../../platform/haptics', () => ({ haptic: jest.fn() }));
 jest.mock('react-native-zoom-toolkit', () => require('../../test/mockZoomGallery').zoomToolkitMock, { virtual: true });
@@ -174,10 +175,11 @@ describe('HIG-4 / HIG-5 app.json', () => {
     { backgroundColor: string; dark?: { backgroundColor: string } },
   ];
 
-  it("HIG-4 the launch screen is Ember's own background, light and dark", () => {
-    expect(splash[1].backgroundColor).toBe(paletteFor('ios', false).bg);
-    expect(splash[1].dark?.backgroundColor).toBe(paletteFor('ios', true).bg);
-    expect(expo.android.adaptiveIcon.backgroundColor).toBe(paletteFor('android', false).bg);
+  // SAGE-THEME-9 (Dec 5): the default theme is Sage, so the launch screen and icon background are Sage's page.
+  it("HIG-4 the launch screen is the default theme's own background, light and dark", () => {
+    expect(splash[1].backgroundColor).toBe(SAGE_PALETTE.light.bg);
+    expect(splash[1].dark?.backgroundColor).toBe(SAGE_PALETTE.dark.bg);
+    expect(expo.android.adaptiveIcon.backgroundColor).toBe(SAGE_PALETTE.light.bg);
   });
 
   it('HIG-5 iPad turns every way; iPhone stays upright', () => {
