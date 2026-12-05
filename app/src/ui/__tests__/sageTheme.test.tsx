@@ -148,7 +148,7 @@ describe('SAGE-THEME-1/7 default and viewer rules', () => {
   const bg = () => String(screen.getByTestId('bg').props.children);
   it('SAGE-THEME-1 a new user (nothing saved) sees the Sage page, accent and ink in the app', async () => {
     await renderApp(<Bg />, { user: 'chase', kv: memoryKV() });
-    expect(bg()).toBe(`${LIGHT.page} ${LIGHT.accent} ${LIGHT.ink}`.replace(/^/, ''));
+    expect(bg()).toBe(`${LIGHT.page} ${LIGHT.accent} ${LIGHT.ink}`);
   });
   it('SAGE-THEME-7 a viewer (Grandma Jo) sees Sage, even with a fruit saved on her phone', async () => {
     const kv = memoryKV({
