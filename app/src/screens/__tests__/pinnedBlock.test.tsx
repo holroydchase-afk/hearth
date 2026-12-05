@@ -6,6 +6,7 @@
 // sits exactly on the search backing's bottom (its sticky offset is the backing's measured height: no gap, no
 // overlap), its backing spans the full screen width in c.bg, and RD-82's shade sits under the whole block (below the
 // month title when one is pinned). Written first (Nov 17). The real-scroll check is demo.spec.js RD-83.
+import { sagePal } from '../../test/sagePal';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 import React from 'react';
 import { Platform, StyleSheet } from 'react-native';
@@ -112,7 +113,7 @@ describe('RD-83 greeting, search bar and month title are one pinned block', () =
         gutter: 16,
       });
     }
-    expect(s.backgroundColor).toBe(paletteFor(Platform.OS as 'ios', false).bg);
+    expect(s.backgroundColor).toBe(sagePal(false).bg);
   });
 
   it('RD-83 RD-82 with a month pinned the shade sits under the month title, not between it and the bar; none at the top', async () => {

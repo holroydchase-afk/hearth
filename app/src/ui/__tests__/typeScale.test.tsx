@@ -32,6 +32,7 @@
 //   - `share-kind-word-<kind>`    Share's Event/News/Saying     headline since GUX-SK-R9 (no longer small; off SMALL_OK)
 // Share kinds (SHARE-ST-30..33): the feature name is `post_kinds` (in app.features, from my_features). Seams are
 // listed at the top of the Round 4 block in shareStart.test.tsx.
+import { sagePal } from '../../test/sagePal';
 import { render, screen, within } from '@testing-library/react-native';
 import React from 'react';
 import { StyleSheet, Text } from 'react-native';
@@ -287,7 +288,7 @@ describe('TYPE-6 each screen element carries its named style (Standard and Easy 
     });
 
     it(`TYPE-6 (${mode}) (DEC-91, GUX-FL-R3) AvatarTile "N people" ("tile-count") is subheadline (Easy view: body, 21), muted; the name stays headline`, () => {
-      const c = theme.paletteFor('ios', false);
+      const c = sagePal(false);
       renderWithTheme(
         <kit.AvatarTile
           name="Everyone"
@@ -381,7 +382,7 @@ describe('TYPE-3 / TYPE-7 screen sweep', () => {
 // =================================================================================================================
 describe('TYPE-6 kit Txt: one style name plus a tone', () => {
   it('TYPE-6 Txt variant is a style name; tone="muted" colors it, the size stays the style\'s', () => {
-    const c = theme.paletteFor('ios', false);
+    const c = sagePal(false);
     const Txt = kit.Txt as unknown as React.ComponentType<Record<string, unknown>>;
     renderWithTheme(
       <>

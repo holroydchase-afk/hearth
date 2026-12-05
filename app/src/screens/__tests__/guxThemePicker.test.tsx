@@ -186,13 +186,14 @@ describe('GUX-R32 the "this phone only" note sits above the list', () => {
 });
 
 // ---------- GUX-R33 ----------
-describe('GUX-R33 the first theme reads "Paper (standard)"', () => {
-  it('GUX-R33 the first radio shows "Paper (standard)" and VoiceOver reads "Paper (standard) theme"', async () => {
+// SAGE-THEME-5 (Dec 5): Sage is the standard look and the first row now; Paper is a plain pick, so GUX-R33 moves to Sage.
+describe('GUX-R33 the first theme is Sage and says it is the standard look', () => {
+  it('GUX-R33 the first radio shows "Sage" and VoiceOver reads "Sage theme"', async () => {
     await renderApp(<MoreScreen />, { user: 'chase', kv: kvFor(chase.id, false) });
     await openTheme();
     const first = screen.getAllByRole('radio')[0]!;
-    expect({ label: first.props.accessibilityLabel, words: !!within(first).queryByText('Paper (standard)') }).toEqual({
-      label: 'Paper (standard) theme',
+    expect({ label: first.props.accessibilityLabel, words: !!within(first).queryByText('Sage') }).toEqual({
+      label: 'Sage theme',
       words: true,
     });
   }, 20000);

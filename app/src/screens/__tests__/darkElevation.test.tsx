@@ -12,6 +12,7 @@
 //                step lighter than the page behind it. Light keeps the shadow.
 //   DARK-ELEV-5  guard: photoShadow() stays null in dark, set in light (RD-88).
 // The real-browser check (no box-shadow on the demo's first screen at 390 px dark) is demo.spec.js DARK-ELEV-6.
+import { sagePal } from '../../test/sagePal';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 import React from 'react';
 import { Platform, StyleSheet, Text } from 'react-native';
@@ -163,7 +164,7 @@ describe("DARK-ELEV-3 RD-82's shade line is a plain hairline in dark", () => {
   }
 
   it('DARK-ELEV-3 (dark Gallery, scrolled) the line under the pinned Search bar has no shadow and is c.line or c.tabLine', async () => {
-    const c = pal(true);
+    const c = sagePal(true);
     for (const s of await scrolledGallery(true)) {
       expect(shadowOf(s)).toEqual({});
       expect([c.line.toUpperCase(), c.tabLine.toUpperCase()]).toContain(String(s.backgroundColor).toUpperCase());

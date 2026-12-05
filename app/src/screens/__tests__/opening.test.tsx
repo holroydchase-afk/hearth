@@ -7,6 +7,7 @@
 // `gallery-tile-<mediaId>`), New for you is a sideways row of photo tiles (no "Tap a photo to start" since Nov 16, DEC-61), the sender
 // line "From Chase since yesterday" and a "See all" text button; the collage, "See the new photos" and the separate
 // All photos wall are gone. The new rules' own tests are in redesignGallery.test.tsx; these keep OPEN-1..12 on them.
+import { sagePal } from '../../test/sagePal';
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react-native';
 import React from 'react';
 import { Dimensions, StyleSheet, Text } from 'react-native';
@@ -86,10 +87,10 @@ const order = () =>
 // RD-7 (DEC-59): the one main button is no longer a big filled one but the accent-tinted capsule (RD-4's "main tap
 // word"); "filled" here now means that one highlighted button.
 const FILLED = new Set([
-  paletteFor('ios', false).accentSoft,
-  paletteFor('ios', true).accentSoft,
-  paletteFor('android', false).accentSoft,
-  paletteFor('android', true).accentSoft,
+  sagePal(false).accentSoft,
+  sagePal(true).accentSoft,
+  sagePal(false).accentSoft,
+  sagePal(true).accentSoft,
 ]);
 const isFilled = (b: Node) => FILLED.has(flat(b.props.style).backgroundColor as string);
 /** RD-18: Gallery shows photos, not captions; wait for the grid to hold `n` tiles (or any). */

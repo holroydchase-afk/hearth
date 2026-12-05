@@ -15,12 +15,13 @@ import {
   MIN_TARGET,
   Notice,
   paletteFor,
+  paletteFromCustom,
   type ScreenLook,
-  type ThemeName,
   Txt,
   useTheme,
 } from '@holroyd/building-blocks/native';
 import { SystemIcon } from '../ui/SystemIcon';
+import { SAGE_PALETTE, type HearthThemeName } from '../ui/sageTheme';
 
 const EASY: { id: 'on' | 'off'; title: string }[] = [
   { id: 'on', title: 'On' },
@@ -125,8 +126,9 @@ export function LightOrDark({ heading = true }: { heading?: boolean }) {
   );
 }
 
-const THEMES: { id: ThemeName; title: string }[] = [
-  { id: 'paper', title: 'Paper (standard)' }, // GUX-R33: says it is the standard one
+const THEMES: { id: HearthThemeName; title: string }[] = [
+  { id: 'sage', title: 'Sage' }, // SAGE-THEME-5 (was GUX-R33): the standard look, first
+  { id: 'paper', title: 'Paper' },
   { id: 'avocado', title: 'Avocado' },
   { id: 'pomegranate', title: 'Pomegranate' },
   { id: 'blood-orange', title: 'Blood orange' },
@@ -138,7 +140,7 @@ const THEMES: { id: ThemeName; title: string }[] = [
   { id: 'red-cabbage', title: 'Red cabbage' },
 ];
 
-/** RD-97 / RD-98 / FRUIT-6: the family's owner picks a theme: Paper (default) or one of nine fruits. Each row shows a swatch
+/** RD-97 / RD-98 / FRUIT-6: the family's owner picks a theme: Sage (the standard), Paper or one of nine fruits. Each row shows a swatch
  *  (the theme's page, fill and accent, light or dark as now), its name and a check on the picked one. A tap
  *  recolors at once. Phase 1: saved on this phone only (prefs.theme). */
 export function ThemePicker({ heading = true }: { heading?: boolean }) {
@@ -154,7 +156,7 @@ export function ThemePicker({ heading = true }: { heading?: boolean }) {
       ) : null}
       {THEMES.map((k) => {
         const on = prefs.theme === k.id;
-        const swatch = paletteFor('ios', dark, k.id);
+        const swatch = k.id === 'sage' ? paletteFromCustom(SAGE_PALETTE, dark) : paletteFor('ios', dark, k.id);
         return (
           <Pressable
             key={k.id}
@@ -173,6 +175,7 @@ export function ThemePicker({ heading = true }: { heading?: boolean }) {
               <View testID={`swatch-${k.id}-accent`} style={[styles.half, { backgroundColor: swatch.accent }]} />
             </View>
             <Txt style={{ flex: 1 }}>{k.title}</Txt>
+            {k.id === 'sage' ? <Txt style={{ color: c.muted }}>standard</Txt> : null}
             {on ? <SystemIcon icon={CHECK} color={c.ink} /> : null}
           </Pressable>
         );

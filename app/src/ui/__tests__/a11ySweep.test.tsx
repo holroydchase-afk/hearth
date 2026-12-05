@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Chase Holroyd
 // A11Y sweep (Nov 1, 2026): docs/design/a11y-sweep-2026-11-01.md. Each test names the finding it closes.
+import { sagePal } from '../../test/sagePal';
 import { screen } from '@testing-library/react-native';
 import { renderWithTheme } from '../../test/renderWithTheme';
 import React from 'react';
@@ -26,7 +27,7 @@ describe('A11Y sweep', () => {
   });
 
   it('A11Y-2: a switch that is On has a thumb in Hearth colors, not the web default teal', () => {
-    const c = paletteFor('web', false);
+    const c = sagePal(false);
     renderWithTheme(<Choice kind="switch" label="Bigger text" title="Bigger text" checked onPress={() => {}} />);
     const sw = screen.UNSAFE_getByType(Switch);
     expect(sw.props.activeThumbColor).toBe(c.surface);
@@ -36,7 +37,7 @@ describe('A11Y sweep', () => {
     // BB bump (85e42c9): the track is no longer pinned to c.muted; BB lifts it until it reaches 3:1 against the page and
     // the thumb (WCAG 1.4.11). Same rule, asserted on what is rendered, in light and dark.
     for (const dark of [false, true]) {
-      const c = paletteFor('web', dark);
+      const c = sagePal(dark);
       const { unmount } = renderWithTheme(
         <Choice kind="switch" label="Bigger text" title="Bigger text" checked={false} onPress={() => {}} />,
         { os: 'web', dark },

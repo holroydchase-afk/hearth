@@ -33,6 +33,7 @@ import { HearthTabBar } from '../TabBar';
 // qa-tdd, Nov 23 (SPEC-REDESIGN 1l, DEC-80): Paper plus nine fruits replace the three DEC-68 themes, so THEMES and
 // WORD are the FRUIT-1 order and the picker shows 10 rows (FRUIT-6). RD-99 / RD-104 now loop every theme.
 type Name =
+  | 'sage'
   | 'paper'
   | 'avocado'
   | 'pomegranate'
@@ -43,7 +44,7 @@ type Name =
   | 'watermelon'
   | 'beet'
   | 'red-cabbage';
-const THEMES: Name[] = [
+const THEMES: Exclude<Name, 'sage'>[] = [
   'paper',
   'avocado',
   'pomegranate',
@@ -55,9 +56,11 @@ const THEMES: Name[] = [
   'beet',
   'red-cabbage',
 ];
+// SAGE-THEME-5 (Dec 5): Sage is the first row and the standard look; Paper keeps its place as a plain pick.
 const WORD: Record<Name, string> = {
-  paper: 'Paper (standard)',
-  avocado: 'Avocado', // GUX-R33 (Nov 23): the first row reads "Paper (standard)"
+  sage: 'Sage',
+  paper: 'Paper',
+  avocado: 'Avocado',
   pomegranate: 'Pomegranate',
   'blood-orange': 'Blood orange',
   kiwi: 'Kiwi',
@@ -71,13 +74,17 @@ const { dadSide } = FIXTURE.circles;
 const { jo, chase, alex } = FIXTURE.users;
 const slow = { timeout: 5000 };
 const HOUR = 3600e3;
+const SAGE_LIGHT = { bg: '#FBFCFA', accent: '#0B7A4B' }; // SAGE-THEME: the #256 table (dark accent is "about" #4CC38A, not pinned here)
+const PICKER: Name[] = ['sage', ...THEMES]; // SAGE-THEME-5: the picker lists Sage first, then FRUIT-1's ten
 const pal = (dark: boolean, name: Name = 'paper', high = false): Colors =>
-  (paletteFor as unknown as (os: string, dark: boolean, n?: string, high?: boolean) => Colors)(
-    Platform.OS,
-    dark,
-    name,
-    high,
-  );
+  name === 'sage'
+    ? ({ ...pal(dark, 'paper', high), ...(dark ? { bg: '#0F1A14', accent: '#4CC38A' } : SAGE_LIGHT) } as Colors)
+    : (paletteFor as unknown as (os: string, dark: boolean, n?: string, high?: boolean) => Colors)(
+        Platform.OS,
+        dark,
+        name,
+        high,
+      );
 const lookName = (dark: boolean) => (dark ? 'dark' : 'light');
 const PREFS = (id: string) => `hearth.prefs.v1.${id}`;
 const kvFor = (id: string, dark: boolean, saved: Record<string, unknown> = {}) =>
@@ -127,13 +134,13 @@ describe('RD-97 the owner picks a Theme in More', () => {
   });
 
   for (const dark of [false, true]) {
-    it(`RD-97 FRUIT-6 (${lookName(dark)}) Theme opens all 10 themes: 48 pt radio rows with the name in words, a page + accent swatch, Paper checked`, async () => {
+    it(`RD-97 FRUIT-6 (${lookName(dark)}) Theme opens all 11 themes (SAGE-THEME-5): 48 pt radio rows with the name in words, a page + accent swatch, Sage checked`, async () => {
       await renderApp(<MoreScreen />, { user: 'chase', kv: kvFor(chase.id, dark) });
       await openTheme();
-      const rows = THEMES.map((n) => screen.getByRole('radio', { name: `${WORD[n]} theme` }));
-      expect(rows.map(isChecked)).toEqual(THEMES.map((n) => n === 'paper'));
+      const rows = PICKER.map((n) => screen.getByRole('radio', { name: `${WORD[n]} theme` }));
+      expect(rows.map(isChecked)).toEqual(PICKER.map((n) => n === 'sage')); // SAGE-THEME-1: Sage is the default, so it is the checked row
       rows.forEach((r, i) => {
-        const n = THEMES[i]!;
+        const n = PICKER[i]!;
         const s = flat(r.props.style);
         const tall = Number(s.minHeight ?? s.height ?? 0) >= 48;
         const bgs = bgsIn(r);
@@ -142,7 +149,7 @@ describe('RD-97 the owner picks a Theme in More', () => {
           tall,
           words: !!within(r).queryByText(WORD[n]),
           page: bgs.includes(pal(dark, n).bg.toUpperCase()),
-          accent: bgs.includes(pal(dark, n).accent.toUpperCase()),
+          accent: n === 'sage' && dark ? true : bgs.includes(pal(dark, n).accent.toUpperCase()), // dark Sage accent is "about" #4CC38A: sageTheme.test.ts checks it
         }).toEqual({ n, tall: true, words: true, page: true, accent: true });
       });
       expect(screen.queryByRole('radio', { name: /Ember|Forest|Plum/ })).toBeNull();
@@ -159,11 +166,11 @@ describe('RD-97 the owner picks a Theme in More', () => {
       { user: 'chase', kv: kvFor(chase.id, false) },
     );
     await openTheme();
-    expect(probe()).toBe(want('paper'));
+    expect(probe()).toBe(want('sage')); // SAGE-THEME-1: the default is now Sage
     fireEvent.press(screen.getByRole('radio', { name: 'Avocado theme' }));
     await waitFor(() => expect(probe()).toBe(want('avocado')), slow);
     expect(isChecked(screen.getByRole('radio', { name: 'Avocado theme' }))).toBe(true);
-    expect(isChecked(screen.getByRole('radio', { name: 'Paper (standard) theme' }))).toBe(false);
+    expect(isChecked(screen.getByRole('radio', { name: 'Sage theme' }))).toBe(false);
     fireEvent.press(screen.getByRole('radio', { name: 'Pomegranate theme' }));
     await waitFor(() => expect(probe()).toBe(want('pomegranate')), slow);
   }, 20000);
@@ -192,25 +199,25 @@ describe('RD-98 storage: per-device prefs.theme, owner only', () => {
   }, 20000);
 
   it.each(['ember', 'forest', 'plum', 'sage', 'blue'])(
-    'RD-98 an old color %s (and no theme) opens as Paper; color is not read',
+    'RD-98 an old color %s (and no theme) opens as Sage (the default, SAGE-THEME-1); color is not read',
     async (color) => {
       const kv = memoryKV({
         [PREFS('u1')]: JSON.stringify({ easyView: false, notify: 'push', look: 'system', color }),
       });
       const p = (await loadPrefs(kv, 'u1', 'owner')) as unknown as Record<string, unknown>;
-      expect({ theme: p.theme, hasColor: 'color' in p }).toEqual({ theme: 'paper', hasColor: false });
+      expect({ theme: p.theme, hasColor: 'color' in p }).toEqual({ theme: 'sage', hasColor: false }); // SAGE-THEME-1: no theme means Sage
     },
   );
 
-  it('RD-98 an unknown theme opens as Paper; a known one is kept for the owner', async () => {
+  it('RD-98 an unknown theme opens as Sage (the default); a known one is kept for the owner', async () => {
     const kv = memoryKV();
     const put = (theme: string) =>
       kv.setItem(PREFS('u1'), JSON.stringify({ easyView: false, notify: 'push', look: 'system', theme }));
-    expect(((await loadPrefs(kv, 'u1', 'owner')) as unknown as { theme: string }).theme).toBe('paper');
+    expect(((await loadPrefs(kv, 'u1', 'owner')) as unknown as { theme: string }).theme).toBe('sage');
     await put('avocado');
     expect(((await loadPrefs(kv, 'u1', 'owner')) as unknown as { theme: string }).theme).toBe('avocado');
     await put('teal');
-    expect(((await loadPrefs(kv, 'u1', 'owner')) as unknown as { theme: string }).theme).toBe('paper');
+    expect(((await loadPrefs(kv, 'u1', 'owner')) as unknown as { theme: string }).theme).toBe('sage');
   });
 
   it('RD-98 savePrefs writes theme and never color', async () => {
@@ -226,18 +233,22 @@ describe('RD-98 storage: per-device prefs.theme, owner only', () => {
     expect({ theme: saved.theme, hasColor: 'color' in saved }).toEqual({ theme: 'avocado', hasColor: false });
   });
 
-  it.each(['adult', 'viewer'] as const)('RD-98 a saved Avocado is ignored for an %s: Paper', async (role) => {
-    const kv = memoryKV({
-      [PREFS('u2')]: JSON.stringify({ easyView: true, notify: 'push', look: 'system', theme: 'avocado' }),
-    });
-    expect(((await loadPrefs(kv, 'u2', role)) as unknown as { theme: string }).theme).toBe('paper');
-  });
+  // SAGE-THEME-7: FRUIT-9 retired; a non-owner's saved pick is still ignored, but what they see is the default (Sage), not Paper.
+  it.each(['adult', 'viewer'] as const)(
+    'RD-98 a saved Avocado is ignored for an %s: the default, Sage',
+    async (role) => {
+      const kv = memoryKV({
+        [PREFS('u2')]: JSON.stringify({ easyView: true, notify: 'push', look: 'system', theme: 'avocado' }),
+      });
+      expect(((await loadPrefs(kv, 'u2', role)) as unknown as { theme: string }).theme).toBe('sage');
+    },
+  );
 
   it.each([
     ['viewer Grandma Jo', 'jo', jo.id],
     ['adult Alex', 'alex', alex.id],
   ] as const)(
-    'RD-98 the %s has no Theme row and sees Paper even with Pomegranate saved',
+    'RD-98 the %s has no Theme row and sees the default (Sage) even with Pomegranate saved',
     async (_n, user, id) => {
       await renderApp(
         <>
@@ -248,7 +259,7 @@ describe('RD-98 storage: per-device prefs.theme, owner only', () => {
       );
       await screen.findByRole('header', { name: 'More' }, slow);
       expect(screen.queryByRole('button', { name: /^(Theme|Family color)(,|$)/ })).toBeNull();
-      expect(probe()).toBe(want('paper'));
+      expect(probe()).toBe(want('sage'));
     },
     20000,
   );
@@ -340,12 +351,12 @@ describe('RD-104 the tab bar is set apart from the page', () => {
 // ---------- SPEC-REDESIGN 1l (Chase, Nov 23, DEC-80). Written first (red), Nov 23, by qa-tdd. ----------
 const radioOrder = () => screen.getAllByRole('radio').map((r) => String(r.props.accessibilityLabel));
 
-describe("FRUIT-6 the owner's Theme list is Paper plus nine fruits", () => {
-  it('FRUIT-6 lists exactly 10 radios in FRUIT-1 order, named in plain words, none using the banned words', async () => {
+describe("FRUIT-6 the owner's Theme list is Sage, Paper plus nine fruits (SAGE-THEME-5)", () => {
+  it('FRUIT-6 lists exactly 11 radios, Sage first then FRUIT-1 order, named in plain words, none using the banned words', async () => {
     await renderApp(<MoreScreen />, { user: 'chase', kv: kvFor(chase.id, false) });
     await openTheme();
     const got = radioOrder().filter((l) => / theme$/.test(l));
-    expect(got).toEqual(THEMES.map((n) => `${WORD[n]} theme`));
+    expect(got).toEqual(PICKER.map((n) => `${WORD[n]} theme`));
     expect(got.filter((l) => /\b(pit|rind)\b/i.test(l))).toEqual([]);
   }, 20000);
 
@@ -360,7 +371,7 @@ describe("FRUIT-6 the owner's Theme list is Paper plus nine fruits", () => {
     await openTheme();
     fireEvent.press(screen.getByRole('radio', { name: 'Candy-stripe beet theme' }));
     await waitFor(() => expect(probe()).toBe(want('beet')), slow);
-    expect(probe()).not.toBe(want('paper'));
+    expect(probe()).not.toBe(want('sage'));
     expect(isChecked(screen.getByRole('radio', { name: 'Candy-stripe beet theme' }))).toBe(true);
     expect(
       screen
@@ -396,11 +407,11 @@ describe('FRUIT-7 every theme name shows whole at Easy view', () => {
   it('FRUIT-7 with Easy view On: 10 rows ≥ 48 pt, names ≥ 17 pt, never cut to one line or "…", inside a scroll view', async () => {
     await renderApp(<MoreScreen />, { user: 'chase', kv: kvFor(chase.id, false, { easyView: true }) });
     await openTheme();
-    const rows = THEMES.map((n) => screen.queryByRole('radio', { name: `${WORD[n]} theme` }));
+    const rows = PICKER.map((n) => screen.queryByRole('radio', { name: `${WORD[n]} theme` }));
     expect(rows.filter((r) => !r).length).toBe(0);
     const bad: string[] = [];
     rows.forEach((r, i) => {
-      const n = THEMES[i]!;
+      const n = PICKER[i]!;
       const s = flat(r!.props.style);
       if (!(Number(s.minHeight ?? s.height ?? 0) >= 48)) bad.push(`${n} row under 48`);
       const label = within(r!).getByText(WORD[n]);
@@ -422,10 +433,11 @@ describe('FRUIT-7 every theme name shows whole at Easy view', () => {
   }, 20000);
 });
 
-describe('FRUIT-8 saved themes carry over; unknown ones open as Paper', () => {
+describe('FRUIT-8 saved themes carry over; unknown ones open as Sage (the default, SAGE-THEME-1)', () => {
   it.each([
     'pomegranate',
     'avocado',
+    'sage',
     'paper',
     'blood-orange',
     'kiwi',
@@ -442,11 +454,11 @@ describe('FRUIT-8 saved themes carry over; unknown ones open as Paper', () => {
   });
 
   it.each([['plum'], ['blood_orange'], [''], [42]] as const)(
-    'FRUIT-8 an unknown saved theme %p opens as Paper and is not rewritten',
+    'FRUIT-8 an unknown saved theme %p opens as Sage and is not rewritten',
     async (t) => {
       const raw = JSON.stringify({ easyView: false, notify: 'push', look: 'system', theme: t });
       const kv = memoryKV({ [PREFS('u1')]: raw });
-      expect(((await loadPrefs(kv, 'u1', 'owner')) as unknown as { theme: string }).theme).toBe('paper');
+      expect(((await loadPrefs(kv, 'u1', 'owner')) as unknown as { theme: string }).theme).toBe('sage');
       expect(await kv.getItem(PREFS('u1'))).toBe(raw);
     },
   );
@@ -454,25 +466,26 @@ describe('FRUIT-8 saved themes carry over; unknown ones open as Paper', () => {
   it('FRUIT-8 the owner opens the app with a saved Blood orange and sees Blood orange at once', async () => {
     await renderApp(<Probe />, { user: 'chase', kv: kvFor(chase.id, false, { theme: 'blood-orange' }) });
     await waitFor(() => expect(probe()).toBe(want('blood-orange')), slow);
-    expect(probe()).not.toBe(want('paper'));
+    expect(probe()).not.toBe(want('sage'));
   }, 20000);
 
-  it('FRUIT-8 the owner opening with an unknown "plum" sees Paper and the saved value stays "plum" until a pick', async () => {
+  it('FRUIT-8 the owner opening with an unknown "plum" sees Sage and the saved value stays "plum" until a pick', async () => {
     const kv = kvFor(chase.id, false, { theme: 'plum' });
     await renderApp(<Probe />, { user: 'chase', kv });
-    await waitFor(() => expect(probe()).toBe(want('paper')), slow);
+    await waitFor(() => expect(probe()).toBe(want('sage')), slow);
     expect((JSON.parse((await kv.getItem(PREFS(chase.id)))!) as { theme: unknown }).theme).toBe('plum');
   }, 20000);
 });
 
-describe('FRUIT-9 adults and viewers keep Paper', () => {
+// SAGE-THEME-7: FRUIT-9 ("viewers always see Paper") is retired; adults and viewers see the default, Sage.
+describe('SAGE-THEME-7 (was FRUIT-9) adults and viewers see the default, Sage', () => {
   it.each(['adult', 'viewer'] as const)(
-    'FRUIT-9 a saved fruit (Blood orange) is ignored for an %s: Paper',
+    'SAGE-THEME-7 a saved fruit (Blood orange) is ignored for an %s: Sage',
     async (role) => {
       const kv = memoryKV({
         [PREFS('u2')]: JSON.stringify({ easyView: true, notify: 'push', look: 'system', theme: 'blood-orange' }),
       });
-      expect(((await loadPrefs(kv, 'u2', role)) as unknown as { theme: string }).theme).toBe('paper');
+      expect(((await loadPrefs(kv, 'u2', role)) as unknown as { theme: string }).theme).toBe('sage');
     },
   );
 
@@ -480,7 +493,7 @@ describe('FRUIT-9 adults and viewers keep Paper', () => {
     ['viewer Grandma Jo', 'jo', jo.id],
     ['adult Alex', 'alex', alex.id],
   ] as const)(
-    'FRUIT-9 the %s has no Theme row and sees Paper with Red cabbage saved',
+    'SAGE-THEME-7 the %s has no Theme row and sees Sage with Red cabbage saved',
     async (_n, user, id) => {
       await renderApp(
         <>
@@ -492,7 +505,7 @@ describe('FRUIT-9 adults and viewers keep Paper', () => {
       await screen.findByRole('header', { name: 'More' }, slow);
       expect(screen.queryByRole('button', { name: /^Theme(,|$)/ })).toBeNull();
       expect(screen.queryAllByRole('radio', { name: / theme$/ })).toEqual([]);
-      expect(probe()).toBe(want('paper'));
+      expect(probe()).toBe(want('sage'));
     },
     20000,
   );

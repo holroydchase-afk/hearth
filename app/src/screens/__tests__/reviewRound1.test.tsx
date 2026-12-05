@@ -15,6 +15,7 @@
 //     spoken "Add a comment for <sender>" ("Add a comment" on your own post), with a "Post" text button.
 //   - UX-R10: when the people who will read my comment are exactly the people who can see the post, the line under
 //     the field is "Your comment goes to the same people."; when fewer people read it, it names them as today.
+import { sagePal } from '../../test/sagePal';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react-native';
 import { SymbolView } from 'expo-symbols';
 import React from 'react';
@@ -32,7 +33,7 @@ const { dadSide } = FIXTURE.circles;
 const { jo } = FIXTURE.users;
 const KEY = (u: string) => `hearth.lastSeen.v1.${u}`;
 const HOUR = 3600e3;
-const light = () => paletteFor(Platform.OS as 'ios', false);
+const light = () => sagePal(false);
 
 type Inst = ReturnType<typeof screen.getByTestId>;
 const flat = (s: unknown) =>

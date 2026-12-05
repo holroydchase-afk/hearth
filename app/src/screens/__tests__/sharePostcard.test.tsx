@@ -14,6 +14,7 @@
 //   - src/share/postcard.ts  export function namesLine(names: string[]): string   (SHARE-PC-9's wording).
 // Retargeted Nov 21 by qa-tdd for DEC-79: Share opens on an empty postcard whose "Add photos" target opens the picker
 // (SHARE-ST-1..9, src/screens/__tests__/shareStart.test.tsx). With no pickBulk in deps, a parent's target uses pickPhotos.
+import { sagePal } from '../../test/sagePal';
 import { fireEvent, screen, waitFor } from '@testing-library/react-native';
 import React from 'react';
 import { Platform, ScrollView, StyleSheet, Text, TextInput } from 'react-native';
@@ -33,7 +34,7 @@ import { ShareScreen } from '../ShareScreen';
 const DAD = "Grandparents – Dad's side";
 const MOM = "Grandparents – Mom's side";
 const { chase, jo } = FIXTURE.users;
-const light = () => paletteFor(Platform.OS as 'ios', false);
+const light = () => sagePal(false);
 const slow = { timeout: 5000 };
 
 type Inst = ReturnType<typeof screen.getByTestId>;

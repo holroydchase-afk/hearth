@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Chase Holroyd
 // HIG-1..12 (Chase, Nov 6 2026: "handle all the p1s"): the gaps from the Apple design guidelines sweep,
 // doc "Hearth vs Apple's design guidelines". Each test names its HIG ID.
+import { sagePal } from '../../test/sagePal';
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react-native';
 import React from 'react';
 import { AccessibilityInfo, Modal, Platform, Text } from 'react-native';
@@ -230,8 +231,8 @@ describe('HIG-7 Increase Contrast', () => {
     const be = FakeBackend.withFixture();
     await seedPost(be, { caption: 'At the lake' });
     await renderApp(<PhotosScreen />, { be, user: 'jo' });
-    const high = paletteFor('ios', false, undefined, true);
-    const normal = paletteFor('ios', false);
+    const high = sagePal(false, true);
+    const normal = sagePal(false);
     expect(high.muted).not.toBe(normal.muted);
     const colors = () =>
       screen.UNSAFE_getAllByType(Text).map(

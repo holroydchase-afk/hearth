@@ -673,5 +673,12 @@ Status: **Built** (in `main`), **Decided** (agreed, not built yet), **Replaced**
 - **Because:** a reusable core only helps other products if it has one home and a licence they can use; nothing is live, so the move costs nothing.
 - **Source:** `docs/product/SPEC-BB-VISIBILITY.md`; persona check `decisions/2026-11-29-bb-visibility.md`. Issue #233, TRACKER R129.
 
+### DEC-94 · Sage is the standard look for everyone; Paper stays a pick (SAGE-THEME-1..7)
+- **When / status:** Dec 5 · Chase: "make it the default" (Dec 4), then sage for viewers too (Dec 5) · Built on branch claude/project-thread-qttgdg
+- **Chose:** a calm sage and emerald palette (Hearth's own, passed to Building Blocks as a palette) is the default for new users, viewers and anyone who never picked; Paper and the nine fruits stay in Theme, Sage listed first.
+- **Over:** keeping Paper as the default; leaving viewers on Paper (FRUIT-9, now retired).
+- **Because:** one calm look for every relative; contrast tested at 4.5:1 text and 7:1 ink in four modes.
+- **Source:** `docs/product/SPEC-SAGE-DEFAULT.md`; `decisions/2026-12-05-sage-default.md`; persona check `decisions/2026-12-05-sage-default-persona-check.md`. Issue #256.
+
 ---
-Last updated: Nov 29, 2026 (DEC-93)
+Last updated: Dec 5, 2026 (DEC-94)

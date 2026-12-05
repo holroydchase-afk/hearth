@@ -15,9 +15,10 @@ import {
   type ThemePreset,
 } from '@holroyd/building-blocks/native';
 import { SymbolView } from 'expo-symbols';
-import React, { type ReactNode } from 'react';
+import React, { createContext, useContext, type ReactNode } from 'react';
 import { View, useColorScheme, type TextStyle } from 'react-native';
 import { FONT } from './fonts';
+import { SAGE_PALETTE } from './sageTheme';
 
 /** Building Blocks' fonts are Hearth's three family names (one object, so the theme value stays stable). */
 export const BB_FONTS = { regular: FONT.regular, medium: FONT.medium, semibold: FONT.semibold } as const;
@@ -60,12 +61,15 @@ export function HearthIcons({ children }: { children: ReactNode }) {
   return <IconProvider render={drawSymbol}>{children}</IconProvider>;
 }
 
-/** Paper, standard text, Hearth's font, light or dark with the phone: for the few screens drawn outside AppProvider
+/** True inside the Sage look (a palette, not a BB theme name), so ThemeOverride can keep it (SAGE-THEME). */
+export const SageScope = createContext(false);
+
+/** Sage, standard text, Hearth's font, light or dark with the phone: for the few screens drawn outside AppProvider
  *  (the crash screen, a start-up error), which have no owner pick yet. */
 export function PhoneTheme({ children }: { children: ReactNode }) {
   const dark = isDark('system', useColorScheme());
   return (
-    <ThemeProvider dark={dark} fonts={BB_FONTS} preset={HEARTH_STANDARD_PRESET}>
+    <ThemeProvider palette={SAGE_PALETTE} dark={dark} fonts={BB_FONTS} preset={HEARTH_STANDARD_PRESET}>
       <HearthIcons>{children}</HearthIcons>
     </ThemeProvider>
   );
@@ -79,9 +83,10 @@ export function ThemeOverride({
   ...o
 }: Partial<Pick<Theme, 'theme' | 'dark' | 'easyView' | 'highContrast' | 'reduceMotion'>> & { children: ReactNode }) {
   const t = useTheme();
+  const sage = useContext(SageScope) && o.theme === undefined;
   return (
     <ThemeProvider
-      theme={o.theme ?? t.theme}
+      {...(sage ? { palette: SAGE_PALETTE } : { theme: o.theme ?? t.theme })}
       dark={o.dark ?? t.dark}
       preset={o.easyView === undefined ? t.preset : hearthPreset(o.easyView)}
       highContrast={o.highContrast ?? t.highContrast}
@@ -89,7 +94,7 @@ export function ThemeOverride({
       os={t.os}
       fonts={t.fonts}
     >
-      {children}
+      <SageScope.Provider value={sage}>{children}</SageScope.Provider>
     </ThemeProvider>
   );
 }

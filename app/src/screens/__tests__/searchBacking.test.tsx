@@ -5,6 +5,7 @@
 // New-for-you photos showed through at the right. Wanted: the backing spans the full screen width in the page color
 // (the field keeps its 16 pt gutters inside it), and once content is under it a soft shade (testID
 // "search-bar-shade") shows below the bar; none at the top. Written first (Nov 17), red until fixed.
+import { sagePal } from '../../test/sagePal';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 import React from 'react';
 import { Platform, StyleSheet } from 'react-native';
@@ -74,7 +75,7 @@ describe('RD-82 the pinned Search photos bar spans the screen', () => {
       const gutter = side(s, 'padding', edge) + side(flat(field.props.style), 'margin', edge);
       expect({ edge, gutter }).toEqual({ edge, gutter: 16 });
     }
-    expect(s.backgroundColor).toBe(paletteFor(Platform.OS as 'ios', false).bg); // the page color, no gray
+    expect(s.backgroundColor).toBe(sagePal(false).bg); // the page color, no gray
   });
 
   it('RD-82 a soft shade shows under the bar only while content is scrolled under it', async () => {

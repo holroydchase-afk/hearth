@@ -14,6 +14,7 @@
 //   testID `new-tile-<mediaId>`      one New for you tile: a button, inside a sideways (horizontal) scroller
 // Assumption to confirm (grandparent-ux): a last visit earlier today reads "From Chase today"; other days follow
 // OPEN-2's rules ("From Alex since Wednesday", "since yesterday", "since Nov 3").
+import { sagePal } from '../../test/sagePal';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react-native';
 import React from 'react';
 import { Platform, StyleSheet, Text } from 'react-native';
@@ -57,7 +58,7 @@ const LONG = [
 ];
 const GREETING = /^Good (morning|afternoon|evening), Grandma Jo$/;
 const GROUP_NAMES = /\bgroups?\b|Grandparents –|Dad's side|Mom's side/i;
-const light = () => paletteFor(Platform.OS as 'ios', false);
+const light = () => sagePal(false);
 
 type Inst = ReturnType<typeof screen.getByTestId>;
 const flat = (s: unknown) =>

@@ -7,6 +7,7 @@
 //
 // The window (width, text scale) is faked through useWindowDimensions, Dimensions and PixelRatio, so whichever the
 // engineer reads gives the same phone.
+import { sagePal } from '../../test/sagePal';
 import { fireEvent, screen, waitFor } from '@testing-library/react-native';
 import React from 'react';
 import { Dimensions, PixelRatio, Platform, StyleSheet, Text, TextInput } from 'react-native';
@@ -21,7 +22,7 @@ const mockWin = { width: 750, height: 1334, scale: 2, fontScale: 1 };
 jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({ __esModule: true, default: () => mockWin }));
 
 const DAD = "Grandparents – Dad's side";
-const light = () => paletteFor(Platform.OS as 'ios', false);
+const light = () => sagePal(false);
 const slow = { timeout: 5000 };
 
 type Inst = ReturnType<typeof screen.getByTestId>;

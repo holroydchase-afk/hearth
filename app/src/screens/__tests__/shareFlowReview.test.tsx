@@ -5,6 +5,7 @@
 // Seams (behaviour is what is checked): testID "share-dock" on the pinned bottom block, which reports its height by
 // onLayout; the page's ScrollView contentContainerStyle.paddingBottom is at least that height (R2). testID
 // "share-sent-check" (a check mark) and "share-sent-words" (the post's first words) on the sent page (R7).
+import { sagePal } from '../../test/sagePal';
 import { fireEvent, screen, waitFor } from '@testing-library/react-native';
 import React from 'react';
 import { Dimensions, PixelRatio, Platform, ScrollView, StyleSheet, Text } from 'react-native';
@@ -115,7 +116,7 @@ describe('GUX-FL-R1 (P1) the words box, chips and unpicked tiles are visible: a 
   ];
   for (const L of LOOKS) {
     it(`GUX-FL-R1 (${L.name}) step 1 Event: the open box and each chip draw a closed outline, >= 3:1 against c.bg`, async () => {
-      const c = paletteFor(Platform.OS as 'ios', L.dark);
+      const c = sagePal(L.dark);
       await start({ kv: prefs('chase', L.p) });
       await openKind('Add an event');
       const things: [string, Inst][] = [
@@ -133,7 +134,7 @@ describe('GUX-FL-R1 (P1) the words box, chips and unpicked tiles are visible: a 
       }
     });
     it(`GUX-FL-R1 (${L.name}) step 2: every unpicked group tile has an outline >= 3:1 against c.bg`, async () => {
-      const c = paletteFor(Platform.OS as 'ios', L.dark);
+      const c = sagePal(L.dark);
       await start({ kv: prefs('chase', L.p) });
       await openKind('Share news');
       fireEvent.changeText(screen.getByLabelText(BOX), 'Leo lost his first tooth');
