@@ -31,7 +31,7 @@ function CopyForClaude({ text }: { text: string }) {
   return (
     <>
       <Button
-        label="Copy problem details for Claude"
+        label="Copy for Claude, the problem details"
         text="Copy for Claude"
         variant="secondary"
         onPress={() => {
@@ -72,7 +72,7 @@ export function JobProblemDetails({ jobId }: { jobId: string }) {
   return (
     <View style={{ gap: 12 }}>
       <Button
-        label={open ? 'Hide problem details' : 'Show problem details'}
+        label={open ? 'Hide details of this problem' : 'Show details of this problem'}
         text={open ? 'Hide details' : 'Show details'}
         variant="quiet"
         onPress={() => setOpen(!open)}

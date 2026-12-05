@@ -34,8 +34,11 @@ describe('Nov 19 tech-debt review, UX P1s', () => {
     const stay = screen.getByRole('button', { name: 'Stay signed in' });
     const go = screen.getByRole('button', { name: 'Sign out' });
     expect(screen.queryByRole('button', { name: 'Yes, sign out' })).toBeNull();
-    const fill = (n: typeof go) => StyleSheet.flatten(typeof n.props.style === 'function' ? n.props.style({ pressed: false }) : n.props.style)?.backgroundColor;
-    expect([fill(stay), fill(go)]).toEqual(['transparent', 'transparent']);
+    const fill = (n: typeof go) =>
+      StyleSheet.flatten(typeof n.props.style === 'function' ? n.props.style({ pressed: false }) : n.props.style)
+        ?.backgroundColor;
+    // BB bump: a plain dialog button has no background at all (was explicit 'transparent'); either way, not filled.
+    expect([fill(stay), fill(go)].map((f) => f ?? 'transparent')).toEqual(['transparent', 'transparent']);
     fireEvent.press(go);
     await waitFor(() => expect(be.state.appSession).toBeNull());
   });

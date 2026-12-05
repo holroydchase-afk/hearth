@@ -392,7 +392,7 @@ describe('OPEN-7/8 one new post at a time', () => {
     }
     return 0;
   }
-  const NEXT = 'Next new photo'; // UX-R2 (Nov 17): spoken "Next new photo", shown "Next photo"
+  const NEXT = 'Next photo, the next new one'; // UX-R2 (Nov 17): spoken "Next photo, the next new one", shown "Next photo"
   const PREV = 'Previous new photo';
   const DONE = 'Done, back to Gallery';
 

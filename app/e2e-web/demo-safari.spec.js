@@ -28,11 +28,18 @@ const details = async (page) => {
 const greeting = (page, who) => page.getByRole('heading', { name: new RegExp(`, ${who}$`) });
 const galleryLoaded = async (page) => {
   await expect(page.getByRole('heading', { name: /^Good (morning|afternoon|evening)/ })).toBeVisible();
-  await expect.poll(() => page.evaluate(() => [...document.images].filter((i) => i.complete && i.naturalWidth > 0).length)).toBeGreaterThan(0);
+  await expect
+    .poll(() => page.evaluate(() => [...document.images].filter((i) => i.complete && i.naturalWidth > 0).length))
+    .toBeGreaterThan(0);
 };
 const onFeed = async (page) => {
   await page.getByRole('tab', { name: /^Feed/ }).click();
-  await expect(page.getByText(/First ride on the balance bike/).first().filter({ visible: true })).toBeVisible();
+  await expect(
+    page
+      .getByText(/First ride on the balance bike/)
+      .first()
+      .filter({ visible: true }),
+  ).toBeVisible();
 };
 const FIXTURE = path.join(__dirname, 'fixtures', 'park-gps.jpg');
 // Retargeted Nov 23 for the empty-postcard Share (SHARE-ST-8): same steps as demo.spec.js.
@@ -51,31 +58,37 @@ test.beforeEach(async ({ page }, info) => {
   if (!info.title.startsWith('DEMO-SAFARI-4')) await page.addInitScript(safariQuota);
 });
 
-test('DEMO-NAMES-5 DEMO-SAFARI-1 phone 390 px, Safari quota: Demo details, See it as Grandma Jo greets Jo; back to Graham works', async ({ page }) => {
+test('DEMO-NAMES-5 DEMO-SAFARI-1 phone 390 px, Safari quota: Demo details, See it as Grandma Jo greets Jo; back to Graham works', async ({
+  page,
+}) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/');
   // A fresh visitor taps as soon as the app shows, before the sample photos finish drawing.
   await expect(greeting(page, 'Graham')).toBeVisible();
   await details(page);
-  await page.getByRole('button', { name: 'See the photos as Grandma Jo sees them' }).click();
+  await page.getByRole('button', { name: 'See it as Grandma Jo, the photos she sees' }).click();
   await expect(greeting(page, 'Grandma Jo')).toBeVisible();
   await details(page);
   await page.getByRole('button', { name: "Back to Graham's view, the parent" }).click();
   await expect(greeting(page, 'Graham')).toBeVisible();
 });
 
-test('DEMO-NAMES-5 DEMO-SAFARI-2 laptop 1280 px, Safari quota: Grandma Jo from the story panel, then back to Graham', async ({ page }) => {
+test('DEMO-NAMES-5 DEMO-SAFARI-2 laptop 1280 px, Safari quota: Grandma Jo from the story panel, then back to Graham', async ({
+  page,
+}) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto('/');
   await galleryLoaded(page);
   await expect(greeting(page, 'Graham')).toBeVisible();
-  await page.getByRole('button', { name: 'See the photos as Grandma Jo sees them' }).click();
+  await page.getByRole('button', { name: 'See it as Grandma Jo, the photos she sees' }).click();
   await expect(greeting(page, 'Grandma Jo')).toBeVisible();
   await page.getByRole('button', { name: "Back to Graham's view, the parent" }).click();
   await expect(greeting(page, 'Graham')).toBeVisible();
 });
 
-test("DEMO-SAFARI-3 phone, Safari quota: Chase's new post to Dad's side survives a reload, and Grandma Jo sees it", async ({ page }) => {
+test("DEMO-SAFARI-3 phone, Safari quota: Chase's new post to Dad's side survives a reload, and Grandma Jo sees it", async ({
+  page,
+}) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/');
   await galleryLoaded(page);
@@ -91,19 +104,23 @@ test("DEMO-SAFARI-3 phone, Safari quota: Chase's new post to Dad's side survives
   await onFeed(page);
   await expect(page.getByText('Leaf pile', { exact: true }).filter({ visible: true })).toBeVisible();
   await details(page);
-  await page.getByRole('button', { name: 'See the photos as Grandma Jo sees them' }).click();
+  await page.getByRole('button', { name: 'See it as Grandma Jo, the photos she sees' }).click();
   await expect(greeting(page, 'Grandma Jo')).toBeVisible();
   await onFeed(page);
   await expect(page.getByText('Leaf pile', { exact: true }).filter({ visible: true })).toBeVisible();
 });
 
-test('DEMO-SAFARI-4 (no cap) after the demo loads, no localStorage key holds more than 200,000 characters', async ({ page }) => {
+test('DEMO-SAFARI-4 (no cap) after the demo loads, no localStorage key holds more than 200,000 characters', async ({
+  page,
+}) => {
   await page.goto('/');
   await galleryLoaded(page);
   // The seed saves nothing until the sample family is complete; wait for the saved family to appear.
   await expect.poll(() => page.evaluate(() => localStorage.getItem('hearth.fakeBackend.v1') !== null)).toBe(true);
-  const big = await page.evaluate(() => Object.keys(localStorage)
-    .map((k) => ({ k, chars: k.length + (localStorage.getItem(k) || '').length }))
-    .filter((e) => e.chars > 200_000));
+  const big = await page.evaluate(() =>
+    Object.keys(localStorage)
+      .map((k) => ({ k, chars: k.length + (localStorage.getItem(k) || '').length }))
+      .filter((e) => e.chars > 200_000),
+  );
   expect(big).toEqual([]);
 });

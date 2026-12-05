@@ -25,19 +25,25 @@ async function one(opts: { photos: number; sizes?: Array<[number, number]> }) {
 
 /** The card reports its width (as a phone does after layout). */
 function layout(id: string, width = W) {
-  fireEvent(screen.getByTestId(`photos-${id}`), 'layout', { nativeEvent: { layout: { x: 0, y: 0, width, height: 300 } } });
+  fireEvent(screen.getByTestId(`photos-${id}`), 'layout', {
+    nativeEvent: { layout: { x: 0, y: 0, width, height: 300 } },
+  });
 }
 
 /** A finger swipe that lands on page `i`. */
 function swipeTo(id: string, i: number, width = W) {
   fireEvent.scroll(screen.getByTestId(`photo-pager-${id}`), {
-    nativeEvent: { contentOffset: { x: i * width, y: 0 }, layoutMeasurement: { width, height: 300 }, contentSize: { width: width * 10, height: 300 } },
+    nativeEvent: {
+      contentOffset: { x: i * width, y: 0 },
+      layoutMeasurement: { width, height: 300 },
+      contentSize: { width: width * 10, height: 300 },
+    },
   });
 }
 
 const flat = (s: unknown) => StyleSheet.flatten(s as never) as { width?: number; height?: number };
 
-describe('SWIPE: a post\'s photos, one at a time', () => {
+describe("SWIPE: a post's photos, one at a time", () => {
   it('SWIPE-1 a 7-photo post shows one full-width photo at a time and a swipe reaches every photo', async () => {
     const { be, id, cardId, el } = await one({ photos: 7 });
     const { nav } = await renderApp(el, { be, user: 'jo' });
@@ -71,21 +77,21 @@ describe('SWIPE: a post\'s photos, one at a time', () => {
     const card = await screen.findByTestId(cardId);
     layout(id);
     expect(within(card).getByText('1 of 3')).toBeTruthy();
-    expect(within(card).queryByRole('button', { name: 'Previous photo' })).toBeNull();
-    const next = within(card).getByRole('button', { name: 'Next photo' });
+    expect(within(card).queryByRole('button', { name: '◀ Back, previous photo' })).toBeNull();
+    const next = within(card).getByRole('button', { name: 'Next ▶, next photo' });
     expect(within(next).getByText('Next ▶')).toBeTruthy();
     fireEvent.press(next);
     expect(await within(card).findByText('2 of 3')).toBeTruthy();
-    const back = within(card).getByRole('button', { name: 'Previous photo' });
+    const back = within(card).getByRole('button', { name: '◀ Back, previous photo' });
     expect(within(back).getByText('◀ Back')).toBeTruthy();
     // A screen reader hears the new place.
     const where = within(card).getByLabelText('Photo 2 of 3');
     expect(where.props.accessibilityLiveRegion).toBe('polite');
     expect(announce).toHaveBeenCalledWith('Photo 2 of 3');
-    fireEvent.press(within(card).getByRole('button', { name: 'Next photo' }));
+    fireEvent.press(within(card).getByRole('button', { name: 'Next ▶, next photo' }));
     expect(await within(card).findByText('3 of 3')).toBeTruthy();
-    expect(within(card).queryByRole('button', { name: 'Next photo' })).toBeNull();
-    fireEvent.press(within(card).getByRole('button', { name: 'Previous photo' }));
+    expect(within(card).queryByRole('button', { name: 'Next ▶, next photo' })).toBeNull();
+    fireEvent.press(within(card).getByRole('button', { name: '◀ Back, previous photo' }));
     expect(await within(card).findByText('2 of 3')).toBeTruthy();
     announce.mockRestore();
   });
@@ -95,7 +101,7 @@ describe('SWIPE: a post\'s photos, one at a time', () => {
     await renderApp(el, { be, user: 'jo' });
     await screen.findByTestId(cardId);
     layout(id);
-    fireEvent.press(screen.getByRole('button', { name: 'Next photo' }));
+    fireEvent.press(screen.getByRole('button', { name: 'Next ▶, next photo' }));
     await screen.findByText('2 of 3');
     expectGrandparentSafe();
   });
@@ -105,7 +111,7 @@ describe('SWIPE: a post\'s photos, one at a time', () => {
     const { nav, unmount } = await renderApp(el, { be, user: 'jo' });
     const card = await screen.findByTestId(cardId);
     layout(id);
-    fireEvent.press(within(card).getByRole('button', { name: 'Next photo' }));
+    fireEvent.press(within(card).getByRole('button', { name: 'Next ▶, next photo' }));
     fireEvent.press(await within(card).findByRole('button', { name: /^Open photo 2 of 3 full screen(,|$)/ }));
     expect(nav.openViewer).toHaveBeenCalledWith(id, 1);
     expect(within(card).getByText('2 of 3')).toBeTruthy();
@@ -116,9 +122,15 @@ describe('SWIPE: a post\'s photos, one at a time', () => {
     expect(within(again).getByText('2 of 3')).toBeTruthy();
   });
 
-
   it('SWIPE-5 one height per post (from the first photo), so the card does not jump between shapes', async () => {
-    const { be, id, cardId, el } = await one({ photos: 3, sizes: [[2048, 1536], [1080, 1920], [2000, 2000]] });
+    const { be, id, cardId, el } = await one({
+      photos: 3,
+      sizes: [
+        [2048, 1536],
+        [1080, 1920],
+        [2000, 2000],
+      ],
+    });
     await renderApp(el, { be, user: 'jo' });
     const card = await screen.findByTestId(cardId);
     layout(id, 300);
@@ -131,7 +143,13 @@ describe('SWIPE: a post\'s photos, one at a time', () => {
   });
 
   it('SWIPE-5 a very tall first photo is clamped like today (no taller than width / 0.6)', async () => {
-    const { be, id, cardId, el } = await one({ photos: 2, sizes: [[1000, 3000], [2048, 1536]] });
+    const { be, id, cardId, el } = await one({
+      photos: 2,
+      sizes: [
+        [1000, 3000],
+        [2048, 1536],
+      ],
+    });
     await renderApp(el, { be, user: 'jo' });
     const card = await screen.findByTestId(cardId);
     layout(id, 300);
@@ -165,5 +183,4 @@ describe('SWIPE: a post\'s photos, one at a time', () => {
     expect(within(ev).getByRole('button', { name: /^Open photo 3 of 3 full screen(,|$)/ })).toBeTruthy();
     expect(within(ev).getByRole('button', { name: "Open Chase's birthday" })).toBeTruthy();
   });
-
 });

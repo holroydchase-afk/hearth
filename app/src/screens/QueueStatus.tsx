@@ -91,7 +91,7 @@ export function QueueStatus({ full = false }: { full?: boolean } = {}) {
                 <JobProblemDetails jobId={j.id} />
                 <Button
                   variant="secondary"
-                  label="Try sending again"
+                  label="Try again to send this"
                   text="Try again"
                   onPress={() => queue.retry(j.id)}
                 />

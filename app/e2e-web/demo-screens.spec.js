@@ -18,7 +18,10 @@ const HIDE_BAR = '[data-testid="demo-bar"] { display: none !important; }';
 
 test('portfolio screenshots from the demo', async ({ page }) => {
   test.skip(!DIR, 'set SNAPSHOT_DIR to take portfolio screenshots');
-  const shot = async (name) => { await pageReady(page); await page.screenshot({ path: path.join(DIR, `${name}.png`) }); };
+  const shot = async (name) => {
+    await pageReady(page);
+    await page.screenshot({ path: path.join(DIR, `${name}.png`) });
+  };
 
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto('/');
@@ -51,13 +54,16 @@ test('portfolio screenshots from the demo', async ({ page }) => {
 
   await hide.evaluate((el) => el.remove());
   await details(page);
-  await page.getByRole('button', { name: 'See the photos as Grandma Jo sees them' }).click();
+  await page.getByRole('button', { name: 'See it as Grandma Jo, the photos she sees' }).click();
   await details(page);
   await expect(page.getByText(/You're Grandma Jo/)).toBeVisible();
   hide = await page.addStyleTag({ content: HIDE_BAR });
   await expect(page.getByText('First snow!', { exact: true })).toBeVisible();
   await shot('iphone-05-grandparent');
-  await page.getByRole('button', { name: /Open photo 1 of 1 full screen/ }).first().click();
+  await page
+    .getByRole('button', { name: /Open photo 1 of 1 full screen/ })
+    .first()
+    .click();
   await expect(page.getByRole('button', { name: 'Save to my phone' })).toBeVisible();
   await shot('iphone-06-full-screen');
   await page.getByRole('button', { name: 'Close' }).click();

@@ -38,7 +38,10 @@ describe('EVT-6..9 the event timeline', () => {
   it('EVT-6 day headers, oldest first: "Saturday, Oct 24" then "Sunday, Oct 25"', async () => {
     const { be } = await beach();
     await openEvent(be);
-    const days = screen.getAllByRole('header').map((h) => h.props.children).filter((t) => /day, Oct/.test(String(t)));
+    const days = screen
+      .getAllByRole('header')
+      .map((h) => h.props.children)
+      .filter((t) => /day, Oct/.test(String(t)));
     expect(days).toEqual(['Saturday, Oct 24', 'Sunday, Oct 25']);
     expectGrandparentSafe();
     expect(screenWords()).not.toMatch(/\b(feed|circles?)\b/i);
@@ -52,14 +55,14 @@ describe('EVT-6..9 the event timeline', () => {
     const moment = screen.getAllByTestId(/^moment-/)[0]!;
     expect(within(moment).getByText('1 of 3')).toBeTruthy();
     expect(within(moment).getByText('From Chase')).toBeTruthy();
-    fireEvent.press(within(moment).getByRole('button', { name: 'Next photo' }));
-    fireEvent.press(within(moment).getByRole('button', { name: 'Next photo' }));
+    fireEvent.press(within(moment).getByRole('button', { name: 'Next ▶, next photo' }));
+    fireEvent.press(within(moment).getByRole('button', { name: 'Next ▶, next photo' }));
     expect(await within(moment).findByText('3 of 3')).toBeTruthy();
     expect(within(moment).getByText('From Alex')).toBeTruthy();
     expect(within(moment).getByText('Waves')).toBeTruthy();
   });
 
-  it('EVT-8 name buttons (Everyone, then each person) show one person\'s photos; buttons, not gestures', async () => {
+  it("EVT-8 name buttons (Everyone, then each person) show one person's photos; buttons, not gestures", async () => {
     const { be } = await beach();
     await openEvent(be);
     const everyone = screen.getByRole('button', { name: "Show everyone's photos" });

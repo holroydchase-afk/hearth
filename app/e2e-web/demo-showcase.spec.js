@@ -33,16 +33,29 @@ for (const size of SIZES) {
   for (const scheme of ['light', 'dark']) {
     test(`demo showcase ${size.name} ${scheme}`, async ({ browser }) => {
       test.skip(!DIR, 'set SHOWCASE_DIR to take showcase screenshots');
-      const ctx = await browser.newContext({ baseURL: BASE, viewport: { width: size.width, height: size.height }, hasTouch: size.touch, colorScheme: scheme });
+      const ctx = await browser.newContext({
+        baseURL: BASE,
+        viewport: { width: size.width, height: size.height },
+        hasTouch: size.touch,
+        colorScheme: scheme,
+      });
       const page = await ctx.newPage();
       const tag = `${size.name}-${scheme}`;
-      page.on('console', (m) => { if (m.type() === 'error') problems.push({ tag, url: page.url(), text: m.text() }); });
+      page.on('console', (m) => {
+        if (m.type() === 'error') problems.push({ tag, url: page.url(), text: m.text() });
+      });
       page.on('pageerror', (e) => problems.push({ tag, url: page.url(), text: String(e) }));
-      page.on('requestfailed', (r) => problems.push({ tag, url: r.url(), text: `request failed: ${r.failure()?.errorText}` }));
+      page.on('requestfailed', (r) =>
+        problems.push({ tag, url: r.url(), text: `request failed: ${r.failure()?.errorText}` }),
+      );
       let n = 0;
       const shot = async (name) => {
         // UI-5: wait for the screen's own header, not a fixed delay (a cold tab takes ~750 ms to draw).
-        await page.getByRole('heading').first().waitFor({ timeout: 3000 }).catch(() => {}); // the full-screen viewer has none
+        await page
+          .getByRole('heading')
+          .first()
+          .waitFor({ timeout: 3000 })
+          .catch(() => {}); // the full-screen viewer has none
         await pageReady(page);
         const sideways = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
         if (sideways) problems.push({ tag, url: page.url(), text: `sideways scroll on ${name}` });
@@ -72,7 +85,10 @@ for (const size of SIZES) {
       await page.getByRole('button', { name: /^Send to / }).click();
       await expect(page.getByText('First snow!', { exact: true })).toBeVisible();
       await shot('posted');
-      await page.getByRole('button', { name: /Open photo 1 of/ }).first().click();
+      await page
+        .getByRole('button', { name: /Open photo 1 of/ })
+        .first()
+        .click();
       await shot('full-screen');
       await page.getByRole('button', { name: 'Close' }).click();
       await page.getByRole('tab', { name: /^More/ }).click(); // RD-15: Groups is a row in More
@@ -82,7 +98,7 @@ for (const size of SIZES) {
       await page.getByRole('button', { name: /^Me(,|$)/ }).click();
       await shot('me');
       await details(page);
-      await page.getByRole('button', { name: 'See the photos as Grandma Jo sees them' }).click();
+      await page.getByRole('button', { name: 'See it as Grandma Jo, the photos she sees' }).click();
       await details(page);
       await expect(page.getByText(/You're Grandma Jo/)).toBeVisible();
       await shot('grandparent');

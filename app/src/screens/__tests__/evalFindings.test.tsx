@@ -194,7 +194,7 @@ describe('EF-HE-2 radio rings', () => {
   );
 
   it('EF-HE-2-AC3 (guard) checked state is still spoken the same way and the whole row is still the 48 pt target', () => {
-    render(
+    renderWithTheme(
       <>
         <Choice kind="radio" label="On" title="On" checked onPress={() => {}} />
         <Choice kind="radio" label="Off" title="Off" checked={false} onPress={() => {}} />

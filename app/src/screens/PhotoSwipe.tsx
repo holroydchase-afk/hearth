@@ -181,7 +181,7 @@ export function PhotoSwipe(props: Props) {
         <View style={{ flexDirection: 'row', gap: 12 }}>
           {pos > 0 ? (
             <Button
-              label="Previous photo"
+              label="◀ Back, previous photo"
               text="◀ Back"
               variant="secondary"
               style={{ flex: 1 }}
@@ -192,7 +192,7 @@ export function PhotoSwipe(props: Props) {
           )}
           {pos < n - 1 ? (
             <Button
-              label="Next photo"
+              label="Next ▶, next photo"
               text="Next ▶"
               variant="secondary"
               style={{ flex: 1 }}

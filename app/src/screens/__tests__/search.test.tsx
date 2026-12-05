@@ -14,7 +14,11 @@ import { tapSearchField } from '../../test/galleryEntry';
 async function family() {
   const be = FakeBackend.withFixture();
   await seedPost(be, { caption: 'Christmas morning', takenAt: '2023-12-25T17:00:00.000Z' });
-  await seedPost(be, { caption: 'Sparklers at the lake', title: 'Fourth of July', takenAt: '2024-07-04T16:00:00.000Z' });
+  await seedPost(be, {
+    caption: 'Sparklers at the lake',
+    title: 'Fourth of July',
+    takenAt: '2024-07-04T16:00:00.000Z',
+  });
   await seedPost(be, { author: FIXTURE.users.alex.id, caption: 'Pumpkins today' });
   // Mom's side only: Grandma Jo is not in that group, so she must never find it
   await seedPost(be, { caption: 'Lake day with Nana', circles: [FIXTURE.circles.momSide.id] });
@@ -28,7 +32,9 @@ async function openSearch() {
 
 async function search(words: string) {
   fireEvent.changeText(screen.getByLabelText('Words to look for'), words);
-  await act(async () => { fireEvent.press(screen.getByRole('button', { name: 'Search for these words' })); });
+  await act(async () => {
+    fireEvent.press(screen.getByRole('button', { name: 'Search for these words' }));
+  });
 }
 
 describe('SEARCH-UI photo search', () => {
@@ -38,7 +44,9 @@ describe('SEARCH-UI photo search', () => {
     expect((await screen.findAllByLabelText('Search photos')).length).toBeGreaterThan(0);
     expect(screen.getAllByText('Search photos').length).toBeGreaterThan(0);
     await openSearch();
-    expect(screen.getByText('Search looks at the words people wrote and who sent them. It never looks inside your photos.')).toBeTruthy();
+    expect(
+      screen.getByText('Search looks at the words people wrote and who sent them. It never looks inside your photos.'),
+    ).toBeTruthy();
     expectGrandparentSafe();
   });
 
@@ -65,13 +73,17 @@ describe('SEARCH-UI photo search', () => {
     await renderApp(<GalleryScreen />, { be: await family(), user: 'jo' });
     await openSearch();
     await search('piano');
-    expect(await screen.findByText('Nothing found for "piano". Try one word, or pick a person or a year.')).toBeTruthy();
+    expect(
+      await screen.findByText('Nothing found for "piano". Try one word, or pick a person or a year.'),
+    ).toBeTruthy();
   });
 
   it('SEARCH-UI-5 "From" a person lists what they sent, with no words needed', async () => {
     await renderApp(<GalleryScreen />, { be: await family(), user: 'jo' });
     await openSearch();
-    await act(async () => { fireEvent.press(await screen.findByRole('button', { name: 'Only photos from Alex' })); });
+    await act(async () => {
+      fireEvent.press(await screen.findByRole('button', { name: 'Only photos from Alex' }));
+    });
     expect(await screen.findByText('Pumpkins today')).toBeTruthy();
     expect(screen.queryByText('Christmas morning')).toBeNull();
   });
@@ -79,21 +91,23 @@ describe('SEARCH-UI photo search', () => {
   it('SEARCH-UI-6 a year narrows it to photos taken that year', async () => {
     await renderApp(<GalleryScreen />, { be: await family(), user: 'jo' });
     await openSearch();
-    await act(async () => { fireEvent.press(await screen.findByRole('button', { name: 'Only photos taken in 2023' })); });
+    await act(async () => {
+      fireEvent.press(await screen.findByRole('button', { name: 'Only photos taken in 2023' }));
+    });
     expect(await screen.findByText('Christmas morning')).toBeTruthy();
     expect(screen.queryByText('Sparklers at the lake')).toBeNull();
     const words = screenWords();
     expect(words).toContain('Found 1 photo');
   });
 
-  it('SEARCH-UI-7 a found post opens to love it or write back, with Back to the search', async () => {
+  it('SEARCH-UI-7 a found post opens to love it or write back, with Back to search', async () => {
     await renderApp(<GalleryScreen />, { be: await family(), user: 'jo' });
     await openSearch();
     await search('christmas');
-    fireEvent.press(await screen.findByRole('button', { name: "Open Chase's post to love it or write back" }));
-    expect(await screen.findByRole('button', { name: 'Back to the search' })).toBeTruthy();
+    fireEvent.press(await screen.findByRole('button', { name: 'Open this post by Chase, to love it or write back' }));
+    expect(await screen.findByRole('button', { name: 'Back to search' })).toBeTruthy();
     expect(screen.getByText('Back to search')).toBeTruthy(); // GUX-R4: the words on screen match what's said over the phone
-    fireEvent.press(screen.getByRole('button', { name: 'Back to the search' }));
+    fireEvent.press(screen.getByRole('button', { name: 'Back to search' }));
     expect(await screen.findByRole('header', { name: 'Search photos' })).toBeTruthy();
   });
 
@@ -101,9 +115,19 @@ describe('SEARCH-UI photo search', () => {
     const handlers: Array<() => boolean> = [];
     const spy = jest.spyOn(BackHandler, 'addEventListener').mockImplementation((_e, h) => {
       handlers.push(h as () => boolean);
-      return { remove: () => { handlers.splice(handlers.indexOf(h as () => boolean), 1); } };
+      return {
+        remove: () => {
+          handlers.splice(handlers.indexOf(h as () => boolean), 1);
+        },
+      };
     });
-    const back = () => { let used = false; act(() => { used = [...handlers].reverse().some((h) => h()); }); return used; };
+    const back = () => {
+      let used = false;
+      act(() => {
+        used = [...handlers].reverse().some((h) => h());
+      });
+      return used;
+    };
     await renderApp(<GalleryScreen />, { be: await family(), user: 'jo' });
     await openSearch();
     fireEvent.press(screen.getByRole('button', { name: 'Back to Gallery' }));

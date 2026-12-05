@@ -70,7 +70,7 @@ test(`DEMO-NAMES-5 DEMO-5 Grandma's view and Start over stay inside ${BASE}/`, a
   if (!BAR) await page.setViewportSize({ width: 1280, height: 800 }); // DEMO-BAR-HIDE-1: the story panel holds the controls
   await page.goto(`${BASE}/`);
   await details(page);
-  await page.getByRole('button', { name: 'See the photos as Grandma Jo sees them' }).click();
+  await page.getByRole('button', { name: 'See it as Grandma Jo, the photos she sees' }).click();
   await greeted(page, 'Grandma Jo'); // T33
   await details(page);
   await expect(page.getByText(/You're Grandma Jo/)).toBeVisible();
@@ -147,7 +147,7 @@ test('DEMO-NAMES-5 DEMO-NEW-5 RD-21 a first visit opens on New for you; See all 
       .filter({ visible: true })
       .first(),
   ).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Next new photo' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Next photo, the next new one' })).toHaveCount(0);
   await page.getByRole('button', { name: /^Done/ }).first().click();
   await expect(page.getByRole('heading', { name: /^Good (morning|afternoon|evening), Graham$/ })).toBeVisible();
 });
@@ -172,7 +172,7 @@ test('DEMO-BAR-HIDE-1 a build with the bar off: no Demo details at 390 px, story
   await expect(page.getByRole('heading', { name: /^Good (morning|afternoon|evening)/ })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Demo details' })).toHaveCount(0);
   await page.setViewportSize({ width: 1280, height: 800 });
-  await expect(page.getByRole('button', { name: 'See the photos as Grandma Jo sees them' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'See it as Grandma Jo, the photos she sees' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Reset demo' })).toBeVisible();
 });
 
@@ -195,7 +195,7 @@ for (const width of [390, 1280]) {
     await expect(drawerDialog(page)).toBeVisible();
     await expect.poll(() => page.evaluate(() => document.documentElement.dataset.hearthDemoDrawer)).toBe('open');
     await expect(
-      drawerDialog(page).getByRole('button', { name: 'See the photos as Grandma Jo sees them' }),
+      drawerDialog(page).getByRole('button', { name: 'See it as Grandma Jo, the photos she sees' }),
     ).toBeVisible();
     await expect(drawerDialog(page).getByRole('button', { name: 'Reset demo' })).toBeVisible();
     const box = await page.getByTestId('demo-drawer-sheet').boundingBox();
@@ -238,7 +238,7 @@ test('DEMO-DRAWER-E2E-3 Grandma Jo from the drawer changes the greeting after th
   await expect(page.getByText(/Put the sample data back\?/)).toBeVisible();
   await page.getByRole('button', { name: 'Keep' }).click();
   await expect(page.getByText(/Put the sample data back\?/)).toHaveCount(0);
-  await drawerDialog(page).getByRole('button', { name: 'See the photos as Grandma Jo sees them' }).click();
+  await drawerDialog(page).getByRole('button', { name: 'See it as Grandma Jo, the photos she sees' }).click();
   await greeted(page, 'Grandma Jo');
   await toggleDrawer(page);
   await expect(drawerDialog(page).getByRole('button', { name: "Back to Graham's view, the parent" })).toBeVisible();

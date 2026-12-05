@@ -5,7 +5,7 @@
 import { ThemeProvider, type ThemeName } from '@holroyd/building-blocks/native';
 import { render } from '@testing-library/react-native';
 import React, { type ReactElement } from 'react';
-import { BB_FONTS } from '../ui/hearthTheme';
+import { BB_FONTS, hearthPreset } from '../ui/hearthTheme';
 
 export interface ThemeOpts {
   theme?: ThemeName;
@@ -16,8 +16,8 @@ export interface ThemeOpts {
   os?: 'ios' | 'android' | 'web';
 }
 
-const wrap = (ui: ReactElement, o: ThemeOpts) => (
-  <ThemeProvider {...o} fonts={BB_FONTS}>
+const wrap = (ui: ReactElement, { easyView, ...o }: ThemeOpts) => (
+  <ThemeProvider {...o} preset={hearthPreset(easyView === true)} fonts={BB_FONTS}>
     {ui}
   </ThemeProvider>
 );

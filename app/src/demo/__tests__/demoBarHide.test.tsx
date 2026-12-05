@@ -16,17 +16,25 @@ jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
 let mockBar = true;
 jest.mock('../flags', () => ({
   __esModule: true,
-  get DEMO_MODE() { return true; },
-  get DEMO_BAR() { return mockBar; },
+  get DEMO_MODE() {
+    return true;
+  },
+  get DEMO_BAR() {
+    return mockBar;
+  },
 }));
 
 // The env var itself: flags.ts read fresh with each value (no React involved, so isolateModules is safe).
 function flagFor(bar: string | undefined): boolean {
   const prev = process.env.EXPO_PUBLIC_HEARTH_DEMO_BAR;
-  if (bar === undefined) delete process.env.EXPO_PUBLIC_HEARTH_DEMO_BAR; else process.env.EXPO_PUBLIC_HEARTH_DEMO_BAR = bar;
+  if (bar === undefined) delete process.env.EXPO_PUBLIC_HEARTH_DEMO_BAR;
+  else process.env.EXPO_PUBLIC_HEARTH_DEMO_BAR = bar;
   let v = true;
-  jest.isolateModules(() => { v = jest.requireActual('../flags').DEMO_BAR; });
-  if (prev === undefined) delete process.env.EXPO_PUBLIC_HEARTH_DEMO_BAR; else process.env.EXPO_PUBLIC_HEARTH_DEMO_BAR = prev;
+  jest.isolateModules(() => {
+    v = jest.requireActual('../flags').DEMO_BAR;
+  });
+  if (prev === undefined) delete process.env.EXPO_PUBLIC_HEARTH_DEMO_BAR;
+  else process.env.EXPO_PUBLIC_HEARTH_DEMO_BAR = prev;
   return v;
 }
 
@@ -35,7 +43,11 @@ function show(bar: string | undefined, w: number) {
   mockBar = flagFor(bar);
   const { DemoChrome: Chrome } = require('../DemoChrome');
   (globalThis as { __hearthFake?: unknown }).__hearthFake = FakeBackend.withFixture({ joIsMember: true });
-  return render(<Chrome><Text>the app</Text></Chrome>);
+  return render(
+    <Chrome>
+      <Text>the app</Text>
+    </Chrome>,
+  );
 }
 
 describe('DEMO-BAR-HIDE-1 phone demo bar flag', () => {
@@ -44,7 +56,9 @@ describe('DEMO-BAR-HIDE-1 phone demo bar flag', () => {
   });
 
   const os = Platform.OS;
-  beforeEach(() => { Object.defineProperty(Platform, 'OS', { get: () => 'web', configurable: true }); });
+  beforeEach(() => {
+    Object.defineProperty(Platform, 'OS', { get: () => 'web', configurable: true });
+  });
   afterEach(() => {
     Object.defineProperty(Platform, 'OS', { value: os, configurable: true, writable: true });
     delete (globalThis as { __hearthFake?: unknown }).__hearthFake;
@@ -71,7 +85,7 @@ describe('DEMO-BAR-HIDE-1 phone demo bar flag', () => {
 
   it('DEMO-BAR-HIDE-1 flag off at 1280 px: the story panel keeps Grandma Jo and Reset', () => {
     show('0', 1280);
-    expect(screen.getByRole('button', { name: 'See the photos as Grandma Jo sees them' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'See it as Grandma Jo, the photos she sees' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Reset demo' })).toBeTruthy();
     expect(screen.queryByTestId('demo-bar')).toBeNull();
   });

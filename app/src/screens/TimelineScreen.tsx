@@ -127,7 +127,7 @@ export function TimelineScreen({
       {years ? null : <Button variant="secondary" label="Pick a year" onPress={showYears} />}
       {!years && state.startAt && !emptyAtMonth ? (
         <Button
-          label="Show the newest photos first"
+          label="Show the newest first, photos by date"
           text="Show the newest first"
           variant="secondary"
           onPress={() => void store.open(null)}
@@ -159,7 +159,7 @@ export function TimelineScreen({
           }
           renderItem={({ item }) => (
             <Button
-              label={`See ${item.year}, ${photos(item.photo_count)}`}
+              label={`${item.year} · ${photos(item.photo_count)}, see them`}
               text={`${item.year} · ${photos(item.photo_count)}`}
               variant="secondary"
               onPress={() => openYear(item.year)}
@@ -206,7 +206,7 @@ export function TimelineScreen({
               <Txt tone="muted">No photos before that month.</Txt>
               <Button
                 variant="tinted"
-                label="Show the newest photos first"
+                label="Show the newest first, photos by date"
                 text="Show the newest first"
                 onPress={() => void store.open(null)}
               />
@@ -280,7 +280,7 @@ export function TimelineCard({ post, onOpen }: { post: TimelinePost; onOpen: () 
         ) : null}
         {post.caption ? <Txt>{post.caption}</Txt> : null}
         <Button
-          label={`Open ${post.author_name}'s post to love it or write back`}
+          label={`Open this post by ${post.author_name}, to love it or write back`}
           text="Open this post"
           variant="secondary"
           onPress={onOpen}

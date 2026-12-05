@@ -7,7 +7,7 @@ import * as path from 'path';
 
 const ROOT = path.resolve(__dirname, '../../..');
 const read = (p: string) => fs.readFileSync(path.join(ROOT, p), 'utf8');
-const BB_SHA = '6b8c07f4dc7d6689ee5e019edb2f2f81ef467331';
+const BB_SHA = '85e42c9ea51783f7a6f02296f966770ab4b02ff3';
 
 // Historical records may keep naming the old path; anything live may not.
 const HISTORICAL = [
