@@ -4,6 +4,7 @@ on:
   push:
     branches: [main]
   pull_request:
+  workflow_dispatch: # bb-bump starts ci on its branch (a GITHUB_TOKEN PR does not start pull_request runs)
 
 permissions:
   contents: read
