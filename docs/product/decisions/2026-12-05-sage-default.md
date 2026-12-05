@@ -26,3 +26,7 @@ Because: Chase wants one calm look for every relative; the sage and emerald pair
 Resolution: LG mitigation: only colours change, never layout, words, targets or Easy view; every Sage text pair is tested at 4.5:1, ink 7:1 (SAGE-THEME-3, SAGE-THEME-4). Chase accepted this for viewers on Dec 5 ("sage for everyone").
 Resolution: AG mitigation: same palette and tests on Android; the new look is colour only, so no step or word she or he relies on moves (SAGE-THEME-3, SAGE-THEME-4).
 Resolution: PA mitigation: existing owners keep their saved theme and Paper is one tap in Theme; the owner sees Sage before any viewer does (SAGE-THEME-2, SAGE-THEME-5).
+
+
+## Splash and app icon (coordinator call, Dec 5, easy to change)
+The splash screen (light `#FBFCFA`, dark `#0F1A14`) and the Android adaptive-icon background (`#FBFCFA`) now match Sage's page, so the app doesn't flash warm paper before opening. Pinned by SAGE-THEME-9 (`sageSplash.test.ts`). Needs a new store/EAS build to show; the Expo Go preview is unaffected.
