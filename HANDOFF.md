@@ -11,6 +11,10 @@ blockers:
   - none. Nov 25 deploy done: migrations 0026-0034 and sign-media live; notify, cron and sign-in templates untouched (deploy.sh stops after migrations when functions/.env is comment-only)
 -->
 
+## Dec 5: Building Blocks bump PRs (CI only; Chase: why no regular releases?)
+- **Done:** `.github/workflows/bb-bump.yml` runs every morning after Building Blocks' daily release and opens one `Bump Building Blocks to vX.Y.Z` PR when the pin is older (closes superseded ones; never force-pushes); `ci.yml` gained `workflow_dispatch` so the checks run on that branch. The pin becomes a release tag, not a commit. Companion: building-blocks PR #126 (release.yml, docs/RELEASING.md).
+- **Next:** after BB #126 merges, run bb-bump once by hand. Waiting on Chase: Settings > Actions > General > allow Actions to create pull requests (or add a BUMP_TOKEN secret), see below. Bump PRs touch app/** so Chase merges them (DEC-48).
+
 ## Nov 30: live-check DEMO-5 allows the portfolio page's root-relative links (test only)
 - **Done:** demo-site's `live-check` had failed since Nov 29 on DEMO-5 because the live page now carries the portfolio nav (`/`, `/#cases`, `/building.html`, `/agents.html`, `/resume.html`, `/#contact`) and the test only allowed `/hearth/` or full chaseholroyd.com URLs. New `app/e2e-web/siteLinks.js` (`isSiteLink`) allows same-site root-relative paths, the demo's own base and full https chaseholroyd.com URLs; it rejects `//host`, `http:`, `mailto:`, `javascript:` and look-alike hosts. Unit test `app/src/__tests__/siteLinks.test.ts` (DEMO-LINKS-1, red first). Nothing in the app changed.
 
