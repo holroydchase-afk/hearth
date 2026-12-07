@@ -11,6 +11,7 @@ import { newSinceDay } from '../feed/newForYou';
 import { useFeed } from '../state/AppContext';
 import { Button, RADIUS, SPACE, Txt, useTheme } from '@holroyd/building-blocks/native';
 import { andList } from '../ui/format';
+import { useTabBarSpace } from '../ui/tabBarSpace';
 import { PostCard } from './PostCard';
 
 export function CatchUpSheet({
@@ -27,6 +28,8 @@ export function CatchUpSheet({
   const state = useFeed();
   const { c } = useTheme();
   const insets = useSafeAreaInsets();
+  // CATCHUP-21: on the web the tab bar floats over the screen; the sheet sits above it (0 where the bar is the phone's own).
+  const barSpace = useTabBarSpace();
   const [at, setAt] = useState(0);
   // CATCHUP-12: a post I can no longer see behaves as "not found": it is skipped and the counts shrink to what shows.
   const visible = posts.map((p) => state.posts.find((x) => x.post_id === p.post_id)).filter((p): p is FeedPost => !!p);
@@ -68,12 +71,13 @@ export function CatchUpSheet({
     <View testID="catch-up-sheet" style={StyleSheet.absoluteFill}>
       <View style={[StyleSheet.absoluteFill, { backgroundColor: c.ink, opacity: 0.35 }]} pointerEvents="none" />
       <View
+        testID="catch-up-panel"
         style={{
           position: 'absolute',
           left: 0,
           right: 0,
-          bottom: 0,
-          height: '88%',
+          bottom: barSpace,
+          top: '12%',
           backgroundColor: c.bg,
           borderTopLeftRadius: RADIUS.photo,
           borderTopRightRadius: RADIUS.photo,
@@ -103,7 +107,7 @@ export function CatchUpSheet({
             gap: SPACE.sm,
             paddingHorizontal: SPACE.lg,
             paddingTop: SPACE.md,
-            paddingBottom: SPACE.md + insets.bottom,
+            paddingBottom: SPACE.md + (barSpace > 0 ? 0 : insets.bottom), // the floating bar already clears the home indicator
             borderTopWidth: StyleSheet.hairlineWidth,
             borderTopColor: c.line,
             backgroundColor: c.bg,

@@ -1,7 +1,7 @@
 // TD-UX-R1 (Nov 19 tech-debt review, P0): on a laptop the demo's story panel fits or scrolls. At 1280 x 800 its
 // top line ("Hearth (working name) · demo") and its last line ("The family here is made up...") were cut off and
 // the panel didn't scroll, so the sample-data line a recruiter needs was the part they couldn't see.
-const { test, expect } = require('../../e2e/node_modules/@playwright/test');
+const { test, expect } = require('./helpers/catchup');
 
 for (const height of [800, 720]) {
   test(`TD-UX-R1 at 1280 x ${height} the story panel's first and last lines can be seen`, async ({ page }) => {

@@ -13,6 +13,7 @@ import { useFeed } from '../../state/AppContext';
 import { GAMMY, MOM, PAWPAW, nameSenders, pinClock, seedAt } from '../../test/catchUpSeed';
 import { renderApp } from '../../test/renderApp';
 import { SAGE_PALETTE } from '../../ui/sageTheme';
+import { TabBarSpaceContext, TAB_BAR_FLOAT_SPACE } from '../../ui/tabBarSpace';
 import { CatchUpSheet } from '../CatchUpSheet';
 
 const NOW = '2026-12-07T09:00:00-05:00';
@@ -29,7 +30,7 @@ type Spec = { at: string; by: string; photos?: number }[];
 async function open(
   spec: Spec,
   since = TUE,
-  o: { ghost?: boolean; easyView?: boolean; onNotNow?: jest.Mock; onDone?: jest.Mock } = {},
+  o: { space?: number; ghost?: boolean; easyView?: boolean; onNotNow?: jest.Mock; onDone?: jest.Mock } = {},
 ) {
   const be = FakeBackend.withFixture();
   nameSenders(be);
@@ -42,7 +43,8 @@ async function open(
     if (posts.length < spec.length) return null;
     const mine: FeedPost[] = [...posts].sort((a, b) => Date.parse(a.published_at) - Date.parse(b.published_at));
     const shown = o.ghost ? [{ ...mine[1]!, post_id: 'ghost-deleted' }, ...mine] : mine;
-    return <CatchUpSheet posts={shown} since={since} onNotNow={onNotNow} onDone={onDone} />;
+    const sheet = <CatchUpSheet posts={shown} since={since} onNotNow={onNotNow} onDone={onDone} />;
+    return o.space === undefined ? sheet : <TabBarSpaceContext.Provider value={o.space}>{sheet}</TabBarSpaceContext.Provider>;
   }
   const r = await renderApp(<Harness />, { be, kv, user: 'jo' });
   return { ...r, be, onNotNow, onDone };
@@ -229,5 +231,21 @@ describe('CATCHUP-16 every action is a tap, and the phone\'s Back is Not now', (
     });
     expect(onNotNow).toHaveBeenCalledTimes(1);
     expect(onDone).not.toHaveBeenCalled();
+  });
+});
+
+describe('CATCHUP-21 the sheet sits above the floating tab bar', () => {
+  it('CATCHUP-21 with the web floating bar (96 pt) the sheet panel ends 96 pt above the screen bottom, so Next photo and Skip these are not under the bar', async () => {
+    await open(four, TUE, { space: TAB_BAR_FLOAT_SPACE });
+    await screen.findByText('1 of 4', {}, slow);
+    const panel = flat(screen.getByTestId('catch-up-panel').props.style);
+    expect(panel.bottom).toBe(TAB_BAR_FLOAT_SPACE);
+    expect(panel.height).toBeUndefined(); // top and bottom bound it, so it cannot run off the top on a short screen
+    expect(panel.top).toBeDefined();
+  });
+  it('CATCHUP-21 with no floating bar (iPhone and Android native bars, Easy view) the panel stays at the bottom', async () => {
+    await open(four);
+    await screen.findByText('1 of 4', {}, slow);
+    expect(flat(screen.getByTestId('catch-up-panel').props.style).bottom).toBe(0);
   });
 });
