@@ -32,7 +32,7 @@ const isGallery = (url) => url === '/' || url === '';
 
 const test = base.test.extend({
   catchUpSheet: [false, { option: true }],
-  page: async ({ page, catchUpSheet }, use) => {
+  page: async ({ page, catchUpSheet }, provide) => {
     if (!catchUpSheet) {
       const goto = page.goto.bind(page);
       const reload = page.reload.bind(page);
@@ -48,7 +48,7 @@ const test = base.test.extend({
       };
       await page.addLocatorHandler(page.locator(SHEET), () => skip(page));
     }
-    await use(page);
+    await provide(page);
   },
 });
 
