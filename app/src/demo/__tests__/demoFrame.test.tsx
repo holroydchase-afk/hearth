@@ -37,13 +37,15 @@ describe('DEMO-6 laptop frame', () => {
     expect(screen.getByText('the app')).toBeTruthy();
   });
 
-  it('DEMO-NEW-6, T40 Try this walks the newest features in order: New for you, Grandma Jo, Search orchard', () => {
+  it('DEMO-NEW-6, T40 Try this walks the newest features in order: the catch-up sheet, Grandma Jo, Search orchard', () => {
     render(
       <DemoFrame width={1280}>
         <Text>the app</Text>
       </DemoFrame>,
     );
-    expect(screen.getByText(/^1\. .*New for you/)).toBeTruthy(); // RD-21: the "See the new photos" button is gone in 1c
+    // CATCHUP-14: a fresh visit opens the catch-up sheet, so step 1 points at its Next photo button, not a row.
+    expect(screen.getByText(/^1\. .*Next photo/)).toBeTruthy();
+    expect(screen.queryByText(/under New for you/)).toBeNull();
     expect(screen.queryByText(/See the new photos/)).toBeNull();
     expect(screen.getByText(/^2\. .*See it as Grandma Jo/)).toBeTruthy();
     // T40 (live check, Nov 24): after the Kevin/orchard demo (DEC-82) 'lake' found nothing; 'orchard' finds 1 photo

@@ -186,6 +186,8 @@ describe('RD 1a source scans', () => {
         /primary/.test(variant)
       )
         continue;
+      // CATCHUP-4 (DEC-95): the catch-up sheet's one filled full-width Next photo / Done, like the Share postcard's Send.
+      if (file === 'screens/CatchUpSheet.tsx' && /Next photo|Done/.test(words) && /primary/.test(variant)) continue;
       if (file === 'ui/kit.tsx' && /\{yes\}/.test(b.props)) continue; // Confirm's yes: checked for Delete/Leave below
       if (/danger/.test(variant) && /\b(Delete|Leave)\b/.test(words)) continue;
       if (file === 'demo/DemoBar.tsx' && /danger/.test(variant) && words === 'Reset') continue; // the demo's delete-everything confirm

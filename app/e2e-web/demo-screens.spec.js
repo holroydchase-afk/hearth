@@ -3,7 +3,7 @@
 //   SNAPSHOT_DIR=../docs/portfolio/screens npm run e2e:demo -- demo-screens.spec.js
 // Phone shots hide the demo bar so the app's own screens show; the laptop shot keeps the whole demo.
 const path = require('path');
-const { test, expect } = require('../../e2e/node_modules/@playwright/test');
+const { test, expect } = require('./helpers/catchup');
 const { pageReady } = require('./helpers/settle');
 
 // DEMO-BAR: Grandma's view and Reset live in the Details drawer.

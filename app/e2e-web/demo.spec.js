@@ -1,7 +1,7 @@
 // DEMO-1..3, DEMO-10, RR-14: the public demo a recruiter opens from chaseholroyd.com.
 // No sign-in, a sample family with pictures, a demo bar, Grandma Jo's view, and add / edit / reload / start over.
 const path = require('path');
-const { test, expect } = require('../../e2e/node_modules/@playwright/test');
+const { test, expect } = require('./helpers/catchup');
 const { settle: settleWith, pageReady, frames, SLOW } = require('./helpers/settle');
 // INTAKE-206: every settle here follows a click, wheel or theme change, so it must stay still for ~400 ms (QA-R2).
 const settle = (page, read) => settleWith(page, read, SLOW);
@@ -487,37 +487,74 @@ test('RD-9 RD-10 RD-15 Gallery opens first; More is a full-screen menu; Grandma 
   expect(errors.slice(before)).toEqual([]);
 });
 
-// RD-18..RD-21 (SPEC-REDESIGN 1c) on the demo build at a 360 px phone: the parent's last visit was 3 days ago and Eliza
-// sent one post since, 3 photos (DEMO-PHOTO-12, Nov 24). Gallery: New for you with a sideways row, "3 new" on the first photo,
-// the sender line and See all (no "Tap a photo to start", DEC-61); under it the grid by month. Any photo opens the walk at
-// the oldest new post; Done comes back to Gallery. No All photos button, no group name.
-test('RD-18 RD-19 RD-20 RD-21 New for you and the grid at 360 px; a tap walks the new photos and Done comes back', async ({
-  page,
-}) => {
-  const before = errors.length;
-  await page.setViewportSize({ width: 360, height: 740 });
-  await page.goto('/');
-  await galleryLoaded(page);
-  await expect(page.getByRole('heading', { name: 'New for you' })).toBeVisible();
-  await expect(page.getByText('3 new', { exact: true })).toBeVisible();
-  await expect(page.getByText('Tap a photo to start', { exact: true })).toHaveCount(0); // DEC-61
-  await expect(page.getByText(/^From Eliza (today|since \S+)$/)).toBeVisible();
-  await expect(page.getByRole('button', { name: /^See all(?! the photos)/ })).toBeVisible();
-  await expect(
-    page
-      .getByText(/^(January|February|March|April|May|June|July|August|September|October|November|December) \d{4}$/)
-      .first(),
-  ).toBeVisible();
-  await expect(page.getByRole('button', { name: /^Open photo from / }).first()).toBeAttached();
-  await expect(page.getByRole('button', { name: /All photos|three to a row|See the new photos/ })).toHaveCount(0);
-  await expect(page.getByText(/^Sent by /)).toHaveCount(0);
-  await expect(page.getByText(/Grandparents –|Dad's side|Mom's side/)).toHaveCount(0); // RD-23
-  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true); // the row scrolls inside itself
-  await page.getByText('3 new', { exact: true }).click(); // the first tile
-  await expect(page.getByText('New photos: 1 of 1', { exact: true })).toBeVisible();
-  await page.getByRole('button', { name: /^Done/ }).first().click();
-  await expect(page.getByRole('heading', { name: /^Good (morning|afternoon|evening)/ })).toBeVisible();
-  expect(errors.slice(before)).toEqual([]);
+// RD-18..RD-21 (SPEC-REDESIGN 1c) as moved by CATCHUP-14 (DEC-95) to the catch-up sheet, on the demo build at a 360 px
+// phone: the parent's last visit was 3 days ago and Eliza sent one post since, 3 photos (DEMO-PHOTO-12, Nov 24). A fresh
+// visit opens the sheet over the Gallery: "N new since <day>", "From Eliza", one post at a time, Next photo (Done on the
+// last), Skip these. No "Tap a photo to start" (DEC-61). Done comes back to Gallery, whose grid by month has no New for
+// you row any more; no All photos button, no group name.
+test.describe('catch-up sheet on a fresh visit', () => {
+  test.use({ catchUpSheet: true });
+  test('RD-18 RD-19 RD-20 RD-21 CATCHUP-14 the sheet and the grid at 360 px; Done walks the new photos and comes back', async ({
+    page,
+  }) => {
+    const before = errors.length;
+    await page.setViewportSize({ width: 360, height: 740 });
+    await page.goto('/');
+    await expect(page.getByRole('heading', { name: /^\d+ new (today|since \S+)$/ })).toBeVisible();
+    await expect(page.getByText(/^From Eliza$/)).toBeVisible();
+    await expect(page.getByText('Tap a photo to start', { exact: true })).toHaveCount(0); // DEC-61
+    await expect(page.getByRole('button', { name: /^Skip these/ })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'New for you' })).toHaveCount(0); // the row is gone (CATCHUP-14)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+    // One new post, so this is its last step: the button says Done and comes back to the Gallery.
+    await page.getByRole('button', { name: /^Done/ }).first().click();
+    await expect(page.getByTestId('catch-up-sheet')).toHaveCount(0);
+    await galleryLoaded(page);
+    await expect(page.getByRole('heading', { name: /^Good (morning|afternoon|evening)/ })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'New for you' })).toHaveCount(0);
+    await expect(
+      page
+        .getByText(/^(January|February|March|April|May|June|July|August|September|October|November|December) \d{4}$/)
+        .first(),
+    ).toBeVisible();
+    await expect(page.getByRole('button', { name: /^Open photo from / }).first()).toBeAttached();
+    await expect(page.getByRole('button', { name: /All photos|three to a row|See the new photos/ })).toHaveCount(0);
+    await expect(page.getByText(/^Sent by /)).toHaveCount(0);
+    await expect(page.getByText(/Grandparents –|Dad's side|Mom's side/)).toHaveCount(0); // RD-23
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+    expect(errors.slice(before)).toEqual([]);
+  });
+
+  // CATCHUP-21: the floating tab bar must not cover the sheet's buttons; a tap at the middle of each box hits the button.
+  for (const [w, h] of [[390, 844], [360, 640]]) {
+    test(`CATCHUP-21 Skip these and Next/Done are not under the tab bar at ${w}x${h}`, async ({ page }) => {
+      await page.setViewportSize({ width: w, height: h });
+      await page.goto('/');
+      const skip = page.getByRole('button', { name: /^Skip these/ });
+      const main = page.getByRole('button', { name: /^(Next photo|Done)/ }).first();
+      for (const b of [skip, main]) {
+        await expect(b).toBeVisible();
+        const box = (await b.boundingBox());
+        expect(box.height).toBeGreaterThanOrEqual(48);
+        expect(box.y + box.height).toBeLessThanOrEqual(h);
+        const hit = await page.evaluate(
+          ([x, y]) => {
+            const el = document.elementFromPoint(x, y);
+            return !!el?.closest('[data-testid="catch-up-sheet"]') && !el.closest('[role="tablist"]');
+          },
+          [box.x + box.width / 2, box.y + box.height / 2],
+        );
+        expect(hit).toBe(true);
+      }
+    });
+  }
+
+  test('CATCHUP-14 Skip these closes the sheet and shows the Gallery', async ({ page }) => {
+    await page.goto('/');
+    await page.getByRole('button', { name: /^Skip these/ }).click(); // a real tap (CATCHUP-21)
+    await expect(page.getByTestId('catch-up-sheet')).toHaveCount(0);
+    await galleryLoaded(page);
+  });
 });
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -561,27 +598,26 @@ test('DEMO-NAMES-5 UX-R12 DEMO-PHOTO-10 the demo greets the parent as Graham; "C
   expect(await saysChase(page)).toEqual([]);
 });
 
-// DEMO-PHOTO-12 (DEC-82). Written first (Nov 24, qa-tdd): a fresh visit (last visit 3 days ago, DEMO-NEW-1) opens
-// New for you on Eliza's balance bike post, its 3 photos first.
-test("DEMO-NAMES-5 DEMO-PHOTO-12 a fresh visit's New for you shows Eliza's balance bike post first, with its 3 photos", async ({
-  page,
-}) => {
-  await page.goto('/');
-  await galleryLoaded(page);
-  await expect(page.getByRole('heading', { name: 'New for you' })).toBeVisible();
-  const tiles = page.locator('[data-testid^="new-tile-"]');
-  await expect.poll(() => tiles.count()).toBe(3);
-  await expect(tiles.first()).toHaveAttribute('aria-label', /^3 new\. New photo from Eliza, /);
-  for (const label of await tiles.evaluateAll((els) => els.map((e) => e.getAttribute('aria-label'))))
-    expect(label).toMatch(/New photo from Eliza, /);
-  await tiles.first().click();
-  await expect(page.getByText('New photos: 1 of 1', { exact: true })).toBeVisible();
-  await expect(
-    page
-      .getByText(/First ride on the balance bike/)
-      .filter({ visible: true })
-      .first(),
-  ).toBeVisible();
+// DEMO-PHOTO-12 (DEC-82), as moved by CATCHUP-14 (DEC-95). Written first (Nov 24, qa-tdd): a fresh visit (last visit 3 days
+// ago, DEMO-NEW-1) opens the catch-up sheet on Eliza's balance bike post, its 3 photos first.
+test.describe('catch-up sheet content', () => {
+  test.use({ catchUpSheet: true });
+  test("DEMO-NAMES-5 DEMO-PHOTO-12 a fresh visit's catch-up sheet shows Eliza's balance bike post first, with its 3 photos", async ({
+    page,
+  }) => {
+    await page.goto('/');
+    await expect(page.getByRole('heading', { name: /^1 new (today|since \S+)$/ })).toBeVisible();
+    await expect(page.getByText('From Eliza', { exact: true })).toBeVisible();
+    await expect(page.getByText('1 of 1', { exact: true })).toBeVisible();
+    const sheet = page.getByTestId('catch-up-sheet');
+    await expect(
+      sheet
+        .getByText(/First ride on the balance bike/)
+        .filter({ visible: true })
+        .first(),
+    ).toBeVisible();
+    await expect.poll(() => sheet.getByRole('button', { name: /photo/i }).count()).toBeGreaterThanOrEqual(3);
+  });
 });
 
 // RD-44 (DEC-65, Nov 17; replaces UX-R7's edge-to-edge grid, RD-39) and UX-R13 (review round 2): Gallery is Apple
@@ -686,35 +722,36 @@ test('RD-47 a "Search photos" field under the greeting opens Search; By date and
 
 // UX-R1 (P0): typing a comment in the walk. The tab bar goes away while the field is focused, and the field stays in
 // view and uncovered when the screen gets shorter (a keyboard opening; a real iPhone keyboard is manual case M-19).
-test("DEMO-NAMES-5 UX-R1 focusing the walk's comment field hides the tab bar and keeps the field uncovered when the keyboard opens", async ({
-  page,
-}) => {
-  await page.goto('/');
-  await galleryLoaded(page);
-  // DEMO-PHOTO-12: the newest post is Eliza's balance bike post, 3 photos; the walk counts posts (1 of 1).
-  await page.getByText('3 new', { exact: true }).click();
-  await expect(page.getByText('New photos: 1 of 1', { exact: true })).toBeVisible();
-  await expect(page.getByRole('tab')).toHaveCount(4);
-  const field = page.getByRole('textbox');
-  await expect(field).toHaveCount(1);
-  await field.click();
-  await field.fill('So pretty');
-  await expect(page.getByRole('tab')).toHaveCount(0); // the tab bar is gone while typing
-  await page.setViewportSize({ width: 390, height: 480 }); // about a keyboard's worth less screen
-  await expect
-    .poll(async () =>
-      field.evaluate((el) => {
-        const r = el.getBoundingClientRect();
-        const x = r.left + r.width / 2;
-        const y = r.bottom - 4;
-        const hit = document.elementFromPoint(x, y);
-        return r.bottom <= window.innerHeight && !!hit && (hit === el || el.contains(hit));
-      }),
-    )
-    .toBe(true);
-  await page.setViewportSize({ width: 390, height: 844 });
-  await field.evaluate((el) => el.blur());
-  await expect(page.getByRole('tab')).toHaveCount(4);
+test.describe('UX-R1 in the catch-up sheet', () => {
+  test.use({ catchUpSheet: true });
+  test("DEMO-NAMES-5 UX-R1 focusing the walk's comment field hides the tab bar and keeps the field uncovered when the keyboard opens", async ({
+    page,
+  }) => {
+    // CATCHUP-14: the walk is the catch-up sheet now (Eliza's balance bike post, 3 photos, DEMO-PHOTO-12); its post has the comment field.
+    await page.goto('/');
+    await expect(page.getByText('1 of 1', { exact: true })).toBeVisible();
+    await expect(page.getByRole('tab')).toHaveCount(4);
+    const field = page.getByRole('textbox');
+    await expect(field).toHaveCount(1);
+    await field.click();
+    await field.fill('So pretty');
+    await expect(page.getByRole('tab')).toHaveCount(0); // the tab bar is gone while typing
+    await page.setViewportSize({ width: 390, height: 480 }); // about a keyboard's worth less screen
+    await expect
+      .poll(async () =>
+        field.evaluate((el) => {
+          const r = el.getBoundingClientRect();
+          const x = r.left + r.width / 2;
+          const y = r.bottom - 4;
+          const hit = document.elementFromPoint(x, y);
+          return r.bottom <= window.innerHeight && !!hit && (hit === el || el.contains(hit));
+        }),
+      )
+      .toBe(true);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await field.evaluate((el) => el.blur());
+    await expect(page.getByRole('tab')).toHaveCount(4);
+  });
 });
 
 test('DEMO-FRESH-1 a browser that saved an older demo family sees the current one on its next visit', async ({
@@ -798,7 +835,7 @@ test('RD-83 greeting, search bar and month title stay one pinned block after scr
   // engineer, flagged for qa-tdd: back up 250, not 500. The demo's Gallery scrolls about 990 px in all, so 500 landed
   // 17 px above where the first month reaches the bar (its title then scrolls with the page, as RD-83's jest allows),
   // which measured that release point, not a pinned title. `reached` below proves the title is pinned here.
-  await page.mouse.wheel(0, -250);
+  await page.mouse.wheel(0, -100); // CATCHUP-14: the New for you row left Gallery, so it scrolls less in all
   await settleMonths(page);
   const got = await page
     .getByLabel('Search photos')
@@ -1553,10 +1590,20 @@ test("RD-110-R2 scrolling the laptop's story panel never shrinks the bar, and a 
   await wheel(page, mid, 600);
   await expect(page.getByRole('tab')).toHaveCount(1);
   const moved = await bar(page).evaluate((el) => {
-    const strip = [...el.parentElement.querySelectorAll('div')].find(
+    let strip = [...el.parentElement.querySelectorAll('div')].find(
       (d) => d.scrollWidth > d.clientWidth + 20 && /(auto|scroll)/.test(getComputedStyle(d).overflowX),
     );
-    if (!strip) return false;
+    if (!strip) {
+      // CATCHUP-14: Gallery's New for you strip is gone (the sheet replaced it), so no sideways strip is on screen here.
+      // Put a real horizontal scroller inside the app's area: the bar's rule (a scroll that moves only sideways changes
+      // nothing) is the same whichever strip fires it.
+      strip = document.createElement('div');
+      strip.style.cssText = 'position:absolute;top:80px;left:0;width:200px;height:40px;overflow-x:scroll;overflow-y:hidden';
+      const wide = document.createElement('div');
+      wide.style.cssText = 'width:1000px;height:10px';
+      strip.appendChild(wide);
+      el.parentElement.appendChild(strip);
+    }
     strip.scrollLeft += 120;
     return true;
   });
