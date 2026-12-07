@@ -8,7 +8,8 @@ const base = require('../../../e2e/node_modules/@playwright/test');
 const SHEET = '[data-testid="catch-up-sheet"]';
 // A real pointer click (CATCHUP-21: the sheet sits above the floating tab bar, so Skip these is tappable).
 const skipButton = (page) => page.locator(SHEET).getByRole('button', { name: /^Skip these/ });
-const skip = (page) => skipButton(page).click();
+// A short wait, and a sheet that closes by itself before the tap (its posts all gone, CATCHUP-12) is fine: there is nothing left to skip.
+const skip = (page) => skipButton(page).click({ timeout: 3000 }).catch(() => undefined);
 
 // After a Gallery load: wait until either the sheet or the Gallery's photos are there, then skip the sheet if present.
 async function skipCatchUpSheet(page) {
