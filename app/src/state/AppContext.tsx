@@ -15,6 +15,7 @@ import React, {
 } from 'react';
 import { AccessibilityInfo, AppState, Appearance, Platform } from 'react-native';
 import type { HearthApi, Session, Space } from '../api/HearthApi';
+import { CatchUpProvider } from './CatchUpProvider';
 import { FeedStore, clearFeedCache, type FeedState } from '../feed/store';
 import { MediaCache, type VideoFiles } from '../media/cache';
 import type { MediaStore } from '../media/diskCache';
@@ -520,7 +521,9 @@ export function AppProvider({ deps, children }: { deps: AppDeps; children: React
         fonts={BB_FONTS}
       >
         <SageScope.Provider value={sage}>
-          <HearthIcons>{children}</HearthIcons>
+          <HearthIcons>
+            <CatchUpProvider>{children}</CatchUpProvider>
+          </HearthIcons>
         </SageScope.Provider>
       </BBThemeProvider>
     </Ctx.Provider>

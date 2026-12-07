@@ -680,5 +680,13 @@ Status: **Built** (in `main`), **Decided** (agreed, not built yet), **Replaced**
 - **Because:** one calm look for every relative; contrast tested at 4.5:1 text and 7:1 ink in four modes.
 - **Source:** `docs/product/SPEC-SAGE-DEFAULT.md`; `decisions/2026-12-05-sage-default.md`; persona check `decisions/2026-12-05-sage-default-persona-check.md`. Issue #256.
 
+### DEC-95 · The Gallery opens plain; a once-per-visit catch-up sheet replaces the New for you row (CATCHUP-1..19)
+- **When / status:** Dec 7 · Chase picked option C from the Dec 7 tester: "Let's start by going with the sheet, but I might also want the 'top of feed' as well" · Specced, not built (R132)
+- **Chose:** the Gallery opens as a plain timeline; when others' posts arrived since the last visit, a sheet appears once ("4 new since Tuesday", one post at a time, "1 of 4", Next photo / Done, plain "Not now"); Not now or Done marks them seen; the Feed tab shows a small count of unseen new posts. Never twice in a row, never on a first open. The old row stays built behind `NEW_FOR_YOU_PLACEMENT`.
+- **Over:** the New for you row on Gallery (DEC-58, DEC-59 Gallery row); the other tester options; a Feed section first (kept for later, the new-posts selector is shared so it is cheap to add).
+- **Amends:** DEC-58 parts OPEN-1 (where the card sits), OPEN-2, OPEN-3, OPEN-4, OPEN-12 and the Gallery row of DEC-59. OPEN-5, OPEN-7 (the walk) and OPEN-8 stand.
+- **Because:** a calm Gallery (A1) and an easy "Not now" with no guilt (A2), with the last-visit logic and the walk reused.
+- **Source:** `docs/product/SPEC-CATCHUP.md`; `decisions/2026-12-07-catch-up-sheet.md`.
+
 ---
-Last updated: Dec 5, 2026 (DEC-94)
+Last updated: Dec 7, 2026 (DEC-95)

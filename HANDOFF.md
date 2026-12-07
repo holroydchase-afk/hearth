@@ -11,6 +11,10 @@ blockers:
   - none. Nov 25 deploy done: migrations 0026-0034 and sign-media live; notify, cron and sign-in templates untouched (deploy.sh stops after migrations when functions/.env is comment-only)
 -->
 
+## Dec 7: catch-up sheet specced (DEC-95, R132)
+
+Chase picked option C: Gallery opens plain, a once-per-visit catch-up sheet, Feed tab count. Spec `docs/product/SPEC-CATCHUP.md` (CATCHUP-1..19), persona check recorded (LG Red, mitigated). Next: qa-tdd failing tests, then engineer; "top of Feed" waits.
+
 ## Dec 5: the demo shows New for you on every visit (DEMO-NEW-5, Chase's "Yes, reset each visit")
 - Cause: the app saves "last visit = now" once a visit loads, so a reload or return showed no New for you (DEC-58 behaviour, copied by the demo). Demo only: each returning load now puts the pretend last visit back just before Eliza's newest post (`resetDemoLastVisit`, fakeRuntime). Real app untouched.
 - Checked: jest 3x (3096), demo e2e 99 passed, local returning visitor at 390 and 1280 (fresh, return, return). Waits on Chase's merge word (DEC-48), then live check.

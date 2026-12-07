@@ -115,3 +115,29 @@ jest.mock('react-native-gesture-handler', () => {
 // setImmediate; once a test has used fake timers that queue spins forever on the next unmount, and jest has no
 // native bar anyway, so the send is a no-op here. Tests still read the StatusBar element's props.
 require('react-native').StatusBar._updatePropsStack = () => {};
+
+// CATCHUP-16 (SPEC-CATCHUP): the phone's Back button. A test presses it with BackHandler.mockPressBack(): the newest
+// listener that returns true handles it (as on Android). Tests that spy on addEventListener keep working.
+jest.mock('react-native/Libraries/Utilities/BackHandler', () => {
+  const handlers = [];
+  const BackHandler = {
+    exitApp() {},
+    addEventListener(_event, handler) {
+      handlers.push(handler);
+      return {
+        remove() {
+          const i = handlers.indexOf(handler);
+          if (i >= 0) handlers.splice(i, 1);
+        },
+      };
+    },
+    removeEventListener(_event, handler) {
+      const i = handlers.indexOf(handler);
+      if (i >= 0) handlers.splice(i, 1);
+    },
+    mockPressBack() {
+      for (let i = handlers.length - 1; i >= 0; i--) if (handlers[i]()) return;
+    },
+  };
+  return { __esModule: true, default: BackHandler };
+});

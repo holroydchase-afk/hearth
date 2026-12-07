@@ -31,6 +31,9 @@ import { seedPost } from '../../test/seed';
 import { FeedScreen, GalleryScreen, MoreScreen } from '../../test/redesignScreens';
 import { renderApp } from '../../test/renderApp';
 
+// CATCHUP-14 (DEC-95): these suites test the New for you row, which now lives behind the 'gallery-row' placement.
+jest.mock('../../feed/placement', () => ({ NEW_FOR_YOU_PLACEMENT: 'gallery-row' }));
+
 const { dadSide } = FIXTURE.circles;
 const { jo } = FIXTURE.users;
 const SEEN = (u: string) => `hearth.lastSeen.v1.${u}`;

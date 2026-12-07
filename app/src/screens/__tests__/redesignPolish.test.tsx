@@ -27,6 +27,9 @@ import { paletteFor } from '@holroyd/building-blocks/native';
 import { HelpScreen } from '../HelpScreen';
 import { ShareScreen } from '../ShareScreen';
 
+// CATCHUP-14 (DEC-95): these suites test the New for you row, which now lives behind the 'gallery-row' placement.
+jest.mock('../../feed/placement', () => ({ NEW_FOR_YOU_PLACEMENT: 'gallery-row' }));
+
 const { dadSide, everyone } = FIXTURE.circles;
 const { jo } = FIXTURE.users;
 const light = () => sagePal(false);

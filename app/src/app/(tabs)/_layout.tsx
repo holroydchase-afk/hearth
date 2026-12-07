@@ -10,16 +10,19 @@ import { AppGate } from '../../screens/AppGate';
 import { useNewMessages } from '../../messenger/newMessages';
 import {
   HearthTabBar,
+  feedBadgeText,
   TAB_ICONS,
   floatingTabBar,
   nativeLabelMode,
   nativeTabLabelStyle,
   nativeTabLook,
+  tabSpoken,
   tabsFor,
   usesNativeTabs,
   type TabName,
 } from '../../screens/TabBar';
 import { useApp } from '../../state/AppContext';
+import { useFeedNewCount } from '../../state/catchUp';
 import { TabBarSpaceContext, TAB_BAR_FLOAT_SPACE } from '../../ui/tabBarSpace';
 import { useTheme } from '@holroyd/building-blocks/native';
 
@@ -30,6 +33,7 @@ export default function TabsLayout() {
   const app = useApp();
   const { c, easyView } = useTheme();
   const { total: newMessages } = useNewMessages(); // RD-14: the dot on More
+  const feedNew = useFeedNewCount(); // CATCHUP-10: the count on Feed
   if (app.status === 'signedOut') return <Redirect href="/sign-in" />;
   if (app.status !== 'ready' || !app.space) return <AppGate />;
   const role = app.space.role;
@@ -55,8 +59,8 @@ export default function TabsLayout() {
               name={name}
               hidden={!allowed.has(name)}
               accessibilityLabel={
-                name === 'more' && newMessages > 0
-                  ? 'More, new message'
+                (name === 'more' && newMessages > 0) || (name === 'feed' && feedNew > 0)
+                  ? tabSpoken(tab ?? { name, label: name }, newMessages, feedNew)
                   : look.labelHidden
                     ? (tab?.label ?? name)
                     : undefined
@@ -68,6 +72,12 @@ export default function TabsLayout() {
               {name === 'more' ? (
                 <NativeTabs.Trigger.Badge hidden={newMessages === 0} selectedBackgroundColor={c.accent}>
                   {' '}
+                </NativeTabs.Trigger.Badge>
+              ) : null}
+              {/* CATCHUP-10: the phone's own count badge on Feed. */}
+              {name === 'feed' ? (
+                <NativeTabs.Trigger.Badge hidden={feedNew <= 0} selectedBackgroundColor={c.accent}>
+                  {feedBadgeText(feedNew) ?? ' '}
                 </NativeTabs.Trigger.Badge>
               ) : null}
             </NativeTabs.Trigger>
@@ -90,6 +100,7 @@ export default function TabsLayout() {
               role={role}
               current={current}
               newMessages={newMessages}
+              feedNew={feedNew}
               floating={floating}
               onNavigate={(t) => {
                 // SDK 58: the tab bar gets navigateToTab(routeKey) instead of navigation. ENG-R6: like the phone's own
