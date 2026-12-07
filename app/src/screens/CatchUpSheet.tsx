@@ -117,8 +117,8 @@ export function CatchUpSheet({
           />
           <Button
             variant="quiet"
-            label="Not now, close and see the Gallery"
-            text="Not now"
+            label="Skip these, close and see the Gallery"
+            text="Skip these"
             style={{ alignSelf: 'stretch' }}
             onPress={notNow}
           />

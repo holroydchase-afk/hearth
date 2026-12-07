@@ -7,8 +7,8 @@ Grandparents (LG, AG) get caught up without a permanent "New for you" row crowdi
 
 ## What a relative sees
 1. Open Hearth: the Gallery is a plain timeline. No New for you row. TodayLine is untouched.
-2. If others' posts arrived since the last visit, once, a bottom sheet rises: "4 new since Tuesday", "From Mom and Pawpaw", the first post, "1 of 4", a filled full-width **Next photo**, and a plain **Not now**.
-3. Last post: Next reads **Done**. Done or Not now closes the sheet and marks those posts seen.
+2. If others' posts arrived since the last visit, once, a bottom sheet rises: "4 new since Tuesday", "From Mom and Pawpaw", the first post, "1 of 4", a filled full-width **Next photo**, and a plain **Skip these**.
+3. Last post: Next reads **Done**. Done or Skip these closes the sheet and marks those posts seen.
 4. The Feed tab shows a small count of new posts not yet seen, until seen.
 
 ## Decisions taken as defaults (Chase may flip)
@@ -31,8 +31,8 @@ Rounding and counting rule: every count is whole posts, never photos; the sheet 
 | CATCHUP-3 | auto | Given the same cohort at clock 2026-12-07, then headings read: 1 post sent that day "1 new today"; 1 post, last visit Dec 6 "1 new since yesterday"; last visit 8 days back "3 new since Nov 29" (`newSinceDay` rules, GUX-R5); 3 senders "From Mom, Pawpaw and Gammy" (`andList`). |
 | CATCHUP-4 | auto | Given 4 new posts, then the sheet shows the oldest first (OPEN-8) with the full post card, the words "1 of 4", and a filled full-width "Next photo"; Next moves to "2 of 4" and the button does not change position or width. |
 | CATCHUP-5 | auto | Given the sheet on "4 of 4", then the main button reads "Done" (spoken "Done, back to the Gallery"); Done closes the sheet; a second Done tap in the same frame closes once and saves once. |
-| CATCHUP-6 | auto | Given the sheet on any step, then a "Not now" button is on screen, at least 48 pt tall and wide, plain-word (not filled, not an icon), spoken label "Not now, close and see the Gallery". Tapping it closes the sheet. |
-| CATCHUP-7 | auto | Given Not now or Done, then `seenThrough` is saved as the newest `published_at` in the cohort (not the clock), `lastShownOpen` is true, and the same posts never appear in the sheet or the Feed count again. A post arriving after the sheet opened stays unseen. |
+| CATCHUP-6 | auto | Given the sheet on any step, then a "Skip these" button is on screen, at least 48 pt tall and wide, plain-word (not filled, not an icon), spoken label "Skip these, close and see the Gallery". Tapping it closes the sheet. |
+| CATCHUP-7 | auto | Given Skip these or Done, then `seenThrough` is saved as the newest `published_at` in the cohort (not the clock), `lastShownOpen` is true, and the same posts never appear in the sheet or the Feed count again. A post arriving after the sheet opened stays unseen. |
 | CATCHUP-8 | auto | Given first ever open (no lastSeen, OPEN-5), or a cohort of zero (only my own posts, OPEN-1), or a failed or offline load, then no sheet shows and nothing is saved. |
 | CATCHUP-9 | auto | Given `lastShownOpen` is true from the previous open and 2 new posts arrived, when the Gallery opens, then no sheet shows, `lastShownOpen` becomes false, and the Feed tab count reads "2". The open after that shows the sheet only for posts still unseen and newer than that gap. |
 | CATCHUP-10 | auto | Given 2 unseen new posts, then the Feed tab shows a small count "2" and its spoken label is "Feed, 2 new". With 12 unseen, the count reads "9+" and the spoken label "Feed, 12 new" (the heading is exact, the badge caps). With 0, no count and the label is "Feed". |
@@ -40,10 +40,10 @@ Rounding and counting rule: every count is whole posts, never photos; the sheet 
 | CATCHUP-12 | auto | Given a post in the cohort is deleted or its audience narrowed so I cannot see it before the walk reaches it, then it behaves as "not found" and is skipped, the count in "N of M" and the heading shrink to what is visible, and if none remain the sheet closes without showing. |
 | CATCHUP-13 | auto | Given the new-posts selector, then the sheet, the Feed count and the `'gallery-row'` placement all use `unseenNewPosts`, and a test calls it with the three inputs (4 posts, lastSeenBeforeLoad Tue, seenThrough null) and gets the same 4 ids oldest first from each consumer. |
 | CATCHUP-14 | auto | Given `NEW_FOR_YOU_PLACEMENT` is `'gallery-row'`, then the Gallery shows today's New for you row and no sheet, and the existing OPEN-* and RD-19..21 tests pass unchanged. Nothing built is deleted. |
-| CATCHUP-15 | auto | Given text size at the largest accessibility setting and Easy view on or off, then every sheet style is 17 or more with Easy view on (reading text Body 17), the sheet body scrolls, and "Next photo" and "Not now" stay on screen at the bottom without scrolling, both 48 pt or more. |
-| CATCHUP-16 | auto | Given the sheet is open, then every action works by tap (no swipe-only): Next, Done and Not now are buttons with spoken labels; Android back and the iOS close action do what Not now does. |
+| CATCHUP-15 | auto | Given text size at the largest accessibility setting and Easy view on or off, then every sheet style is 17 or more with Easy view on (reading text Body 17), the sheet body scrolls, and "Next photo" and "Skip these" stay on screen at the bottom without scrolling, both 48 pt or more. |
+| CATCHUP-16 | auto | Given the sheet is open, then every action works by tap (no swipe-only): Next, Done and Skip these are buttons with spoken labels; Android back and the iOS close action do what Skip these does. |
 | CATCHUP-17 | auto | Given `lastSeen` is saved after the first successful load as in OPEN-5, then the sheet reads the value from before that save (`lastSeenBeforeLoad`), so the same open does not erase its own cohort; a second open with no new posts shows no sheet. |
-| CATCHUP-18 | manual | On a real iPhone and an Android phone with Easy view on, open with 4 new posts: the sheet reads "4 new since <day>", a first-time viewer taps through to Done or taps Not now with no help in under 60 seconds (signal: task success without help, goal G2). |
+| CATCHUP-18 | manual | On a real iPhone and an Android phone with Easy view on, open with 4 new posts: the sheet reads "4 new since <day>", a first-time viewer taps through to Done or taps Skip these with no help in under 60 seconds (signal: task success without help, goal G2). |
 | CATCHUP-19 | manual | Check the sheet and the Feed count in all four Sage modes: ink 7:1 and accent text 4.5:1 (SAGE-THEME-3, SAGE-THEME-4); no privacy line is logged: no captions, names or URLs in logs (rule 2). |
 | CATCHUP-20 | auto | Given the sheet is open on any post (first to last), then one plain line under "From …" reads exactly "Tap Next photo to see them." in Body 17 or more (GUX-R1). Also CATCHUP-15 covers the Feed count: 17 pt or more with Easy view on, pill wide enough for "9+" (GUX-R3). |
 
@@ -60,10 +60,12 @@ Zero new; my own posts only; first ever open; failed or offline load (saves noth
 ## Build notes (engineer, Dec 7)
 QA-R1..R3 were not written out anywhere in the repo, so these are the defaults taken; staff-pm to confirm.
 - QA-R1 (failed or offline load saves nothing): the decision waits for `fetchedAt` (a network success), so a failed load never decides or saves.
-- Sheet closing because none of its posts are visible (CATCHUP-12) runs Not now, so it saves like Not now; a cohort of zero never reaches the sheet and saves nothing.
+- Sheet closing because none of its posts are visible (CATCHUP-12) runs Skip these, so it saves like Skip these; a cohort of zero never reaches the sheet and saves nothing.
 - Feed marks seen only what the selector says is unseen, up to the newest of those; while the sheet is open the Feed count reads 0 and a Feed visit closes the sheet.
 - The sheet is an overlay in Gallery, not a modal: no `accessibilityViewIsModal` (it hides Gallery from the test queries). Phone check CATCHUP-18 should confirm VoiceOver does not wander behind it.
 - Test fixes: `GAMMY` and the own-posts case post as an adult (fixture viewers cannot post); the late post in CATCHUP-7 is seeded after the pinned open (09:30, not 08:30, which was before the saved last visit); sheet test reads the sender in `card-head-` (`who-` lists who can see it) and the Sage accent; the refresh stand-in calls `RefreshControl.onRefresh`; `jest.setup.js` gains `BackHandler.mockPressBack`. Eight older suites that test the row now mock `NEW_FOR_YOU_PLACEMENT` as `'gallery-row'` (CATCHUP-14); RD-7's lint allows the sheet's one filled button.
 
 ## Not in this spec
 "Top of Feed" New for you section (Chase may want it later; ideas log). A server-side seen state, push badge on the app icon, per-photo (not per-post) counting, swipe between posts.
+
+- Dec 7, Chase: the close button reads "Skip these" (spoken "Skip these, close and see the Gallery"), replacing "Not now" (GUX-R2).

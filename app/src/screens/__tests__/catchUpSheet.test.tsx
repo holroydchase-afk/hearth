@@ -54,7 +54,7 @@ const four: Spec = [
   { at: '2026-12-06T10:00:00-05:00', by: PAWPAW },
 ];
 const next = () => screen.getByRole('button', { name: /^Next photo/ });
-const notNow = () => screen.getByRole('button', { name: 'Not now, close and see the Gallery' });
+const notNow = () => screen.getByRole('button', { name: 'Skip these, close and see the Gallery' });
 
 describe('CATCHUP-2 heading and senders', () => {
   it('CATCHUP-2 four posts from Mom and Pawpaw since Tuesday: "4 new since Tuesday" and "From Mom and Pawpaw"', async () => {
@@ -162,7 +162,7 @@ describe('CATCHUP-6 Not now on every step', () => {
       expect(Number(s.minHeight ?? s.height ?? 0)).toBeGreaterThanOrEqual(48);
       expect(Number(s.minWidth ?? s.width ?? (s.alignSelf === 'stretch' ? 999 : 0))).toBeGreaterThanOrEqual(48);
       expect(s.backgroundColor === undefined || s.backgroundColor === 'transparent').toBe(true); // not filled
-      expect(within(notNow()).getByText('Not now')).toBeTruthy(); // words, not an icon
+      expect(within(notNow()).getByText('Skip these')).toBeTruthy(); // words, not an icon
     };
     check();
     for (const n of [2, 3, 4]) {
@@ -214,7 +214,7 @@ describe('CATCHUP-16 every action is a tap, and the phone\'s Back is Not now', (
     await open(four);
     await screen.findByText('1 of 4', {}, slow);
     expect(next().props.accessibilityLabel).toMatch(/Next photo/);
-    expect(notNow().props.accessibilityLabel).toBe('Not now, close and see the Gallery');
+    expect(notNow().props.accessibilityLabel).toBe('Skip these, close and see the Gallery');
     for (const n of [2, 3, 4]) {
       fireEvent.press(next());
       await screen.findByText(`${n} of 4`);

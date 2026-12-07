@@ -62,7 +62,7 @@ async function openGallery(be: FakeBackend, kv: KV, deps?: object) {
   );
 }
 const sheet = () => screen.queryByTestId('catch-up-sheet');
-const notNow = () => screen.getByRole('button', { name: 'Not now, close and see the Gallery' });
+const notNow = () => screen.getByRole('button', { name: 'Skip these, close and see the Gallery' });
 const wordsOf = (id: string) => {
   const out: string[] = [];
   screen.getByTestId(id).findAll((n) => n.type === Text).forEach((t) => out.push(String(t.props.children)));
