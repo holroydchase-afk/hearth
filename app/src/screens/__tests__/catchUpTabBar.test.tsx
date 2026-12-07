@@ -61,8 +61,8 @@ describe('CATCHUP-15 badge text size (GUX-R3)', () => {
     renderWithTheme(<HearthTabBar role="owner" current="gallery" onNavigate={() => {}} feedNew={n} />, { easyView: true });
     const badge = screen.getByTestId('feed-new-badge');
     expect(Number(StyleSheet.flatten(badge.props.style).fontSize)).toBeGreaterThanOrEqual(17);
-    let n = badge.parent;
-    while (n && StyleSheet.flatten(n.props.style)?.minWidth === undefined) n = n.parent;
-    expect(Number(StyleSheet.flatten(n!.props.style).minWidth)).toBeGreaterThanOrEqual(28);
+    let node = badge.parent;
+    while (node && StyleSheet.flatten(node.props.style)?.minWidth === undefined) node = node.parent;
+    expect(Number(StyleSheet.flatten(node!.props.style).minWidth)).toBeGreaterThanOrEqual(28);
   });
 });
