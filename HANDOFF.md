@@ -11,6 +11,11 @@ blockers:
   - none. Nov 25 deploy done: migrations 0026-0034 and sign-media live; notify, cron and sign-in templates untouched (deploy.sh stops after migrations when functions/.env is comment-only)
 -->
 
+## Dec 10: CI can fetch the private Building Blocks package (CI only; Chase tapped "Fix checks first")
+- **Cause:** Building Blocks went private (Dec 8 to 10, Chase's call). npm turns the `git+https` pin into an ssh fetch, CI has no key, so every `npm ci` job fails with exit 128 "Permission denied (publickey)". Main passed Dec 5 and fails since.
+- **Done:** `.github/actions/bb-auth` (sets git to fetch over https with a token; does nothing and warns if the token is empty) runs before every `npm ci` in ci, lint, demo-site and bb-bump. Needs the repo secret `BB_READ_TOKEN`.
+- **Waiting on Chase:** create `BB_READ_TOKEN` (a fine-grained token, Contents: read-only, on holroydchase-afk/building-blocks only) and add it under Hearth > Settings > Secrets and variables > Actions. Or make Building Blocks public again and nothing else is needed. bb-bump's `gh api repos/.../building-blocks` calls may also need BUMP_TOKEN to reach the private repo.
+
 ## Dec 5: the demo shows New for you on every visit (DEMO-NEW-5, Chase's "Yes, reset each visit")
 - Cause: the app saves "last visit = now" once a visit loads, so a reload or return showed no New for you (DEC-58 behaviour, copied by the demo). Demo only: each returning load now puts the pretend last visit back just before Eliza's newest post (`resetDemoLastVisit`, fakeRuntime). Real app untouched.
 - Checked: jest 3x (3096), demo e2e 99 passed, local returning visitor at 390 and 1280 (fresh, return, return). Waits on Chase's merge word (DEC-48), then live check.
