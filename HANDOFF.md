@@ -11,6 +11,10 @@ blockers:
   - none. Nov 25 deploy done: migrations 0026-0034 and sign-media live; notify, cron and sign-in templates untouched (deploy.sh stops after migrations when functions/.env is comment-only)
 -->
 
+## Dec 10: controls inventory for the shared base (intake #276, docs only)
+- **Done:** `docs/eng/CONTROLS-INVENTORY.md` lists every setting and in-screen control (Part 1: 24 app controls with where each lives, BB or hand-made, how it is stored, what a shared version must keep, move or leave. Part 2, added after Chase clarified he meant the design-tester tools: 7 testers, their sliders, switches and colour fields, and the 9 shared parts they add up to) plus gaps. Read-only: no app code changed; nothing moves until Chase says go.
+- **Next:** after merge, file the `intake` issue in building-blocks "Controls inventory: Hearth" linking the file, then wait for a go.
+
 ## Dec 5: the demo shows New for you on every visit (DEMO-NEW-5, Chase's "Yes, reset each visit")
 - Cause: the app saves "last visit = now" once a visit loads, so a reload or return showed no New for you (DEC-58 behaviour, copied by the demo). Demo only: each returning load now puts the pretend last visit back just before Eliza's newest post (`resetDemoLastVisit`, fakeRuntime). Real app untouched.
 - Checked: jest 3x (3096), demo e2e 99 passed, local returning visitor at 390 and 1280 (fresh, return, return). Waits on Chase's merge word (DEC-48), then live check.
