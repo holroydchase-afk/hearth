@@ -47,3 +47,37 @@ How to read it: **Origin** is BB (imported as-is), BB-copy (a seeded copy BB now
 - **Hearth uses `Choice` for switches, not BB `Switch`.** BB now has `Switch`, `ButtonGroup`, `Select`, `Slider`, `Tabs` and `DatePicker`; none of them are used here yet. If the shared base prefers those, rows 4, 5, 9 and 14 need a label and 48 pt check first.
 - **Easy view default depends on role** (viewer On, others Off). A shared version needs this as a function the product passes in, not a hard-coded rule.
 - **Not checked:** I read the code and BB's export list at the pinned commit. I did not run the app, the tests or a phone, so spoken labels and sizes above come from the code and test names only.
+
+## Part 2: design-tester controls (the tools we use to decide a look together)
+
+Added Dec 10 after Chase clarified the ask: he meant the little live tools built so he and Claude can try UI options together (the air-between slider, the background colours across five mocks), not only the app's settings. They are the "physical UI": one list of the knobs and switches a shared tester needs, so a new tester is assembled from parts instead of rewritten. All are single `.html` files with inline CSS and JS, no network, made-up photos only. Only `share-start.html` is in this repo (`docs/design/testers/`); the rest live in the project files folder (`design/`) and as private artifacts, so the file path below is the project-files copy.
+
+| # | Tester (date) | Controls it has | What each does | Reuse call |
+|---|---|---|---|---|
+| T1 | Paper page colour and bottom bar picker (Nov 18) `paper-and-bar-picker-2026-11-18.html` | Hex text box with "Try a hex", "Copy hex", swatch buttons, light/dark pair | Recolours the page and the bar across the mock screens at once | Move as-is: **colour field with swatches and live recolour** |
+| T2 | Avocado layer tester (Nov 20) `avocado-hass-tester-2026-11-20.html` | Light/Dark buttons (`bL`, `bD`); mock role buttons (Page, Fields and pills, Words, Accent); palette list | Maps each fruit layer to a screen role and shows light and dark side by side | Move with changes: **role-to-colour mapper** (roles come from `docs/design/tokens.json`) |
+| T3 | Cut-Open Palettes (Nov 20) `fruit-palettes-2026-11-20/cut-open-palettes.html` + `palettes-v2.json` | Colour inputs per layer and per role, "Link to layer", Light/Dark, "All 9" fruits, "This fruit", "Reset this fruit", "Copy" (CSS, tokens) | Edit every hex, link roles to layers, check readability, export | Move as-is: it is already the generic one. Its readability checks mirror BB's ink 7:1 and accent 4.5:1 |
+| T4 | Font tester (Nov 21) `font-tester-2026-11-21.html` | Font buttons plus a text box for "Any other font (by name)", **text size slider** (15 to 28, step 1, default 17), Easy view On/Off, theme buttons (Paper, Avocado, Pomegranate), Light/Dark, "Try it" | Shows the phone mock in any font, size, theme and Easy view | Move with changes: **size slider** and **Easy view switch** become shared parts. Theme list passed in |
+| T5 | Share start testers (Nov 20 to 24) `share-redo-2026-11-19/share-tester.html`, `share-start-2026-11-20/*.html`, repo `docs/design/testers/share-start.html` | Option cards A, B and C or B+, viewer switch (Chase parent, Grandma Jo Easy view), Light, Dark, "Same as my phone", "Start over", Next and Cancel inside the mock | Compare whole flows, as a parent and as an Easy-view grandparent, in light and dark | Move with changes: **who-is-looking switch** (role plus Easy view), **appearance switch**, **reset** |
+| T6 | Gallery spacing tester (Dec 7) `gallery-spacing-tester-2026-12-07.html` | Five option tabs (A Today, B More space, C Hairline + space, D Bigger month title, E Tinted band), **spacing slider** "Air above and below the line" (8 to 40, step 4, default 24), Light/Dark | Changes the air around a divider live in the mock | Move as-is: **spacing slider** and **option tabs**. Default and range are options |
+| T7 | Where New for you lives (Dec 7) `new-for-you-home-tester-2026-12-07.html` | Four option tabs (A to D), Dark switch | Compares where a block sits in the app | Move as-is: **option tabs** and **Dark switch** |
+
+### The shared parts these add up to
+
+1. **Option tabs** (A, B, C, ...): T5, T6, T7. One labelled button per option, one selected.
+2. **Slider with a live number**: T4 (text size), T6 (spacing). Needs min, max, step, default, a visible value and a reset.
+3. **Light, Dark and "Same as my phone" switch**: T2 to T7.
+4. **Colour field**: hex box, native colour input, swatches, "Copy": T1, T3.
+5. **Role-to-colour mapper with readability checks**: T2, T3.
+6. **Who-is-looking switch** (parent, or grandparent in Easy view): T4, T5.
+7. **Easy view switch** inside a mock: T4, T5.
+8. **Reset and Copy/Export** (CSS, tokens, JSON): T1, T3.
+9. **Phone frame** that holds the mock at 390 wide: every tester.
+
+### Gaps in Part 2
+
+- **Not shared today.** Each tester repeats its own CSS and JS. Nothing imports a common file, so fixing one control means editing seven.
+- **Not in the repo.** Six of the seven live outside it, so agents reading only the repo can't see them. Copying them to `docs/design/testers/` (after a names, faces and emails scan) is the cheap first step, and needs a go.
+- **Controls aren't built from Building Blocks.** The testers use plain HTML controls, not BB's, so a tester can look different from the real app. A web build of the shared parts above would close that.
+- **No saved picks.** A tester forgets its settings on reload; the decision is recorded in the decision log by hand.
+- **Checked:** I read file names, control tags and labels with a script. I did not open the testers in a browser, and I did not read the private artifact versions, which may have a few extra controls.
