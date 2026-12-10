@@ -1,0 +1,25 @@
+name: bb-auth
+description: >
+  Lets npm fetch the private @holroyd/building-blocks package. Building Blocks went private on
+  Dec 8, 2026, so a plain `npm ci` fails with "Permission denied (publickey)" (exit 128). Run
+  this step after checkout and before `npm ci`. With no token (a fork PR, Dependabot) it does
+  nothing and the install fails the same way it would have.
+inputs:
+  token:
+    description: A read-only token for holroydchase-afk/building-blocks (repo secret BB_READ_TOKEN).
+    required: false
+    default: ''
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env:
+        BB_TOKEN: ${{ inputs.token }}
+      run: |
+        if [ -z "$BB_TOKEN" ]; then
+          echo "::warning::BB_READ_TOKEN is not set, so npm cannot fetch the private Building Blocks package."
+          exit 0
+        fi
+        echo "::add-mask::$BB_TOKEN"
+        git config --global url."https://x-access-token:${BB_TOKEN}@github.com/".insteadOf "ssh://git@github.com/"
+        git config --global --add url."https://x-access-token:${BB_TOKEN}@github.com/".insteadOf "git@github.com:"

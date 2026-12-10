@@ -39,6 +39,9 @@ jobs:
           cache-dependency-path: |
             app/package-lock.json
             e2e/package-lock.json
+      - uses: ./.github/actions/bb-auth
+        with:
+          token: ${{ secrets.BB_READ_TOKEN }}
       - run: npm ci
       - run: bash scripts/build-demo.sh "$BASE"
       - name: The demo never points at a real backend
@@ -46,6 +49,9 @@ jobs:
           if grep -rlE '[a-z]{20}\.supabase\.co|sb_(secret|publishable)_[A-Za-z0-9_-]{10,}|eyJ[A-Za-z0-9_-]{10,}\.eyJ' dist-demo-site; then
             echo "::error::The demo build contains a Supabase address or key"; exit 1
           fi
+      - uses: ./.github/actions/bb-auth
+        with:
+          token: ${{ secrets.BB_READ_TOKEN }}
       - name: Check the build before it goes live (DEMO-5, DEMO-LIVE)
         working-directory: e2e
         run: |
@@ -99,6 +105,9 @@ jobs:
           done
           echo "::error::After 10 minutes the live demo still isn't commit $GITHUB_SHA"
           exit 1
+      - uses: ./.github/actions/bb-auth
+        with:
+          token: ${{ secrets.BB_READ_TOKEN }}
       - run: npm ci
       - run: npx playwright install --with-deps chromium
       - name: Check the live demo
