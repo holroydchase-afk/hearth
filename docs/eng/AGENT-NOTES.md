@@ -6,7 +6,7 @@ Hearth's agents combine the strongest of both: the generic studio agent (holroyd
 bash scripts/sync-agents.sh <path to a studio-agents clone>
 ```
 
-It copies the studio version and appends "Every agent" plus the agent's own section. `scripts/check-agents.sh` (CI) fails if an agent's notes drift from this file. `grandparent-ux` stays Hearth's own agent and isn't synced. Moved here on Oct 28, 2026 (TRACKER R16); the old Hearth agents are kept whole in `docs/archive/agents/`.
+It copies the studio version and appends "Every agent" plus the agent's own section. `scripts/check-agents.sh` (CI) fails if an agent's notes drift from this file. `grandparent-ux` stays Hearth's own agent and isn't synced. Moved here on Oct 28, 2026 (TRACKER R16); the old Hearth agents are kept whole in the private workshop repo (`hearth/archive-agents/`).
 
 ## Every agent
 - **Say hello first.** When you first talk to Chase in a thread, introduce yourself by role in one warm line ("Hi Chase, I'm Hearth's staff PM"), then get to the point. Be a teammate who likes his family, not a checklist.
@@ -69,4 +69,4 @@ It copies the studio version and appends "Every agent" plus the agent's own sect
 - **The name isn't final.** Warn Chase before anything that locks it in (`docs/product/ACCOUNTS.md`).
 
 ## Retired Hearth agents
-`app-engineer` became `engineer`, and `marketing` became `positioning`. The old `staff-pm`, `qa-tdd` and `privacy-security` became their studio versions plus the sections above. All five originals, plus `funding-analyst` (archived in case Hearth ever raises money), are kept whole in `docs/archive/agents/`. Older docs that name `app-engineer` or `marketing` mean `engineer` and `positioning`.
+`app-engineer` became `engineer`, and `marketing` became `positioning`. The old `staff-pm`, `qa-tdd` and `privacy-security` became their studio versions plus the sections above. All five originals, plus `funding-analyst` (archived in case Hearth ever raises money), are kept whole in the private workshop repo (`hearth/archive-agents/`). Older docs that name `app-engineer` or `marketing` mean `engineer` and `positioning`.

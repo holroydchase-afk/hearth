@@ -12,7 +12,7 @@ Owned by the `positioning` agent (was `marketing` until Oct 28, 2026). Chase log
 
 | Pillar | Anchor | Problem (STORY.md) | One line (draft) |
 |---|---|---|---|
-| Post once, pick who sees it | A1 | Split families, 5+ group texts | One photo, the right people, no awkward group chats. |
+| Post once, pick who sees it | A1 | Distributed families, 5+ group texts | One photo, the right people, no awkward group chats. |
 | Feels like the preschool app | A1 | Kids' privacy | Only people you invited. Nothing public, ever. |
 | Nobody keeps score | A2 | Guilt and judgment between relatives | Share when you can. Look when you can. |
 | Stays in the US | A3 | Kids' privacy | Your kids' photos are stored in the US. |
@@ -47,7 +47,7 @@ Say only what's in **True today**. Update when the code or vendors change.
 
 | Audience | Why they care | Where they are (to verify) |
 |---|---|---|
-| Parents in split or blended families | 5+ group texts, slighted relatives | — |
+| Parents in distributed families | 5+ group texts, slighted relatives | — |
 | Parents who don't post kids online | Privacy, AI training, strangers | — |
 | Grandparents who avoid social media | Want photos, not Facebook | Reached through their kids, not directly |
 | Co-parents | Separate households, no overlap | — |
@@ -151,7 +151,7 @@ Ruled out while searching: Kindred (Kindred Prints photo books, Kindred Family H
 
 Internal only. Never public copy. Every competitor fact below is as of Oct 17, 2026, mostly from search results. family-album.com and its help center didn't load from here, so FamilyAlbum facts come from search snippets of their own pages. Re-verify before any comparison is used.
 
-**Verdict:** a crowded market for "private family photos", a thin one for "split families with a grandparent who won't use an app." Big players serve one happy family; nobody we found is built around households who must not see each other.
+**Verdict:** a crowded market for "private family photos", a thin one for "distributed families with a grandparent who won't use an app." Big players serve one happy family; nobody we found is built around households who must not see each other.
 
 | Competitor | Price | Privacy stance | Data location | Per-post audience, groups hidden from each other? | Non-app grandparents | Source |
 |---|---|---|---|---|---|---|
@@ -159,7 +159,7 @@ Internal only. Never public copy. Every competitor fact below is as of Oct 17, 2
 | Tinybeans (ASX-listed) | About $74.99/yr Premium (per FamilyAlbum's blog; not neutral) | Says it doesn't sell data; you control followers | Not checked | **No:** journal-level access; a moment can be "hidden", not sent to a subset | Email updates (not verified) | [access levels](https://tinybeans.helpscoutdocs.com/article/105-what-are-the-different-access-levels-i-can-grant-followers), [App Store](https://apps.apple.com/us/app/-/id521633042) |
 | Apple Shared Albums | Free | Shared Albums are **not** covered by Advanced Data Protection (standard encryption) | Apple, multi-region | Per-album, not per-post; members of one album see each other | Public web link for non-Apple viewers | [Apple security guide](https://support.apple.com/en-us/guide/security/sec973254c5f/web) |
 | Google Photos shared albums | Free / Google One | Link albums viewable by anyone with the link; AI training stance unclear (competitor sources) | Google, multi-region | Per-album | Link, no app needed | [Google help](https://support.google.com/photos/answer/6131416), [Proton (biased)](https://proton.me/zh/blog/is-google-photos-safe) |
-| Ente | Free 10 GB; ~$2.49 to $19.99/mo, family of 5 shares a plan | E2EE, open source (AGPL), audited | Ente's cloud or self-hosted | Shared albums; not a split-family model | Public links; still an app | [ente.com](https://ente.com/photo-backup-for-families/), [reclaimthenet](https://reclaimthenet.org/recommended-tool/ente) |
+| Ente | Free 10 GB; ~$2.49 to $19.99/mo, family of 5 shares a plan | E2EE, open source (AGPL), audited | Ente's cloud or self-hosted | Shared albums; not a distributed family model | Public links; still an app | [ente.com](https://ente.com/photo-backup-for-families/), [reclaimthenet](https://reclaimthenet.org/recommended-tool/ente) |
 | Immich / PhotoPrism | Free, self-hosted | Your own server | Wherever you host it | Shared albums, partner sharing | Links; someone techy must run it | [elest.io](https://blog.elest.io/immich-vs-photoprism-which-self-hosted-photo-manager-for-your-family/) |
 | Lifecake / Cluster | n/a | — | — | — | — | Lifecake discontinued by Canon in 2020 ([Dealroom](https://app.dealroom.co/companies/lifecake)); Cluster announced shutdown 2022, status unclear ([App Store reviews](https://apps.apple.com/app/id596595032)) |
 | Hearth Display | $9/mo Family Membership + hardware | Family organizer screen | Not checked | No | It's a wall screen | See Name candidates |
@@ -180,12 +180,12 @@ Internal only. Never public copy. Every competitor fact below is as of Oct 17, 2
 
 | Candidate | Why it's hard to copy | What proves it | What kills it |
 |---|---|---|---|
-| **A. Privacy between relatives** (split-family model): post once, households, hidden groups, scoped replies, events (SPEC-GROUPS) | Workflow and data depth (RLS reply rules, share history) that big apps won't add because it complicates the median family. FamilyAlbum has Share Groups but nothing found on households or reply scoping | Mom posts to both sides for a month with zero slips; a grandparent says "I comment because the other side can't see it" | FamilyAlbum adds reply scoping; or families find groups too complex and use "Everyone" only |
+| **A. Privacy between relatives** (distributed family model): post once, households, hidden groups, scoped replies, events (SPEC-GROUPS) | Workflow and data depth (RLS reply rules, share history) that big apps won't add because it complicates the median family. FamilyAlbum has Share Groups but nothing found on households or reply scoping | Mom posts to both sides for a month with zero slips; a grandparent says "I comment because the other side can't see it" | FamilyAlbum adds reply scoping; or families find groups too complex and use "Everyone" only |
 | **B. The least-techy relative still gets the photos**: no password, email digest, real-name notices, printed guide, later a frame (CF-18, M6) | Requires A2 and grandparent-UX discipline across every surface, not one feature. Frames do this but can't do A | Earl-type relatives see photos weekly without installing anything; under 10 min setup unaided | Apple or Google make shared albums truly easy on Android and email; or a frame maker adds per-household audiences |
 | **C. Trust and distribution**: founder story, WV homeplace, churches, co-parenting mediators and parenting classes | Relationships and word of mouth, not code. Slow, but rivals can't buy it | Families outside Chase's own join through a person they trust, no ads | Chase's time; it doesn't spread beyond one family's network |
 | **D. Switching cost**: a family's households, groups and years of archive | Rebuilding the structure elsewhere is painful | A family stays a year | Must never trap anyone: export stays honest (A2). Weak until there's data |
 
-Leading pick (draft): **A + B together**, aimed at one wedge: split families with a relative who won't use an app. Nobody found does both. C is how it spreads; D follows if A and B work.
+Leading pick (draft): **A + B together**, aimed at one wedge: distributed families with a relative who won't use an app. Nobody found does both. C is how it spreads; D follows if A and B work.
 
 ## Privacy-first path (draft, Oct 17, 2026)
 
@@ -214,7 +214,7 @@ For Chase's "Signal-level privacy" idea. Internal only. Each step makes one more
 | Oct 19 | Naming shortlist: "Fridge Door, Mantel, Hearth" | All; CH-3 | Open: Chase decides | See "Name shortlist (Oct 19)". Draft pick Fridge Door ("Chase put 2 new photos of Mia on the Fridge Door"; preschool art on the fridge). Mantel stays dropped (Mantel: Family Album, same pitch; Chase's own "or however you spell mantle" shows the spelling trap, and "Mantle" is a crypto network). Hearth now has three family-app namesakes. Backup Hearthlight if a lawyer clears the root. Objection: may read as playful, not secure. Nothing bought; USPTO and domain checks unverified |
 | Oct 18 | "The X% that would find it really cool to host their own version and build it out as they use it with their family", using Claude to fix bugs and add features | A4; audience: privacy-aware tech parents | **Parked** (Chase) | Same idea in the ANCHORS ideas log. Marketing angle later: "Your family's app. Your server. Your changes." A community of builder-parents could be the distribution channel. Business model, if revisited: free self-host, paid hosted plan for everyone else (Ente model) |
 | Oct 17 | "Hyperfocus on privacy. Signal level privacy. I always thought discord had my own personal server or cloud server where only data lived." Audience: "educated, smart, tech savvy, developer, aware, X% thinks they are overprotective, but in reality they are just the ones reading the news" | A1, A3; problem: kids' privacy | **Chase, Oct 17: yes to an opt-in E2EE vault later** ("I like this idea"); name: **"the family vault"**, "could have some cool ui/ux" (UX ideas in ANCHORS, grandparent-ux reviews). "Personal server" question still open | Discord correction: a Discord "server" is a space on Discord's shared cloud, and text isn't E2EE (calls are, since March 2026). See "Privacy-first path" and the new audience row. Sharper: "Not overprotective. Paying attention." / "For parents who read the privacy policy." Objection: Ente already is E2EE and open source; and Signal-level keys make a lost phone lose photos, which breaks A1 for grandparents. Don't invent the X%; find a real survey (e.g. Pew) before using a number. No fear selling |
-| Oct 17 | "Is there a ton of competition? Consider our moat. If you don't see a moat, work with me to determine one." Candidates: "(1) AI 100% optional, (2) US-based servers, (3) personal server, (4) hyper privacy" | A1, A3; problems: split families, kids' privacy | Open: Chase answers 3 questions | See "Competition and moat". All 4 are pillars or table stakes, not moats; personal server is not built (ANCHORS ideas log, staff-pm). Leading moat: privacy between relatives + least-techy access |
+| Oct 17 | "Is there a ton of competition? Consider our moat. If you don't see a moat, work with me to determine one." Candidates: "(1) AI 100% optional, (2) US-based servers, (3) personal server, (4) hyper privacy" | A1, A3; problems: distributed families, kids' privacy | Open: Chase answers 3 questions | See "Competition and moat". All 4 are pillars or table stakes, not moats; personal server is not built (ANCHORS ideas log, staff-pm). Leading moat: privacy between relatives + least-techy access |
 | Oct 17 | "Name: Hearth may not work; what are the other options?" (an earlier session said the name wouldn't work; no record of that in the repo) | All; CH-3 | Open: Chase decides | Live check found two family apps already named Hearth (see Name candidates). Top 3: Homeplace, Lamplight, Fridge Door. Nothing renamed in code or docs. Do a USPTO search and a lawyer's look before buying any domain |
 | Oct 16 | "Distributed families": families spread across households, places and generations. "We want to build for all family types, optimized for highly complex families." | A1, A2 | Logged; term to use | Candidate audience line: "for distributed families". Check positioning draft wording ("complicated families") against it |
 | Oct 16 | A3 positioning: "your kids' photos never leave the US / never sent to China", not partisan | A3 | Logged (from ANCHORS.md) | Use "stored in the US" until the A3 gaps close |

@@ -6,18 +6,18 @@ Why Hearth exists, in Chase's words, plus the problems it solves and the family 
 
 Hearth exists so parents can share their kids with every part of a complicated family without anxiety, guilt, or risk to the kids.
 
-**Distributed families** (Chase's term, Oct 16): families spread across households, places and generations: divorces, remarriages, stepparents, new partners, living far from the hometown. Use this term in docs and copy.
+**Distributed families** (Chase's term, Oct 16): families spread across households, places and generations: several households, new partners, living far from the hometown. Use this term in docs and copy.
 
 **Who we build for** (Chase, Oct 16): "we want to build for all family types, optimized for highly complex families." A simple family must still find Hearth simple; a highly complex family must find it safe.
 
 **How most posts go** (Chase, Oct 16): "for us 90% of the content we post will be to everyone." Sharing to everyone must be the fastest path; picking a narrower audience is the exception.
 
-**The family it was built for.** A large family rooted in West Virginia, with a founder who now lives in the Charlotte area. On both sides there are divorces and remarriages across the grandparent generation. People who won't sit in the same room certainly won't comment on each other's photos of the grandkids.
+**The family it was built for.** A large family rooted in West Virginia, with a founder who now lives in the Charlotte area. The grandparent generation is spread across several households. People who won't sit in the same room certainly won't comment on each other's photos of the grandkids.
 
 **What that looks like today.** The family keeps at least 5 group texts. One grandparent should be able to comment on a photo without a separated relative seeing it, and without worrying that they might.
 
 - Some grandparents have an Android and everyone else has an iPhone. Somebody doesn't get the photo, or gets a blurry one.
-- Videos are worse. In a 5-person chat with 1 Android, the video arrives degraded. So the parents send it to a stepparent separately and hope nobody feels slighted.
+- Videos are worse. In a 5-person chat with 1 Android, the video arrives degraded. So the parents send it to one relative separately and hope nobody feels slighted.
 - Underneath it all is guilt. Like a lot of America, the family lives far from its hometown. Getting a "good enough" amount of the kids to the grandparents is hard, and the barriers make it harder.
 
 **Why not social media.** The parents don't post their kids online, and neither do many of our peers. The risks are real: deepfakes, predators, stalkers, AI trained on our children, ads, and more. Family photos belong with family.
@@ -51,7 +51,7 @@ These are the shapes of stories Chase has shared in this project, with the priva
 | 5+ group texts | Relatives won't sit in a room together, let alone comment on each other's photos | The core use case: comment without being seen by the other side |
 | A birthday at a great-grandparent's house | Two sides of the family were there; the parents want to post only to those groups | Some posts belong to an occasion: share with the people who were there (the events idea) |
 | A trip that mixes households | A natural group crosses households and sometimes states | Hearth must combine households from different places, not only follow a strict family tree: this is an event (`docs/product/SPEC-GROUPS.md`) |
-| The stepparent workaround | Videos are sent to a stepparent separately for fear of offending someone | Video quality turns into a family relationships problem |
+| The separate-send workaround | Videos are sent to one relative separately for fear of offending someone | Video quality turns into a family relationships problem |
 | Android grandparents | Some grandparents have an Android; everyone else has an iPhone | Cross-platform quality is a must-have |
 | No kids on social media | The parents don't post the kids, and neither do many of their peers | Privacy is the reason to switch, not a feature |
 | West Virginia roots | A large extended family still lives in WV | The first users are rural WV relatives |
