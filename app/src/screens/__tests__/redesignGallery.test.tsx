@@ -24,6 +24,9 @@ import { seedPost } from '../../test/seed';
 import { expectGrandparentSafe, renderApp, screenWords } from '../../test/renderApp';
 import { GalleryScreen } from '../../test/redesignScreens';
 
+// CATCHUP-14 (DEC-95): these suites test the New for you row, which now lives behind the 'gallery-row' placement.
+jest.mock('../../feed/placement', () => ({ NEW_FOR_YOU_PLACEMENT: 'gallery-row' }));
+
 const { dadSide, momSide, everyone } = FIXTURE.circles;
 const { jo, alex, ruth } = FIXTURE.users;
 const KEY = (u: string) => `hearth.lastSeen.v1.${u}`;

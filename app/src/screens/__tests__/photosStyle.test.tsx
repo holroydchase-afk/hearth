@@ -23,6 +23,9 @@ import { expectGrandparentSafe, renderApp } from '../../test/renderApp';
 import { type Colors, paletteFor, Txt } from '@holroyd/building-blocks/native';
 import { MediaImage } from '../MediaImage';
 
+// CATCHUP-14 (DEC-95): these suites test the New for you row, which now lives behind the 'gallery-row' placement.
+jest.mock('../../feed/placement', () => ({ NEW_FOR_YOU_PLACEMENT: 'gallery-row' }));
+
 const { dadSide } = FIXTURE.circles;
 const { jo, chase, earl, alex } = FIXTURE.users;
 const KEY = (u: string) => `hearth.lastSeen.v1.${u}`;

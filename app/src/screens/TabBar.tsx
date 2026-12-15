@@ -146,8 +146,14 @@ export function tabsFor(role: Role): TabDef[] {
 }
 
 /** RD-14: More's spoken name says when there is a new message; the word on screen stays "More". */
-export function tabSpoken(tab: TabDef, newMessages: number): string {
+export function tabSpoken(tab: TabDef, newMessages: number, feedNew = 0): string {
+  if (tab.name === 'feed' && Number.isFinite(feedNew) && feedNew > 0) return `Feed, ${feedNew} new`; // CATCHUP-10
   return tab.name === 'more' && newMessages > 0 ? 'More, new message' : tab.label;
+}
+
+/** CATCHUP-10: the Feed tab's small count: 1 to 9, then "9+" (the spoken name keeps the exact number). */
+export function feedBadgeText(n: number): string | null {
+  return Number.isFinite(n) && n > 0 ? (n > 9 ? '9+' : String(n)) : null;
 }
 
 export function HearthTabBar({
@@ -155,6 +161,7 @@ export function HearthTabBar({
   current,
   onNavigate,
   newMessages = 0,
+  feedNew = 0,
   floating = false,
   minimized,
   onExpand,
@@ -163,6 +170,8 @@ export function HearthTabBar({
   current: TabName;
   onNavigate: (t: TabName) => void;
   newMessages?: number;
+  /** CATCHUP-10: whole new posts not yet seen, shown as a small count on Feed. */
+  feedNew?: number;
   floating?: boolean;
   /** RD-110: shrunk to the small oval. Left out, the bar follows scrolling itself (web, floating only). */
   minimized?: boolean;
@@ -211,11 +220,12 @@ export function HearthTabBar({
           const on = tab.name === current;
           const color = on ? c.accent : c.muted;
           const dot = tab.name === 'more' && newMessages > 0;
+          const badge = tab.name === 'feed' ? feedBadgeText(feedNew) : null;
           return (
             <Pressable
               key={tab.name}
               accessibilityRole="tab"
-              accessibilityLabel={small ? `${tabSpoken(tab, newMessages)}, show all tabs` : tabSpoken(tab, newMessages)}
+              accessibilityLabel={small ? `${tabSpoken(tab, newMessages, feedNew)}, show all tabs` : tabSpoken(tab, newMessages, feedNew)}
               accessibilityState={{ selected: on }}
               aria-selected={on} // the web build reads aria-selected, not accessibilityState
               // HIG-3: at the largest text sizes a long press shows the tab's name big, as Apple's own tab bars do.
@@ -249,6 +259,17 @@ export function HearthTabBar({
                     style={[styles.dot, { backgroundColor: c.accent, borderColor: c.bg }]}
                   />
                 ) : null}
+                {/* CATCHUP-10: spoken through the tab's name ("Feed, 2 new"), so it is only drawn. */}
+                {badge ? (
+                  <View
+                    accessible={false}
+                    style={[styles.count, { backgroundColor: c.accent, borderColor: c.bg }]}
+                  >
+                    <Text testID="feed-new-badge" style={{ ...text('caption1', true), fontSize: Math.max(17, text('caption1', true).fontSize ?? 0), color: c.accentInk }}>
+                      {badge}
+                    </Text>
+                  </View>
+                ) : null}
               </View>
               {easyView ? (
                 <Text maxFontSizeMultiplier={LABEL_SCALE_CAP} style={{ ...text('caption1', on), color }}>
@@ -281,6 +302,16 @@ const styles = StyleSheet.create({
   // RD-110: shrunk, the oval holds only the picked tab at the left, like iOS 26.
   floatSmall: { maxWidth: 64 },
   dot: { position: 'absolute', top: -2, right: -6, width: 12, height: 12, borderRadius: 6, borderWidth: 2 },
+  count: {
+    position: 'absolute',
+    top: -6,
+    right: -18,
+    minWidth: 28, // GUX-R3: sized for "9+" at 17 pt
+    paddingHorizontal: 4,
+    borderRadius: 999,
+    borderWidth: 2,
+    alignItems: 'center',
+  },
   tab: {
     flex: 1,
     minHeight: MIN_TARGET + 12,

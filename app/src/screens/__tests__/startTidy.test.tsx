@@ -12,6 +12,9 @@ import { GalleryScreen } from '../../test/redesignScreens';
 import { renderApp } from '../../test/renderApp';
 import { TYPE } from '@holroyd/building-blocks/native';
 
+// CATCHUP-14 (DEC-95): this suite tests the New for you row, which now lives behind the 'gallery-row' placement.
+jest.mock('../../feed/placement', () => ({ NEW_FOR_YOU_PLACEMENT: 'gallery-row' }));
+
 const { dadSide } = FIXTURE.circles;
 const { jo, earl } = FIXTURE.users;
 const SPACE = FIXTURE.space.id;

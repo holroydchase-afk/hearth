@@ -129,18 +129,15 @@ test('DEMO-LIVE-4 the build serves version.txt naming its commit', async ({ requ
   expect((await r.text()).trim()).toMatch(/^([0-9a-f]{40}|local)$/);
 });
 
-// DEMO-NEW-5 (R45 step 2; RD-19..21): a first-time visitor lands on New for you and can walk the new photos.
-test('DEMO-NAMES-5 DEMO-NEW-5 RD-21 a first visit opens on New for you; See all walks the new photos', async ({
-  page,
-}) => {
+// DEMO-NEW-5 (R45 step 2; RD-19..21), as moved by CATCHUP-14 (DEC-95): a first-time visitor lands on the catch-up sheet
+// (the New for you row is gone) and can walk the new photos.
+test('DEMO-NAMES-5 DEMO-NEW-5 RD-21 a first visit opens the catch-up sheet; it walks the new photos', async ({ page }) => {
   await page.goto(`${BASE}/`);
-  await expect(page.getByText(/^From Eliza (today|since \S+)$/)).toBeVisible(); // DEC-61: the sender line, no "Tap a photo to start"
+  await expect(page.getByRole('heading', { name: /^\d+ new (today|since \S+)$/ })).toBeVisible();
+  await expect(page.getByText(/^From Eliza$/)).toBeVisible(); // DEC-61: the sender line, no "Tap a photo to start"
   await expect(page.getByText('Tap a photo to start', { exact: true })).toHaveCount(0);
-  const see = page.getByRole('button', { name: /^See all(?! the photos)/ });
-  await expect(see).toBeVisible();
-  await see.click();
   // DEMO-PHOTO-12 (DEC-82): one new post since the last visit, Eliza's balance bike ride; it is the last step, so Done, no Next.
-  await expect(page.getByText('New photos: 1 of 1', { exact: true })).toBeVisible();
+  await expect(page.getByText('1 of 1', { exact: true })).toBeVisible();
   await expect(
     page
       .getByText(/First ride on the balance bike/)
