@@ -11,6 +11,11 @@ blockers:
   - none. Nov 25 deploy done: migrations 0026-0034 and sign-media live; notify, cron and sign-in templates untouched (deploy.sh stops after migrations when functions/.env is comment-only)
 -->
 
+## Dec 15: test coverage for the lowest-covered app modules (claimed by the product-studio thread "Hearth lowest-coverage tests"; tests only)
+- **Claim:** Chase asked (Dec 15) for missing tests in the lowest-coverage modules, one PR per area, tests only. Other threads: please leave these test files to this lane. No app code changes; a test that needs a code fix is skipped with a note naming the bug.
+- **Baseline (jest --coverage, main 8bc745d, Dec 15):** statements 88.46%, branches 81.2%, functions 86.43%, lines 91.02% (234 suites, 3142 passed). Lowest areas: `src/platform` 37% lines (videoFiles, mediaStore, saveToPhone.web, uploadStore.web; push.ts not loaded by any test), `src/state` 80% lines / 70% branches (fakeRuntime, runtime, fakeSave), `src/api/SupabaseApi.ts` 71% lines / 43% branches.
+- **Plan (stacked PRs, merge in order):** 1 platform + notify/push, 2 state, 3 SupabaseApi. Each waits for a Codex or Gemini review before merge (Chase, Dec 15).
+
 ## Dec 5: the demo shows New for you on every visit (DEMO-NEW-5, Chase's "Yes, reset each visit")
 - Cause: the app saves "last visit = now" once a visit loads, so a reload or return showed no New for you (DEC-58 behaviour, copied by the demo). Demo only: each returning load now puts the pretend last visit back just before Eliza's newest post (`resetDemoLastVisit`, fakeRuntime). Real app untouched.
 - Checked: jest 3x (3096), demo e2e 99 passed, local returning visitor at 390 and 1280 (fresh, return, return). Waits on Chase's merge word (DEC-48), then live check.
