@@ -11,6 +11,8 @@ blockers:
   - none. Nov 25 deploy done: migrations 0026-0034 and sign-media live; notify, cron and sign-in templates untouched (deploy.sh stops after migrations when functions/.env is comment-only)
 -->
 
+> **main squash pending: no new branches or PRs until done** (Chase approved Dec 15). Main's history will be replaced by one fresh commit, so any open branch or PR is orphaned. Waiting on: PRs 274, 277, 278, 280 and 281 landed or closed.
+
 ## Dec 15: showcase-ready pass (public repo hygiene; Chase's five-repo lock)
 - **Done:** full-history gitleaks (233 commits, no leaks, `.gitleaks.toml` unchanged) and `check-public-privacy.sh` pass. README first line and problem paragraph, CLAUDE.md and PERSONAS.md now say "distributed families" and drop stepparent wording (Chase, Nov 26). CONTRIBUTING gains setup and license lines; SECURITY lists the history scan. CI: new `history-scan` job (gitleaks, pinned by hash, full history) and a weekly Monday scheduled run of the whole ci workflow. `docs/archive/agents/` moved to the private workshop repo (`hearth/archive-agents/`, workshop PR on branch claude/project-thread-dbmny4); nothing deleted.
 - **Finding, needs Chase's tap:** git history still holds the pre-scrub family details (real-family roster, step relations, ages, a named trip) that PR 584b71e removed from the tree only. gitleaks cannot see these. Proposed: a fresh squashed history (one root commit) on a new branch, then replace main. Not done without his go.
