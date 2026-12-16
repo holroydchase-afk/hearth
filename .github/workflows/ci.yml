@@ -4,6 +4,8 @@ on:
   push:
     branches: [main]
   pull_request:
+  schedule:
+    - cron: '23 7 * * 1' # weekly full run: catches drift in dependencies, Expo Go and the hosted tools
   workflow_dispatch: # bb-bump starts ci on its branch (a GITHUB_TOKEN PR does not start pull_request runs)
 
 permissions:
@@ -42,6 +44,22 @@ jobs:
       # INTAKE-205-2: a secret scan on every PR (the demo-site grep only ran after merge).
       - run: bash scripts/tests/check_secrets_test.sh
       - run: bash scripts/check-secrets.sh
+
+  # Full-history secret scan (gitleaks, pinned and checked by hash). Scans every commit, not just the PR diff.
+  history-scan:
+    name: Secret scan (full history)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - run: |
+          curl -sSL -o gitleaks.tgz https://github.com/gitleaks/gitleaks/releases/download/v8.21.2/gitleaks_8.21.2_linux_x64.tar.gz
+          echo "5bc41815076e6ed6ef8fbecc9d9b75bcae31f39029ceb55da08086315316e3ba  gitleaks.tgz" | sha256sum -c -
+          tar xzf gitleaks.tgz gitleaks
+          ./gitleaks detect --source . --config .gitleaks.toml --no-banner --redact
 
   # INTAKE-213: known-vulnerability check on what ships (npm audit, production dependencies only). A critical finding
   # blocks the PR; high and moderate ones print as warnings here and are tracked in TRACKER R124, because the open ones

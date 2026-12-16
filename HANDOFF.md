@@ -11,10 +11,22 @@ blockers:
   - none. Nov 25 deploy done: migrations 0026-0034 and sign-media live; notify, cron and sign-in templates untouched (deploy.sh stops after migrations when functions/.env is comment-only)
 -->
 
+> **main squash pending: no new branches or PRs until done** (Chase approved Dec 15). Main's history will be replaced by one fresh commit, so any open branch or PR is orphaned. Waiting on: PRs 274, 277, 278, 280 and 281 landed or closed.
+
 ## Dec 15: test coverage for the lowest-covered app modules (claimed by the product-studio thread "Hearth lowest-coverage tests"; tests only)
 - **Claim:** Chase asked (Dec 15) for missing tests in the lowest-coverage modules, one PR per area, tests only. Other threads: please leave these test files to this lane. No app code changes; a test that needs a code fix is skipped with a note naming the bug.
 - **Baseline (jest --coverage, main 8bc745d, Dec 15):** statements 88.46%, branches 81.2%, functions 86.43%, lines 91.02% (234 suites, 3142 passed). Lowest areas: `src/platform` 37% lines (videoFiles, mediaStore, saveToPhone.web, uploadStore.web; push.ts not loaded by any test), `src/state` 80% lines / 70% branches (fakeRuntime, runtime, fakeSave), `src/api/SupabaseApi.ts` 71% lines / 43% branches.
 - **Plan (stacked PRs, merge in order):** 1 platform + notify/push, 2 state, 3 SupabaseApi. Each waits for a Codex or Gemini review before merge (Chase, Dec 15).
+
+## Dec 10: controls inventory for the shared base (intake #276, docs only)
+- **Done:** `docs/eng/CONTROLS-INVENTORY.md` lists every setting and in-screen control (Part 1: 24 app controls with where each lives, BB or hand-made, how it is stored, what a shared version must keep, move or leave. Part 2, added after Chase clarified he meant the design-tester tools: 7 testers, their sliders, switches and colour fields, and the 9 shared parts they add up to) plus gaps. Read-only: no app code changed; nothing moves until Chase says go.
+- **Next:** after merge, file the `intake` issue in building-blocks "Controls inventory: Hearth" linking the file, then wait for a go.
+
+## Dec 15: showcase-ready pass (public repo hygiene; Chase's five-repo lock)
+- **Done:** full-history gitleaks (233 commits, no leaks, `.gitleaks.toml` unchanged) and `check-public-privacy.sh` pass. README first line and problem paragraph, CLAUDE.md and PERSONAS.md now say "distributed families" and drop stepparent wording (Chase, Nov 26). CONTRIBUTING gains setup and license lines; SECURITY lists the history scan. CI: new `history-scan` job (gitleaks, pinned by hash, full history) and a weekly Monday scheduled run of the whole ci workflow. `docs/archive/agents/` moved to the private workshop repo (`hearth/archive-agents/`, workshop PR on branch claude/project-thread-dbmny4); nothing deleted.
+- **Finding, needs Chase's tap:** git history still holds the pre-scrub family details (real-family roster, step relations, ages, a named trip) that PR 584b71e removed from the tree only. gitleaks cannot see these. Proposed: a fresh squashed history (one root commit) on a new branch, then replace main. Not done without his go.
+- **Not in this PR (live demo copy):** the in-app and demo strings that still say "split families" (`app/src/demo/DemoFrame.tsx`, `app/scripts/add-site-meta.sh`, `app/scripts/make-og-picture.py`) and the Preferences hint about divorced grandparents (`app/src/screens/Preferences.tsx`), plus their tests. They change the live demo, so they wait for Chase's go (second PR).
+- **Next step:** Chase taps the history card; then the demo-copy PR; `prototype/`, `tracker/`, `ux-shots/` stay because tests and scripts reference them.
 
 ## Dec 5: the demo shows New for you on every visit (DEMO-NEW-5, Chase's "Yes, reset each visit")
 - Cause: the app saves "last visit = now" once a visit loads, so a reload or return showed no New for you (DEC-58 behaviour, copied by the demo). Demo only: each returning load now puts the pretend last visit back just before Eliza's newest post (`resetDemoLastVisit`, fakeRuntime). Real app untouched.
