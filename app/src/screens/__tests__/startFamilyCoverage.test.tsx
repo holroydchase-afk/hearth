@@ -447,8 +447,7 @@ describe('Start a family in Easy view (COV-START)', () => {
     expect(onUseCode).toHaveBeenCalledTimes(1);
   });
 
-  // BUG: a saved Easy view is ignored before a family exists (AppContext loads prefs only with a space), so these steps show 17 pt.
-  it.skip('COV-START-24 a parent who saved Easy view on this phone sees it on the Start a family steps too', async () => {
+  it('COV-START-24 a parent who saved Easy view on this phone sees it on the Start a family steps too', async () => {
     await toNameScreen(backend(), undefined, easyKv(KIM, true));
     expect(sizeOf(LINE)).toBe(21);
   });
