@@ -289,12 +289,15 @@ export function AppProvider({ deps, children }: { deps: AppDeps; children: React
         .then((v) => (v ? (JSON.parse(v) as Space) : null))
         .catch(() => null);
       if (!space) {
-        setS({ ...SIGNED_OUT, status: 'offline', session });
+        setS({ ...SIGNED_OUT, status: 'offline', session, prefs: await loadPrefs(deps.kv, session.userId, 'owner') });
         return;
       }
     }
+    // COV-START-24: with no family yet (Start a family, Join, the offline screen) the Easy view, look and notify
+    // choices saved on this phone still apply. Read as an owner, the role Start a family gives; once a family opens,
+    // they are read again with the real role.
     if (!space) {
-      setS({ ...SIGNED_OUT, status: 'noSpace', session });
+      setS({ ...SIGNED_OUT, status: 'noSpace', session, prefs: await loadPrefs(deps.kv, session.userId, 'owner') });
       return;
     }
     // PRIV-FL-R1: the old "Last shared" line's key is never read now; delete the orphan once at startup.
