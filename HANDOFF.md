@@ -11,6 +11,14 @@ blockers:
   - none. Nov 25 deploy done: migrations 0026-0034 and sign-media live; notify, cron and sign-in templates untouched (deploy.sh stops after migrations when functions/.env is comment-only)
 -->
 
+> **main squash pending: no new branches or PRs until done** (Chase approved Dec 15). Main's history will be replaced by one fresh commit, so any open branch or PR is orphaned. Waiting on: PRs 274, 277, 278, 280 and 281 landed or closed.
+
+## Dec 15: showcase-ready pass (public repo hygiene; Chase's five-repo lock)
+- **Done:** full-history gitleaks (233 commits, no leaks, `.gitleaks.toml` unchanged) and `check-public-privacy.sh` pass. README first line and problem paragraph, CLAUDE.md and PERSONAS.md now say "distributed families" and drop stepparent wording (Chase, Nov 26). CONTRIBUTING gains setup and license lines; SECURITY lists the history scan. CI: new `history-scan` job (gitleaks, pinned by hash, full history) and a weekly Monday scheduled run of the whole ci workflow. `docs/archive/agents/` moved to the private workshop repo (`hearth/archive-agents/`, workshop PR on branch claude/project-thread-dbmny4); nothing deleted.
+- **Finding, needs Chase's tap:** git history still holds the pre-scrub family details (real-family roster, step relations, ages, a named trip) that PR 584b71e removed from the tree only. gitleaks cannot see these. Proposed: a fresh squashed history (one root commit) on a new branch, then replace main. Not done without his go.
+- **Not in this PR (live demo copy):** the in-app and demo strings that still say "split families" (`app/src/demo/DemoFrame.tsx`, `app/scripts/add-site-meta.sh`, `app/scripts/make-og-picture.py`) and the Preferences hint about divorced grandparents (`app/src/screens/Preferences.tsx`), plus their tests. They change the live demo, so they wait for Chase's go (second PR).
+- **Next step:** Chase taps the history card; then the demo-copy PR; `prototype/`, `tracker/`, `ux-shots/` stay because tests and scripts reference them.
+
 ## Dec 5: the demo shows New for you on every visit (DEMO-NEW-5, Chase's "Yes, reset each visit")
 - Cause: the app saves "last visit = now" once a visit loads, so a reload or return showed no New for you (DEC-58 behaviour, copied by the demo). Demo only: each returning load now puts the pretend last visit back just before Eliza's newest post (`resetDemoLastVisit`, fakeRuntime). Real app untouched.
 - Checked: jest 3x (3096), demo e2e 99 passed, local returning visitor at 390 and 1280 (fresh, return, return). Waits on Chase's merge word (DEC-48), then live check.

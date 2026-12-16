@@ -2,9 +2,9 @@
 
 [![ci](https://github.com/holroydchase-afk/hearth/actions/workflows/ci.yml/badge.svg)](https://github.com/holroydchase-afk/hearth/actions/workflows/ci.yml)
 
-**A private photo app for split families and for grandparents who stay off social media.** Every photo goes to an audience you pick, by name. Photos are encrypted on the phone and stored in the US, but today Hearth's server holds the photo keys and no outside party has reviewed the security. There are no ads, no trackers and no AI training.
+**A private photo app for distributed families and for grandparents who stay off social media.** Every photo goes to an audience you pick, by name. Photos are encrypted before upload and stored in the US, but today Hearth's server holds the photo keys and no outside party has reviewed the security. The app has no ads and no trackers, and nothing is used for AI training.
 
-Built by Chase Holroyd, a product manager, as a working proof of concept: one person, a $20/month AI plan, and a team of Claude agents, test-first from day one.
+Built by Chase Holroyd, a product manager, as a working proof of concept: one person, a $20/month AI plan, and a team of Claude agents (AI-assisted code, tests and docs), test-first from day one. The app itself runs no AI on photos or metadata.
 
 <p>
   <img src="docs/portfolio/screens/iphone-gallery.jpg" width="200" alt="Gallery as the parent: a greeting, a search field, a birthday reminder, then New for you with 3 new photos">
@@ -42,7 +42,7 @@ License: AGPL-3.0 ([LICENSE](LICENSE)). The repo is public. [Contributing](CONTR
 
 ## The problem
 
-Families with divorces, remarriages and step-relatives don't fit one group chat. A parent wants Grandma on one side to see the school photos without the other household's relatives seeing everything too. Many grandparents won't join Facebook, and they lose photos in long text threads. The tools that exist were designed for one tidy family, or they make money from attention and data.
+Families spread across several households don't fit one group chat. A parent wants one grandparent to see the school photos without every other relative seeing everything too. Many grandparents won't join Facebook, and they lose photos in long text threads. The tools that exist were designed for one tidy family, or they make money from attention and data.
 
 ## What Hearth does
 
