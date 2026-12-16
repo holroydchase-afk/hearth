@@ -69,7 +69,7 @@ async function openAddMine(be: FakeBackend, user: FixtureUser, deps?: { api: Hea
 const press = (name: string | RegExp) => fireEvent.press(screen.getByRole('button', { name }));
 const alertText = () => screen.queryByRole('alert');
 /** Exact words, with a straight or curly apostrophe. */
-const apos = (s: string) => new RegExp(`^${s.replace(/[.?]/g, '\\$&').replace(/'/g, "[’']")}$`);
+const apos = (s: string) => new RegExp(`^${s.replace(/[\\^$.*+?()[\]{}|]/g, '\\$&').replace(/'/g, "[’']")}$`);
 
 describe('COV-BDAY add mode (?add=mine)', () => {
   it('COV-BDAY-1 /more/birthdays?add=mine opens straight on "Add my birthday" with who sees it, and no list', async () => {
