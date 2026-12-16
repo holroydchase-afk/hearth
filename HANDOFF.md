@@ -11,6 +11,9 @@ blockers:
   - none. Nov 25 deploy done: migrations 0026-0034 and sign-media live; notify, cron and sign-in templates untouched (deploy.sh stops after migrations when functions/.env is comment-only)
 -->
 
+## Dec 10: controls inventory for the shared base (intake #276, docs only)
+- **Done:** `docs/eng/CONTROLS-INVENTORY.md` lists every setting and in-screen control (Part 1: 24 app controls with where each lives, BB or hand-made, how it is stored, what a shared version must keep, move or leave. Part 2, added after Chase clarified he meant the design-tester tools: 7 testers, their sliders, switches and colour fields, and the 9 shared parts they add up to) plus gaps. Read-only: no app code changed; nothing moves until Chase says go.
+- **Next:** after merge, file the `intake` issue in building-blocks "Controls inventory: Hearth" linking the file, then wait for a go.
 > **main squash pending: no new branches or PRs until done** (Chase approved Dec 15). Main's history will be replaced by one fresh commit, so any open branch or PR is orphaned. Waiting on: PRs 274, 277, 278, 280 and 281 landed or closed.
 
 ## Dec 15: showcase-ready pass (public repo hygiene; Chase's five-repo lock)
