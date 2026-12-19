@@ -1,0 +1,264 @@
+{
+ "name": "Manual tests (people + real phones)",
+ "kind": "manual",
+ "how": "Run on a real phone, then log the result on this page.",
+ "order": 4,
+ "cases": [
+  {
+   "id": "M-01",
+   "title": "Grandparent finds the newest photo and comments",
+   "area": "Prototype",
+   "steps": "Hand your phone to a grandparent with the prototype open as their name. Ask them to find the newest photo and leave a comment. Don't help.",
+   "expected": "Done in under a minute with no help.",
+   "tickets": []
+  },
+  {
+   "id": "M-02",
+   "title": "Someone can tell who sees a post",
+   "area": "Prototype",
+   "steps": "Show an adult one of your posts. Ask: who can see this?",
+   "expected": "They answer correctly from the screen alone.",
+   "tickets": []
+  },
+  {
+   "id": "M-03",
+   "title": "Larger text is readable at arm's length",
+   "area": "Prototype",
+   "steps": "As a grandparent, turn on Larger text in Me. Hold the phone at arm's length.",
+   "expected": "Captions and comments readable without glasses (or with their usual pair).",
+   "tickets": []
+  },
+  {
+   "id": "M-04",
+   "title": "New circle end to end",
+   "area": "Prototype",
+   "steps": "Make a circle, add 2 people, share a photo only to it, then switch Viewing as to someone outside it.",
+   "expected": "Only the 2 people see it; the outsider sees nothing.",
+   "tickets": []
+  },
+  {
+   "id": "M-05",
+   "title": "Install from TestFlight link on iPhone",
+   "area": "iPhone",
+   "steps": "Open the TestFlight public link on an iPhone that has never had Hearth.",
+   "expected": "Installed and signed in by text link in under 3 minutes. Blocked until build #1.",
+   "tickets": []
+  },
+  {
+   "id": "M-07",
+   "title": "iPhone to Android photo arrives full quality",
+   "area": "iPhone + Android",
+   "steps": "Post from an iPhone to a circle with an Android grandparent who chose Text message link.",
+   "expected": "Text arrives within a minute; photo opens sharp, not an MMS thumbnail.",
+   "tickets": []
+  },
+  {
+   "id": "M-08",
+   "title": "60-second video over cellular",
+   "area": "iPhone",
+   "steps": "On cellular (Wi-Fi off), share a 60s video.",
+   "expected": "Uploads in under 30s and plays on an older phone.",
+   "tickets": []
+  },
+  {
+   "id": "M-09",
+   "title": "Location removed from photos",
+   "area": "iPhone + Android",
+   "steps": "Share a photo taken with location on. Download it on another phone and check its info.",
+   "expected": "No GPS location in the file.",
+   "tickets": []
+  },
+  {
+   "id": "M-10",
+   "title": "Removed person loses access on their own phone",
+   "area": "Any",
+   "steps": "Remove someone from a circle while they have the post open.",
+   "expected": "Gone for them within 10 minutes; they can't reopen it.",
+   "tickets": []
+  },
+  {
+   "id": "M-11",
+   "title": "Co-parent separation with real accounts",
+   "area": "Any",
+   "steps": "Two real households. Co-parent opens every screen.",
+   "expected": "They never see the other side's circles, relatives, or posts not shared with them.",
+   "tickets": []
+  },
+  {
+   "id": "M-12",
+   "title": "Email digest arrives and links work",
+   "area": "Email",
+   "steps": "Set a tester to Daily email digest; post 2 photos.",
+   "expected": "One email that evening; links open the right photos.",
+   "tickets": []
+  },
+  {
+   "id": "M-13",
+   "title": "BETA-BULK-1/7 Bulk pick keeps the date taken (Expo Go)",
+   "area": "iPhone",
+   "steps": "In Expo Go, bulk-pick 20 photos from 2 trips: one abroad, one Live Photo, one HEIC, one screenshot with no date. Send to a test group. Open By date.",
+   "expected": "Each photo sits under the month and day it was taken (the abroad one on its local day); the screenshot sorts by today. If Expo Go returns no EXIF date, stop and report (plan stop rule).",
+   "tickets": []
+  },
+  {
+   "id": "M-14",
+   "title": "BETA-BULK-4/7 Bulk send survives no network, then network",
+   "area": "iPhone",
+   "steps": "Bulk-pick 48 photos. Tap Send, then turn on airplane mode at about 'Sending 12 of 48'. Force-quit. Wait 1 minute, turn airplane mode off, reopen Hearth.",
+   "expected": "It finishes on its own: 48 photos in the right posts, none twice. The other phone gets 1 notice. A downloaded copy has no location.",
+   "tickets": []
+  },
+  {
+   "id": "M-15",
+   "title": "BETA-AUD-17 Share sheet: Everyone first, then Groups, then Events",
+   "area": "iPhone",
+   "steps": "On Chase's iPhone, Chase and then Mom each share one photo to Everyone and one to the Lake weekend. Then ask each: who sees this one?",
+   "expected": "Everyone is first and takes 1 tap; Groups then Events follow, each as name plus 'N people'; both answer 'who sees this?' correctly from the screen alone (2 of 2).",
+   "tickets": []
+  },
+  {
+   "id": "M-16",
+   "title": "BETA-AUD-22 Make an event unaided (milestone 4)",
+   "area": "iPhone",
+   "steps": "Ask Chase to make 'Thanksgiving 2026' by ticking groups and households. Time it. Don't help.",
+   "expected": "Under 60 seconds; it shows under Events in the share sheet as name plus 'N people'; the screen says everyone in it can read each other's comments on its photos.",
+   "tickets": []
+  },
+  {
+   "id": "M-17",
+   "title": "BETA-JOIN-5 Still signed in after 7 days",
+   "area": "iPhone",
+   "steps": "Sign in, then don't open Hearth for 7 days. Open it.",
+   "expected": "Photos open straight away; no new code asked for.",
+   "tickets": []
+  },
+  {
+   "id": "M-18",
+   "title": "BETA-NOTIFY-1 Notices arrive within a minute",
+   "area": "iPhone + account B",
+   "steps": "As B, comment on 10 posts over 2 days. Note when each notice arrives (the Help screen's timing log, AE-10).",
+   "expected": "9 of 10 arrive within 1 minute.",
+   "tickets": []
+  },
+  {
+   "id": "M-19",
+   "title": "UX-R1 Typing a comment with the keyboard up (iPhone Safari demo and Expo Go)",
+   "area": "iPhone",
+   "steps": "Open the demo in Safari on an iPhone, tap 2 new, tap Add a comment and type a sentence. Repeat in Expo Go on a post in Feed, at the largest text size.",
+   "expected": "The tab bar is gone while typing; the comment field and Post sit fully above the keyboard with what you typed visible; the tab bar comes back when the keyboard closes.",
+   "tickets": []
+  },
+  {
+   "id": "M-20",
+   "title": "EF-HE-1-AC3 Messages Open buttons wrap at the largest text (Easy view)",
+   "area": "iPhone (Expo Go)",
+   "steps": "Turn Easy view on in More. Set the iPhone's text size to the largest (Settings, Accessibility, Display & Text Size, Larger Text, slider all the way right). Open More, then Messages, with a chat whose title is long (an event like 'Grandma Jo and Pawpaw's 50th anniversary weekend').",
+   "expected": "Each Open button shows its whole chat name, wrapping onto more lines inside the button; no word is cut off with '...'. Each button is at least 48 pt tall and its words at least 17 pt.",
+   "tickets": []
+  },
+  {
+   "id": "M1-01",
+   "title": "BETA-JOIN-2 Sign in with the 6-digit email code",
+   "area": "iPhone (Expo Go)",
+   "steps": "Sign in with your email; type the 6-digit code from the email.",
+   "expected": "In within a minute; no password.",
+   "tickets": []
+  },
+  {
+   "id": "M1-02",
+   "title": "BETA-JOIN-1 Account B joins with the Test house code",
+   "area": "Web build",
+   "steps": "As account B, tap 'I have an invite code' and type the Test house code.",
+   "expected": "B joins and sees only Everyone and Test house posts.",
+   "tickets": []
+  },
+  {
+   "id": "M1-03",
+   "title": "BETA-SHARE-1 Post 3 photos to Test house in 3 taps or fewer",
+   "area": "iPhone (Expo Go)",
+   "steps": "Post 3 photos to 'Test house'.",
+   "expected": "At the top of your Photos right away; B sees all 3 within a minute.",
+   "tickets": []
+  },
+  {
+   "id": "M1-04",
+   "title": "BETA-SEE-3 Full screen with buttons",
+   "area": "Web build",
+   "steps": "As B: tap a photo, use Next/Back, then Close.",
+   "expected": "Full screen; buttons work, not just swipes.",
+   "tickets": []
+  },
+  {
+   "id": "M1-05",
+   "title": "BETA-AUD-1 A post to Gammy's house never reaches B",
+   "area": "iPhone (Expo Go)",
+   "steps": "Post 1 photo to 'Gammy's house' only.",
+   "expected": "B never sees it.",
+   "tickets": []
+  },
+  {
+   "id": "M1-06",
+   "title": "BETA-SHARE-4 Airplane mode, then network",
+   "area": "iPhone (Expo Go)",
+   "steps": "Turn on airplane mode, post, turn it off.",
+   "expected": "It sends on its own.",
+   "tickets": []
+  },
+  {
+   "id": "M1-07",
+   "title": "BETA-REPLY-3 / NOTIFY-4 Comment and heart send one email notice",
+   "area": "Web build + email",
+   "steps": "As B: comment and heart.",
+   "expected": "You get one email notice.",
+   "tickets": []
+  },
+  {
+   "id": "M1-08",
+   "title": "M-09 / BETA-SEE-5 Save to phone, no location",
+   "area": "iPhone (Expo Go)",
+   "steps": "Save a photo to your phone; check its info in Photos.",
+   "expected": "It's there at 2048 px with no location.",
+   "tickets": []
+  },
+  {
+   "id": "M1-09",
+   "title": "Gate: 10+ posts over 2 days, 0 lost (QA-3)",
+   "area": "iPhone + web build",
+   "steps": "Keep posting until 10+ posts over 2 days, then run backend/scripts/sent-vs-received.sh (MILESTONE-1.md).",
+   "expected": "RESULT: sent N, received N, lost 0; 0 crash reports.",
+   "tickets": []
+  },
+  {
+   "id": "M1-10",
+   "title": "BETA-BULK-1 fallback: a screenshot gets its date",
+   "area": "iPhone (Expo Go)",
+   "steps": "Bulk-pick a screenshot (no EXIF date) with 2 normal photos.",
+   "expected": "The screenshot sits under the day it was taken, not undated.",
+   "tickets": []
+  },
+  {
+   "id": "M1-11",
+   "title": "FLOW-20 (DEC-91) Two-step Share with VoiceOver and TalkBack",
+   "area": "iPhone + Android",
+   "steps": "Turn on VoiceOver (then TalkBack). On Share, open Photos, Event, News and Saying in turn: step 1, Next, step 2, Send.",
+   "expected": "Step 1 reads title, 'Step 1 of 2', the box, each chip as a button with its value, the hint, then the button. Step 2 reads title, 'Step 2 of 2', each tile with picked or not picked, the summary, the button. Focus moves to the step's title on each change.",
+   "tickets": []
+  },
+  {
+   "id": "M1-12",
+   "title": "FLOW-25 (DEC-91) First-time tester posts an event with a day and a place",
+   "area": "A real phone",
+   "steps": "Hand a grandparent (or Chase's wife) the phone on Share. Ask: 'Tell the family about Saturday at the farm.' Time it. Do not help.",
+   "expected": "Done with no help in under 60 seconds. If two grandparents tap Back from step 2 to hunt for a To field, stop and rework step 2's title.",
+   "tickets": []
+  },
+  {
+   "id": "M1-13",
+   "title": "FLOW-26 (DEC-91) First-time tester sends a photo to one group",
+   "area": "A real phone",
+   "steps": "Same tester: 'Send this photo to Dad's side.' Time it. Do not help.",
+   "expected": "Done with no help in under 60 seconds and no tap on Back from step 2.",
+   "tickets": []
+  }
+ ]
+}

@@ -1,0 +1,25 @@
+node_modules
+dist/
+dist-*/
+.expo/
+web-build/
+test-results/
+e2e/results/latest.json
+backend/tests/integration/bin/
+backend/tests/integration/*.pid
+backend/tests/integration/*.log
+*.tar.gz
+.env
+.env.*
+!.env.example
+*.p8
+*.p12
+*.key
+*.pem
+.DS_Store
+backend/tests/integration/.bin/
+
+# test-all.sh logs regenerated each run
+e2e/results/app-eas.txt
+e2e/results/backend-deploy.txt
+e2e/results/spdx.txt

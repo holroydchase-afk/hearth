@@ -1,0 +1,83 @@
+# Hearth story, problems and family stories
+
+Why Hearth exists, in Chase's words, plus the problems it solves and the family stories behind them. Milestones, anchors (A1–A3) and the ideas log live in `docs/product/ANCHORS.md`. Started Oct 16, 2026; this file is the source of truth. Personal details about the real family are kept out of this public repo (privacy sweep, Nov 25, 2026); the people here are composites.
+
+## Why Hearth exists
+
+Hearth exists so parents can share their kids with every part of a complicated family without anxiety, guilt, or risk to the kids.
+
+**Distributed families** (Chase's term, Oct 16): families spread across households, places and generations: several households, new partners, living far from the hometown. Use this term in docs and copy.
+
+**Who we build for** (Chase, Oct 16): "we want to build for all family types, optimized for highly complex families." A simple family must still find Hearth simple; a highly complex family must find it safe.
+
+**How most posts go** (Chase, Oct 16): "for us 90% of the content we post will be to everyone." Sharing to everyone must be the fastest path; picking a narrower audience is the exception.
+
+**The family it was built for.** A large family rooted in West Virginia, with a founder who now lives in the Charlotte area. The grandparent generation is spread across several households. People who won't sit in the same room certainly won't comment on each other's photos of the grandkids.
+
+**What that looks like today.** The family keeps at least 5 group texts. One grandparent should be able to comment on a photo without a separated relative seeing it, and without worrying that they might.
+
+- Some grandparents have an Android and everyone else has an iPhone. Somebody doesn't get the photo, or gets a blurry one.
+- Videos are worse. In a 5-person chat with 1 Android, the video arrives degraded. So the parents send it to one relative separately and hope nobody feels slighted.
+- Underneath it all is guilt. Like a lot of America, the family lives far from its hometown. Getting a "good enough" amount of the kids to the grandparents is hard, and the barriers make it harder.
+
+**Why not social media.** The parents don't post their kids online, and neither do many of our peers. The risks are real: deepfakes, predators, stalkers, AI trained on our children, ads, and more. Family photos belong with family.
+
+**The feeling we want.** It should feel like the preschool app. Parents know it's secure and that only people they trust are in it. They stop thinking about it and just share.
+
+
+## Problems and solutions
+
+Eight problems, each with Hearth's answer. Two are only partly solved for the beta.
+
+| Problem | Hearth's answer | Status |
+| --- | --- | --- |
+| **Distributed families, 5+ group texts.** Grandma A can't comment without Grandpa B seeing it | Post once and pick the groups. Comments are visible only to that post's audience. Viewers never see group names or that other groups exist. Co-parent households are fully separated | Beta (backend tested); co-parent setup UI in v1.0 |
+| **Kids' privacy.** Deepfakes, predators, stalkers, AI training, ads | Invite-only, nothing public. Encrypted before upload. Location stripped on the phone. No AI training or ads, in writing. AI helpers are off until a parent turns them on, and run only on the phone (DEC-31) | Beta. Keys are server-held, not end-to-end |
+| **iPhone vs Android photos.** Missing or blurry | Native apps on both. Same 2048 px photo for everyone. No MMS | Beta |
+| **Video anxiety.** Android relatives get degraded video, so you re-send it and worry about who feels slighted | One upload, same quality for every phone | **Not in beta.** iOS video location can't be stripped yet. v1.0 (CF-17) |
+| **Parental guilt over distance.** Hard to share "enough" with grandparents far away | Sharing in 3 taps. One notice per post, so you can share often without spamming | Beta. Picking the best of 30 is an open AI question |
+| **Guilt and judgment between relatives** | No visible engagement tracking (anchor A2) | **Open.** "Seen by" conflicts; decision needed |
+| **Grandparents who aren't techy or are rural** | No passwords. Big text and buttons, plain words, "Call Chase" on Help, printed setup guide | Beta. Non-app access for people like Earl is v1.0 (CF-18) |
+| **Social media itself.** Filters, likes, strangers | No filters, public profiles, ranking, or ads. US-stored data | Beta |
+
+
+## Family stories (composites)
+
+These are the shapes of stories Chase has shared in this project, with the private details removed. The personas (June, Earl, Linda and the rest) are composites, not real relatives.
+
+| Story | What it looks like | Why it matters for Hearth |
+| --- | --- | --- |
+| Divorce across generations | Grandparents on both sides have separated and remarried | Up to 3 generations of separate households want the same photos |
+| 5+ group texts | Relatives won't sit in a room together, let alone comment on each other's photos | The core use case: comment without being seen by the other side |
+| A birthday at a great-grandparent's house | Two sides of the family were there; the parents want to post only to those groups | Some posts belong to an occasion: share with the people who were there (the events idea) |
+| A trip that mixes households | A natural group crosses households and sometimes states | Hearth must combine households from different places, not only follow a strict family tree: this is an event (`docs/product/SPEC-GROUPS.md`) |
+| The separate-send workaround | Videos are sent to one relative separately for fear of offending someone | Video quality turns into a family relationships problem |
+| Android grandparents | Some grandparents have an Android; everyone else has an iPhone | Cross-platform quality is a must-have |
+| No kids on social media | The parents don't post the kids, and neither do many of their peers | Privacy is the reason to switch, not a feature |
+| West Virginia roots | A large extended family still lives in WV | The first users are rural WV relatives |
+| Distance | The founder lives in the Charlotte area, far from the hometown | Distance is why sharing "enough" feels hard |
+| Home life | A parent at home with young kids | The founder is the target parent, and time is short |
+
+
+## West Virginia vs Charlotte tech culture (inferred)
+
+Hearth's design target is the WV side; the Charlotte side is who posts. Everything below is Claude's inference from Chase's stories and general knowledge, not research. Check it against the phone survey (CH-4).
+
+|  | Rural WV family | Charlotte-area family |
+| --- | --- | --- |
+| Phones | Older or budget Androids, some flip phones, an old iPad | Recent iPhones |
+| Connection | Spotty LTE, DSL, dead zones | Fast and constant |
+| Online habits | Facebook as "the internet," mostly to see grandkids. Old Yahoo or AOL email checked every few days | Many apps, comfortable with new ones, and a lot of parents have quit social media |
+| Trust | Scam-wary. Calls family instead of reading instructions | Privacy-literate; worries about AI, data, and exposure |
+| Help | A local helper (a Tammy) and Sunday visits | Self-serve |
+| What they want | "Just show me the babies" | Control, privacy, and proof it worked |
+
+**What it means for design**
+
+1. Posting is built for Charlotte; viewing is built for WV. Two different bars.
+2. Assume a slow, old phone: small files, words on every spinner, and nothing that needs a fast connection.
+3. Every message names a real person ("From Chase on Hearth") so it can't pass for a scam.
+4. Setup is a family event: a printed guide, a local helper, and a number to call.
+5. Someone will never install an app (Earl). Plan a non-app path for v1.0 (CF-18).
+
+Ideas waiting on a decision: see the Ideas log in `docs/product/ANCHORS.md`.

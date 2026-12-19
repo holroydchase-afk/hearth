@@ -1,0 +1,479 @@
+FAIL src/__tests__/bbVisibility.test.ts
+  ● BBV Hearth uses the Building Blocks visibility layer › BBV-1 packages/visibility is gone
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: false
+    Received: true
+
+      31 | describe('BBV Hearth uses the Building Blocks visibility layer', () => {
+      32 |   it('BBV-1 packages/visibility is gone', () => {
+    > 33 |     expect(fs.existsSync(path.join(ROOT, 'packages/visibility'))).toBe(false);
+         |                                                                   ^
+      34 |   });
+      35 |
+      36 |   it('BBV-2 the Building Blocks pin is the visibility commit, over git+https', () => {
+
+      at Object.toBe (src/__tests__/bbVisibility.test.ts:33:67)
+
+  ● BBV Hearth uses the Building Blocks visibility layer › BBV-2 the Building Blocks pin is the visibility commit, over git+https
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: true
+    Received: false
+
+      37 |     const dep = JSON.parse(read('app/package.json')).dependencies['@holroyd/building-blocks'] as string;
+      38 |     expect(dep).toMatch(/^git\+https:\/\//);
+    > 39 |     expect(dep.endsWith(`#${BB_SHA}`)).toBe(true);
+         |                                        ^
+      40 |     expect(read('app/package-lock.json')).toContain(BB_SHA);
+      41 |   });
+      42 |
+
+      at Object.toBe (src/__tests__/bbVisibility.test.ts:39:40)
+
+  ● BBV Hearth uses the Building Blocks visibility layer › BBV-3 run.sh and run_supabase.sh run the kit and the word check from Building Blocks
+
+    expect(received).toContain(expected) // indexOf
+
+    Expected substring: "@holroyd/building-blocks/src/visibility/test.sql"
+    Received string:    "#!/usr/bin/env bash
+    # Local test run. For each suite: fresh DB -> Supabase stubs -> every migration (in order) -> seed -> suite.
+    #   tests/rls_test.sql  privacy rules (110+)
+    #   tests/api_test.sql  API.md contract: RPCs, error codes, idempotency, rate limits
+    #   tests/timeline_test.sql  get_timeline / get_timeline_years (BETA-TIME-2..4, migration 0010)
+    #   tests/groups_test.sql    groups, households, events, roles, share history (SPEC-GROUPS, migration 0011)
+    #   tests/timeline_future_test.sql  capture dates after the share date (BETA-TIME-2/4)
+    #   tests/privacy_audit_test.sql  PRIV-1: no raw IP addresses kept (migration 0012)
+    #   tests/groups_v2_test.sql  GRP-2..14, FLAG-1..4, EVT-1: plain groups, comment settings, feature flags (SPEC-GROUPS v2, migration 0013)
+    #   tests/chat_test.sql       MSG-1..8: messenger relay, MLS bytes only (SPEC-MESSENGER, migration 0015)
+    #   tests/photo_helpers_test.sql  HELP-R4: photo helper off-switches, on by default for posters (SPEC-PHOTO-HELPERS, migration 0016)
+    #   tests/reactions_test.sql  REACT-1..6: Love, Haha, Like (migration 0017); HARD-12: only through the RPCs (0018); REACT-12: Hooray (0023)
+    #   tests/captions_test.sql   CAP-1..3, 5..8, 10, 11, HARD-18: post titles (0019), changing the words (0021)
+    #   tests/video_cap_test.sql  S14-1..7: the free video cap counts per person, not per space (migration 0020)
+    #   tests/video_refund_test.sql  ENG-R2, ENG-R11, SEC-R7: unfinished videos give their count back, the cap's own code (migration 0030)
+    #   tests/viewers_test.sql    WHO-1..5: who can see a post, by name, for everyone who can see it (migration 0022)
+    #   tests/start_family_test.sql  BETA-START-1, 3..8, 10..13: start a family, the switch, the cap (SPEC-START-FAMILY, migration 0024)
+    #   tests/suspend_family_test.sql  START-ON-3, -4: suspend/undo/known and the start switch, the SQL behind scripts/suspend-family.sh and start-family-switch.sh
+    #   tests/sms_test.sql        BETA-SMS-8, -9, -13, -15: phone invites, sign_in_with, push-only phone accounts, no numbers kept (SPEC-SMS-SIGN-IN)
+    #   tests/group_names_test.sql  SEC-R1: a group's name stays with the parents, also through the raw API and the export (migration 0027)
+    #   tests/auth_no_passwords_test.sql  TS-SEC-R1: no password hash ever stays in auth.users (migration 0028, docs/eng/AUTH-NO-PASSWORDS.md)
+    #   tests/family_dates_test.sql  CAL-1..10, CAL-18: the life calendar, birthdays and dates (SPEC-LIFE-CALENDAR, migration 0029)
+    #   tests/search_test.sql  SEARCH-1..14: find posts by words, sender and dates, only ones you can see (SPEC-SEARCH, migration 0025)
+    #   tests/vis_registry_test.sql  VIS-1, 3, 4, 5: the visibility coverage gate (SPEC-VISIBILITY-CORE C3; red until 0031+)
+    #   tests/vis_core_test.sql   VIS-7, 22, 24: vis.can_see / vis.sees_item agree with today's rules, never callable from the app
+    #   tests/vis_calendar_test.sql  VIS-18: the life calendar (0029) is a Person-class kind; can_see equals its RLS (Phase 5)
+    #   tests/vis_oracle_test.sql  VIS-8..11: the oracle across readers, fixed seed 42 (Phase 2, R51; generator tests/vis_oracle/generate.sql, migration 0033)
+    #   tests/post_kinds_test.sql  SHARE-U-4, 5, 11..15: News, Event and Saying posts, parents only behind post_kinds (SPEC-VISIBILITY-CORE Phase 4, migration 0034)
+    #   tests/vis_oracle_nightly_test.sh  VIS-12: the nightly job (tests/vis_oracle/nightly.sh) writes a dated matrix
+    #   tests/vis_gate_test.sh    VIS-2, 6, 23, 24: the gate bites (scratch table, second policy), edge functions, API schemas
+    #   ../packages/visibility/core/test.sql  VIS-19, 20, 23: the generic core's conformance kit, with a toy product (rolls back)
+    #   ../packages/visibility/core/no_product_words_test.sh  VIS-21: no Hearth words in the generic template
+    #   tests/vis_core_copy_test.sh  ARCH-VC-R1: 0031_vis_core.sql = packages/visibility/core/supabase.sql below its header
+    #   ../app/node_modules/@holroyd/building-blocks/src/messenger/relay/test.sql  RELAY-1..9: Building Blocks' messenger relay template (needs npm ci in app/)
+    #   tests/aud16/  BETA-AUD-16: snapshot on 0001-0010, apply 0011+, diff (0011 must change nobody's access)
+    #   tests/grp1/   GRP-1/GRP-2: snapshot on 0001-0012, apply 0013+, diff (0013 must change nobody's access)
+    # Usage: tests/run.sh   (needs a local Postgres 15+; PGUSER must be a superuser)
+    set -euo pipefail
+    cd \"$(dirname \"$0\")/..\"
+    DB=${DB:-hearth_test}
+    STATUS=0
+    # PRIV-R5 (family_dates_test.sql) opens a real second session with dblink, created by the test itself (never by a
+    # migration). dblink ships in Postgres's contrib modules: on Debian/Ubuntu, `apt-get install postgresql-contrib`.
+    if ! psql -d postgres -XAtqc \"select 1 from pg_available_extensions where name = 'dblink'\" | grep -q 1; then
+      echo \"tests/run.sh: the dblink extension isn't installed (install postgresql-contrib); PRIV-R5 needs it.\" >&2
+      exit 1
+    fi
+    for suite in tests/rls_test.sql tests/api_test.sql tests/notify_test.sql tests/setup_test.sql tests/reply_test.sql tests/timeline_test.sql \\
+                 tests/groups_test.sql tests/timeline_future_test.sql tests/privacy_audit_test.sql tests/groups_v2_test.sql tests/chat_test.sql \\
+                 tests/photo_helpers_test.sql tests/reactions_test.sql tests/captions_test.sql tests/video_cap_test.sql tests/video_refund_test.sql tests/viewers_test.sql \\
+                 tests/start_family_test.sql tests/suspend_family_test.sql tests/search_test.sql tests/sms_test.sql tests/group_names_test.sql tests/auth_no_passwords_test.sql \\
+                 tests/family_dates_test.sql tests/vis_registry_test.sql tests/vis_core_test.sql tests/vis_calendar_test.sql \\
+                 tests/vis_oracle_test.sql tests/post_kinds_test.sql; do
+      dropdb --if-exists \"$DB\"
+      createdb \"$DB\"
+      files=(-f tests/supabase_stub.sql)
+      for m in supabase/migrations/*.sql; do files+=(-f \"$m\"); done
+      files+=(-f supabase/seed.sql)
+      psql -d \"$DB\" -v ON_ERROR_STOP=1 -q \"${files[@]}\"
+      psql -d \"$DB\" -X -q -f \"$suite\" || STATUS=1
+    done·
+    # BETA-AUD-16: who-sees-what snapshot before 0011, then 0011 and later, then the diff.
+    dropdb --if-exists \"$DB\"
+    createdb \"$DB\"
+    early=(-f tests/supabase_stub.sql); late=()
+    for m in supabase/migrations/*.sql; do
+      n=$(basename \"$m\" | cut -c1-4)
+      if [ \"$((10#$n))\" -le 10 ]; then early+=(-f \"$m\"); else late+=(-f \"$m\"); fi
+    done
+    early+=(-f supabase/seed.sql -f tests/aud16/before.sql)
+    psql -d \"$DB\" -v ON_ERROR_STOP=1 -q \"${early[@]}\"
+    if [ ${#late[@]} -gt 0 ]; then psql -d \"$DB\" -v ON_ERROR_STOP=1 -q \"${late[@]}\"; fi
+    psql -d \"$DB\" -X -q -f tests/aud16/after.sql || STATUS=1·
+    # GRP-1: who-sees-what and who-reads-what snapshot before 0013, then 0013 and later, then the diff.
+    dropdb --if-exists \"$DB\"
+    createdb \"$DB\"
+    early=(-f tests/supabase_stub.sql); late=()
+    for m in supabase/migrations/*.sql; do
+      n=$(basename \"$m\" | cut -c1-4)
+      if [ \"$((10#$n))\" -le 12 ]; then early+=(-f \"$m\"); else late+=(-f \"$m\"); fi
+    done
+    early+=(-f supabase/seed.sql -f tests/grp1/before.sql)
+    psql -d \"$DB\" -v ON_ERROR_STOP=1 -q \"${early[@]}\"
+    if [ ${#late[@]} -gt 0 ]; then psql -d \"$DB\" -v ON_ERROR_STOP=1 -q \"${late[@]}\"; fi
+    psql -d \"$DB\" -X -q -f tests/grp1/after.sql || STATUS=1·
+    # family-setup v2 dry run (SPEC-GROUPS section 8 step 3, privacy item 14)
+    bash tests/setup_v2_test.sh || STATUS=1
+    # one-command family setup through the Management API (SETUP-API; curl stubbed, SQL real)
+    bash tests/setup_api_test.sh || STATUS=1
+    # QA-3 sent vs received, read only, through the Management API (curl stubbed, SQL real)
+    bash tests/sent_received_test.sh || STATUS=1
+    # D1 read-only hosted smoke check (curl stubbed, SQL real and read-only)
+    bash tests/smoke_check_test.sh || STATUS=1
+    # START-ON-3/-4: suspend-family.sh and start-family-switch.sh (dry run by default, arguments, output; curl stubbed, SQL real)
+    bash tests/start_on_scripts_test.sh || STATUS=1
+    bash tests/auth_config_test.sh || STATUS=1  # PRIV-R1: phone numbers need a texted code
+    # RELAY-1..9: Building Blocks' messenger relay template (needs npm ci in app/), with a toy membership rule (rolls back)
+    dropdb --if-exists \"$DB\"; createdb \"$DB\"
+    psql -d \"$DB\" -v ON_ERROR_STOP=1 -X -q -f ../app/node_modules/@holroyd/building-blocks/src/messenger/relay/test.sql >/dev/null || { echo \"relay template: FAILED\" >&2; STATUS=1; }
+    # VIS-2, 6, 23, 24: the visibility gate bites (builds its own scratch databases)
+    bash tests/vis_gate_test.sh || STATUS=1
+    # VIS-19, 20, 23, 21: the generic visibility core's conformance kit (toy product, rolls back) and its word check
+    dropdb --if-exists \"$DB\"; createdb \"$DB\"
+    psql -d \"$DB\" -v ON_ERROR_STOP=1 -X -q -f ../packages/visibility/core/test.sql >/dev/null || { echo \"visibility kit: FAILED\" >&2; STATUS=1; }
+    bash ../packages/visibility/core/no_product_words_test.sh || STATUS=1
+    # ARCH-VC-R1: migration 0031 is the package's supabase.sql verbatim below its header (and the check bites)
+    bash tests/vis_core_copy_test.sh || STATUS=1
+    # VIS-12: the nightly oracle job, run once with a fixed seed (builds its own database)
+    bash tests/vis_oracle_nightly_test.sh || STATUS=1
+    exit $STATUS
+    "
+
+      44 |     for (const f of ['backend/tests/run.sh', 'backend/tests/run_supabase.sh']) {
+      45 |       const s = read(f);
+    > 46 |       expect(s).toContain('@holroyd/building-blocks/src/visibility/test.sql');
+         |                 ^
+      47 |       expect(s).toContain('@holroyd/building-blocks/src/visibility/no-product-words.sh');
+      48 |       expect(s).not.toContain('packages/visibility');
+      49 |     }
+
+      at Object.toContain (src/__tests__/bbVisibility.test.ts:46:17)
+
+  ● BBV Hearth uses the Building Blocks visibility layer › BBV-4 the migration copy test points at the Building Blocks template and not the old package
+
+    expect(received).toContain(expected) // indexOf
+
+    Expected substring: "@holroyd/building-blocks/src/visibility/supabase.sql"
+    Received string:    "#!/usr/bin/env bash
+    # ARCH-VC-R1 (P1, architect review of the visibility core, Nov 24, 2026): migration 0031_vis_core.sql must be
+    # packages/visibility/core/supabase.sql verbatim below its header (the header ends at the first blank line).
+    # A drift in either file fails the build. The self-test proves the check bites on a scratch drift each way.
+    # Usage (from anywhere): bash backend/tests/vis_core_copy_test.sh
+    #   VIS_MIGRATION / VIS_PACKAGE override the two paths (used by the self-test, and to show it red on purpose).
+    set -uo pipefail
+    cd \"$(dirname \"$0\")/..\"
+    MIG=${VIS_MIGRATION:-supabase/migrations/0031_vis_core.sql}
+    PKG=${VIS_PACKAGE:-../packages/visibility/core/supabase.sql}
+    pass=0; fail=0
+    ok()  { echo \"ok      $1\"; pass=$((pass+1)); }
+    bad() { echo \"NOT OK  $1\"; fail=$((fail+1)); }·
+    # same_copy <migration> <package>: 0 when the migration minus its header equals the package, byte for byte.
+    same_copy() {
+      [ -f \"$1\" ] && [ -f \"$2\" ] || return 2
+      diff -q <(awk 'f{print} !f && /^$/{f=1}' \"$1\") \"$2\" >/dev/null
+    }·
+    if same_copy \"$MIG\" \"$PKG\"; then
+      ok \"ARCH-VC-R1 $MIG below its header is $PKG verbatim\"
+    else
+      bad \"ARCH-VC-R1 $MIG below its header is $PKG verbatim  [$(diff <(awk 'f{print} !f && /^$/{f=1}' \"$MIG\") \"$PKG\" 2>&1 | head -4 | tr '\\n' ' ')]\"
+    fi·
+    # Self-test: only on the real files (so an override shows plain red), and only when the control passes.
+    if [ -z \"${VIS_MIGRATION:-}${VIS_PACKAGE:-}\" ]; then
+      T=$(mktemp -d); trap 'rm -rf \"$T\"' EXIT
+      cp \"$PKG\" \"$T/pkg.sql\"; echo \"-- a scratch change in the package only\" >> \"$T/pkg.sql\"
+      cp \"$MIG\" \"$T/mig.sql\"; sed -i '0,/vis.can_see/s//vis.can_see_drifted/' \"$T/mig.sql\"
+      if same_copy \"$MIG\" \"$PKG\" && ! same_copy \"$MIG\" \"$T/pkg.sql\"; then
+        ok \"ARCH-VC-R1 bites: a scratch change to the package alone fails the check\"
+      else bad \"ARCH-VC-R1 bites: a scratch change to the package alone fails the check\"; fi
+      if same_copy \"$MIG\" \"$PKG\" && ! same_copy \"$T/mig.sql\" \"$PKG\"; then
+        ok \"ARCH-VC-R1 bites: a scratch edit to migration 0031 alone fails the check\"
+      else bad \"ARCH-VC-R1 bites: a scratch edit to migration 0031 alone fails the check\"; fi
+      if ! same_copy \"$T/missing.sql\" \"$PKG\"; then ok \"ARCH-VC-R1 a missing migration fails the check, not passes it\"
+      else bad \"ARCH-VC-R1 a missing migration fails the check, not passes it\"; fi
+    fi·
+    echo \"VIS CORE COPY RESULT: $pass passed, $fail failed\"
+    [ \"$fail\" -eq 0 ]
+    "
+
+      52 |   it('BBV-4 the migration copy test points at the Building Blocks template and not the old package', () => {
+      53 |     const s = read('backend/tests/vis_core_copy_test.sh');
+    > 54 |     expect(s).toContain('@holroyd/building-blocks/src/visibility/supabase.sql');
+         |               ^
+      55 |     expect(s).not.toContain('packages/visibility');
+      56 |     // Missing file must fail, not skip: the existing "a missing migration fails" bite stays.
+      57 |     expect(s).toMatch(/missing/i);
+
+      at Object.toContain (src/__tests__/bbVisibility.test.ts:54:15)
+
+  ● BBV Hearth uses the Building Blocks visibility layer › BBV-5 the copy test compares SQL with comments stripped (0031 is applied and differs only in comments)
+
+    expect(received).toMatch(expected)
+
+    Expected pattern: /normali[sz]/i
+    Received string:  "#!/usr/bin/env bash
+    # ARCH-VC-R1 (P1, architect review of the visibility core, Nov 24, 2026): migration 0031_vis_core.sql must be
+    # packages/visibility/core/supabase.sql verbatim below its header (the header ends at the first blank line).
+    # A drift in either file fails the build. The self-test proves the check bites on a scratch drift each way.
+    # Usage (from anywhere): bash backend/tests/vis_core_copy_test.sh
+    #   VIS_MIGRATION / VIS_PACKAGE override the two paths (used by the self-test, and to show it red on purpose).
+    set -uo pipefail
+    cd \"$(dirname \"$0\")/..\"
+    MIG=${VIS_MIGRATION:-supabase/migrations/0031_vis_core.sql}
+    PKG=${VIS_PACKAGE:-../packages/visibility/core/supabase.sql}
+    pass=0; fail=0
+    ok()  { echo \"ok      $1\"; pass=$((pass+1)); }
+    bad() { echo \"NOT OK  $1\"; fail=$((fail+1)); }·
+    # same_copy <migration> <package>: 0 when the migration minus its header equals the package, byte for byte.
+    same_copy() {
+      [ -f \"$1\" ] && [ -f \"$2\" ] || return 2
+      diff -q <(awk 'f{print} !f && /^$/{f=1}' \"$1\") \"$2\" >/dev/null
+    }·
+    if same_copy \"$MIG\" \"$PKG\"; then
+      ok \"ARCH-VC-R1 $MIG below its header is $PKG verbatim\"
+    else
+      bad \"ARCH-VC-R1 $MIG below its header is $PKG verbatim  [$(diff <(awk 'f{print} !f && /^$/{f=1}' \"$MIG\") \"$PKG\" 2>&1 | head -4 | tr '\\n' ' ')]\"
+    fi·
+    # Self-test: only on the real files (so an override shows plain red), and only when the control passes.
+    if [ -z \"${VIS_MIGRATION:-}${VIS_PACKAGE:-}\" ]; then
+      T=$(mktemp -d); trap 'rm -rf \"$T\"' EXIT
+      cp \"$PKG\" \"$T/pkg.sql\"; echo \"-- a scratch change in the package only\" >> \"$T/pkg.sql\"
+      cp \"$MIG\" \"$T/mig.sql\"; sed -i '0,/vis.can_see/s//vis.can_see_drifted/' \"$T/mig.sql\"
+      if same_copy \"$MIG\" \"$PKG\" && ! same_copy \"$MIG\" \"$T/pkg.sql\"; then
+        ok \"ARCH-VC-R1 bites: a scratch change to the package alone fails the check\"
+      else bad \"ARCH-VC-R1 bites: a scratch change to the package alone fails the check\"; fi
+      if same_copy \"$MIG\" \"$PKG\" && ! same_copy \"$T/mig.sql\" \"$PKG\"; then
+        ok \"ARCH-VC-R1 bites: a scratch edit to migration 0031 alone fails the check\"
+      else bad \"ARCH-VC-R1 bites: a scratch edit to migration 0031 alone fails the check\"; fi
+      if ! same_copy \"$T/missing.sql\" \"$PKG\"; then ok \"ARCH-VC-R1 a missing migration fails the check, not passes it\"
+      else bad \"ARCH-VC-R1 a missing migration fails the check, not passes it\"; fi
+    fi·
+    echo \"VIS CORE COPY RESULT: $pass passed, $fail failed\"
+    [ \"$fail\" -eq 0 ]
+    "
+
+      60 |   it('BBV-5 the copy test compares SQL with comments stripped (0031 is applied and differs only in comments)', () => {
+      61 |     const s = read('backend/tests/vis_core_copy_test.sh');
+    > 62 |     expect(s).toMatch(/normali[sz]/i);
+         |               ^
+      63 |     expect(s).toMatch(/comment/i);
+      64 |     // The old byte-for-byte compare of the raw files must be gone.
+      65 |     expect(s).not.toMatch(/diff -q <\(awk 'f\{print\} !f && \/\^\$\/\{f=1\}' "\$1"\) "\$2"/);
+
+      at Object.toMatch (src/__tests__/bbVisibility.test.ts:62:15)
+
+  ● BBV Hearth uses the Building Blocks visibility layer › BBV-7 dependabot no longer lists /packages/visibility
+
+    expect(received).not.toContain(expected) // indexOf
+
+    Expected substring: not "/packages/visibility"
+    Received string:        "# Studio security kit (studio-agents templates/security). GitHub Actions get weekly update
+    # PRs, minor and patch grouped. npm folders get security fixes only
+    # (open-pull-requests-limit 0), because Expo SDK versions must come from `npx expo install`
+    # (CLAUDE.md rule 8), not from version bumps. Security PRs appear once Dependabot security
+    # updates is on in Settings.
+    version: 2
+    updates:
+      - package-ecosystem: github-actions
+        directory: \"/\"
+        schedule:
+          interval: weekly
+        groups:
+          minor-and-patch:
+            update-types: [minor, patch]
+      - package-ecosystem: npm
+        directory: \"/app\"
+        schedule:
+          interval: weekly
+        open-pull-requests-limit: 0
+      - package-ecosystem: npm
+        directory: \"/e2e\"
+        schedule:
+          interval: weekly
+        open-pull-requests-limit: 0
+      - package-ecosystem: npm
+        directory: \"/packages/visibility\"
+        schedule:
+          interval: weekly
+        open-pull-requests-limit: 0
+    "
+
+      73 |
+      74 |   it('BBV-7 dependabot no longer lists /packages/visibility', () => {
+    > 75 |     expect(read('.github/dependabot.yml')).not.toContain('/packages/visibility');
+         |                                                ^
+      76 |   });
+      77 |
+      78 |   it('BBV-8 no live file still names packages/visibility (only history may)', () => {
+
+      at Object.toContain (src/__tests__/bbVisibility.test.ts:75:48)
+
+  ● BBV Hearth uses the Building Blocks visibility layer › BBV-8 no live file still names packages/visibility (only history may)
+
+    expect(received).toEqual(expected) // deep equality
+
+    - Expected  -  1
+    + Received  + 13
+
+    - Array []
+    + Array [
+    +   ".github/dependabot.yml",
+    +   "CLAUDE.md",
+    +   "backend/tests/run.sh",
+    +   "backend/tests/run_supabase.sh",
+    +   "backend/tests/vis_core_copy_test.sh",
+    +   "docs/REUSE.md",
+    +   "docs/architecture/07-visibility-model.md",
+    +   "docs/eng/STACK.md",
+    +   "packages/visibility/core/no_product_words_test.sh",
+    +   "packages/visibility/core/supabase.sql",
+    +   "packages/visibility/core/test.sql",
+    + ]
+
+      83 |         try { return read(f).includes('packages/visibility'); } catch { return false; }
+      84 |       });
+    > 85 |     expect(offenders).toEqual([]);
+         |                       ^
+      86 |   });
+      87 |
+      88 |   it('BBV-9 CLAUDE.md, STACK and REUSE name the Building Blocks visibility layer', () => {
+
+      at Object.toEqual (src/__tests__/bbVisibility.test.ts:85:23)
+
+  ● BBV Hearth uses the Building Blocks visibility layer › BBV-9 CLAUDE.md, STACK and REUSE name the Building Blocks visibility layer
+
+    expect(received).toMatch(expected)
+
+    Expected pattern: /building-blocks\/visibility|Building Blocks[^\n]*visibility/i
+    Received string:  "# Hearth: project memory for Claude·
+    Hearth is a private family photo app for split families and for grandparents who avoid social media. Each post has an explicit audience (\"groups\"; \"circles\" in code). Data stays in the US. Nothing is used for AI training, and there are no ads or trackers. Founder: Chase (former PM, solo, near Charlotte). Beta target: about 12 West Virginia grandparents by **Nov 22, 2026**.·
+    **Hearth is a proof of concept first** (Chase, Oct 16): a birthday present to himself plus job experience. The milestones in `docs/product/ANCHORS.md` (Chase → wife → most tech-savvy relative → everyone else by savviness → Android → maybe a smart frame → then decide on costs) supersede the startup-style Ring 0–3 plan. Every feature is checked against anchors A1 Anxiety-less, A2 Guilt-free, A3 Stays on US soil, A4 White-paper ready.·
+    Studio standard: follow holroydchase-afk/studio-agents docs/studio-standard.md; this file's hard rules win where they say more.·
+    ## Where docs live
+    - **Agents read only the repo.** Any doc an agent must act on lives here, and the repo copy wins. Draft in claude.ai docs if you like, then copy it in (or ask Claude to) and edit it here from then on.
+    - Root: `CLAUDE.md`, `HANDOFF.md`. Product: `docs/product/`. Engineering: `docs/eng/`. Architecture (white-paper source): `docs/architecture/`. Code READMEs stay beside their code.·
+    ## Read first
+    - `docs/product/TRACKER.md`: the one list of what's next, what's missing for milestone 1 and what's pending on Chase or Claude. Work its sequence in order, and update it in the same PR whenever a thread finishes, adds or blocks an item.
+    - `docs/product/STORY.md`: why Hearth exists, the 8 problems and Hearth's answers, family stories, WV vs Charlotte. Read before any UX or positioning call.
+    - `docs/product/PERSONA-CHECK.md`: TDPM. Run a persona check (one Green/Red row per persona, in `docs/product/decisions/`) before any product decision is final; `scripts/check-persona-checks.sh` enforces it.
+    - `docs/product/DECISION-LOG.md`: every decision with its reason and what it beat (DEC-n), for telling Hearth's story. Add an entry in the same PR whenever Chase makes a call; answered TRACKER D-items move here.
+    - `docs/product/PM-TOOLS.md`: log of every PM tool (tracker, persona check, UAT log, #idea inbox…) and the action items (ACT-n) about them. Add a row when a PM tool is added or changed.
+    - `docs/product/GOALS.md`: 6 product goals (blow them away in the first three sessions, no help on old phones, set up from far away, deep not wide), each with its signal.
+    - `docs/product/ANCHORS.md`: milestones, anchors (A1–A3), ideas log. Add new anchors and ideas there as Chase names them; never delete built features to satisfy one.
+    - `HANDOFF.md`: current state and what's next. Start here every session.
+    - `docs/product/MILESTONE-1.md`: Chase's setup steps and the 2-day demo for milestone 1 (incl. the $99 Apple answer).
+    - `docs/product/REMAINING.md`: the Oct 16 critical path, mostly superseded by TRACKER (kept for history; its Ring wording is out of date).
+    - `docs/product/BETA-SPEC.md`: the original BETA-* acceptance criteria. Later scope lives in the feature specs (`docs/product/SPEC-*.md`).
+    - `docs/product/DESIGN-SYSTEM.md`: native first (Apple HIG on iPhone, Material 3 on Android) plus Hearth's stricter overrides (DS-1..DS-9). Check it before designing any screen.
+    - `docs/product/SPEC-MEDIA.md`: media policy (what is stripped, kept or extracted from photos; compression), rules for location ideas, Live Photos plan (MEDIA-*, LIVE-*).
+    - `docs/eng/AGENT-NOTES.md`: the source of each studio agent's \"Hearth notes\" (staff-pm's beta jobs, qa-tdd's test homes, the engineer's stack, privacy-security's threat list, positioning's claims). Edit there, then `scripts/sync-agents.sh`.
+    - `docs/eng/STACK.md`: one line per stack choice (data, state, navigation, tests, media, crypto, language) with the date it was checked against the vendor and why any job uses two libraries. Update it in the PR that changes a choice.
+    - `docs/eng/LESSONS.md`: post mortems and the rules they added. Read before choosing any version or calling a build ready.
+    - `docs/eng/MERGING.md`: when and how Claude merges PRs (non-live PRs on green; app, demo and backend on Chase's word; merge commits; DEC-48).
+    - `docs/architecture/`: system overview, data flow, encryption and keys, threat model, written for technical privacy-focused readers (anchor A4). Its README has the writing rules.
+    - `docs/eng/API.md`: the app↔backend contract. Change the contract tests before changing it.
+    - `docs/product/PERSONAS.md`, `docs/product/CORE-FEATURES.md`, `docs/eng/TESTING.md`.
+    - `docs/product/AI-FEATURES.md`: future AI and smart-photo features (people → group suggestions, duplicates), the rules they must meet, and the blocking AI positioning decision.
+    - `docs/product/ACCOUNTS.md`: every outside account, its login, and where the name \"Hearth\" is baked in. Add a row whenever Chase sets up a new account. No secrets. **Before anything that makes the name hard to change (buying the domain, a store build, telling relatives the name), stop and warn Chase**; store builds refuse until it says \"Name final: yes\".
+    - `docs/product/MARKETING.md`: positioning, claims register (what we can truthfully say), marketing ideas log. Owned by the `positioning` agent.·
+    ## Layout
+    - `backend/`: Supabase.
+      - `supabase/migrations/0001`–`0029`: RLS, RPCs, triggers, notification outbox (0003), error reports (0006), family shape (0011), groups v2 (0013), messenger relay (0015), video (0020), start a family (0024), search (0025), text sign-in (0026), group names (0027), no passwords (0028), life calendar (0029), visibility core + registry (0031, 0032, 0033), video fixes (0030). What is live on the hosted project: `docs/eng/DEPLOYS.md`.
+      - `scripts/`: `deploy.sh` (one-command deploy, `--dry-run`), `family-setup.sh` (fresh family in the 0011 shape + invites, through the Management API, token only), `family-setup.sql` (v1, psql; superseded for fresh setups), `family-setup-v2.sql` (re-seed into the family shape; dry run by default).
+      - `functions/notify/`: Deno TS; Expo Push + Resend sender, run by a 1-minute cron.
+      - `functions/sign-media/`: Deno TS; presigned Backblaze B2 URLs and per-item keys.
+      - `tests/`: SQL, perf, integration (PostgREST harness).
+    - `app/`: Expo SDK 58, TypeScript strict, `HearthApi` with a Supabase and a Fake implementation, upload queue, media pipeline.
+    - Messenger: the shared MLS engine lives in Building Blocks (`@holroyd/building-blocks/messenger`, MIT; Relay, Roster, Store; Supabase relay template). Hearth's `app/src/messenger/` is its adapter over migration 0015. Crew Clock is the next user (DEC-42). `packages/messenger/` is gone (SPEC-BB-MESSENGER).
+    - `packages/visibility/`: `@holroyd/visibility`, the reusable visibility core (registry of kinds, `can_see`, narrowing hooks, conformance kit; no product words). Hearth instantiates it in migrations 0031/0032 (R77, DEC-83).
+    - `prototype/`, `e2e/`: the clickable HTML prototype and its Playwright tests. Throwaway.
+    - `tracker/`: Hearth Test Log seed builder.
+    - `.claude/agents/`: the specialist agents. See \"Chief of staff and agent roster\" below.·
+    ## Studio agents (use them by default; don't wait to be asked)
+    The main session is Chase's **chief of staff**: it doesn't do specialist work itself. It sends each piece of work to the agent below with the Agent tool, one lane at a time, and reports back briefly. It introduces itself by role, warmly, the first time it talks to Chase in any thread, chat or scheduled-run report (for example \"Hi Chase, I'm Charlie's chief of staff\"), then leads with the answer. At the start of every session or scheduled run it reads this table and `ls .claude/agents/`. The team comes from holroydchase-afk/studio-agents (re-sync with its `scripts/sync.sh`).·
+    | Moment | Agent |
+    |---|---|
+    | Start of a session or run; planning a milestone; before any new feature; triaging findings | `staff-pm` |
+    | Before building a fix or feature (failing test first); before any PR is marked ready (all suites 3x) | `qa-tdd` |
+    | Building, once the failing test exists | `engineer` |
+    | Any screen, word or CLI output a user sees; before anything goes public (showcase review mode) | `ux-reviewer` |
+    | Personal data, sign-in, secrets, telemetry, vendors; before a public demo, deploy or repo going public | `privacy-security` |
+    | A new dependency, vendor, paid service, schema change or CI/deploy workflow; picking a new project's stack | `architect` |
+    | README, landing or portfolio copy; a name or tagline; after a milestone, the \"why I built it\" story | `positioning` |
+    | Any screen, word, notification, email or guide a relative will see (Hearth's own designer; it outranks `ux-reviewer` there, which keeps the public demo and recruiters) | `grandparent-ux` |
+    | End of any turn where Chase made a call, a plan changed or a lesson was learned (runs in the background) | `story-keeper` |·
+    **Open every thread the same way.** The first message to Chase is the intro naming the work, then one plan line, before any other work: \"Hi Chase, I'm Hearth's chief of staff for <the work>.\" then \"Building it now. First the staff PM writes up the spec, then tests, then the build. I'll post the PR when it's ready.\" (For a question or review: \"Looking into it now. I'll come back with the answer.\") Then run it in that order and keep the checklist in step: staff-pm spec (in `docs/product/SPEC-<NAME>.md` or the PR body), qa-tdd failing tests, engineer build, qa-tdd green 3x plus reviews, PR posted. Details: studio-standard.md section 2a.·
+    **Agents come from studio-agents, never your own copy.** Whenever Chase says \"agent\" (or a lane needs one), look in holroydchase-afk/studio-agents first: `ls .claude/agents/` and `~/.claude/agents/`, then the studio-agents repo itself. If a matching agent exists, use it as written. If none exists, recommend a new one for studio-agents in one line (name, lane, why) and carry on with the nearest studio agent; never write your own agent file in this repo (Hearth facts go in `docs/eng/AGENT-NOTES.md`). Run qa-tdd as the failing-tests step on every code change without being told; \"qa-tdd skipped\" is only allowed as exactly `qa-tdd skipped: docs only` or `qa-tdd skipped: config only`, and agents-check fails any other on a code PR (AGENTSKIP-1..4).·
+    **One task, in order:** staff-pm scopes it, qa-tdd writes the failing test (red), engineer builds, qa-tdd runs all suites 3x (green), then ux-reviewer and privacy-security if users or the public will see it, positioning for any copy, and story-keeper whenever a call or lesson is worth logging. Review findings get IDs (`<CODE>-R<n>`, P0 to P2) and each fix gets its own failing test first.·
+    **Relay qa-tdd's verdict as-is.** When qa-tdd hands back, paste its final ```qa block verbatim into your reply and the PR body, with every QA-R ID; never summarize a flaky or red verdict as green.·
+    **The `Agents:` line (CI enforces it).** Every PR body has a line starting `Agents:` naming who ran and the verdict, for example `Agents: staff-pm scoped M1.2; qa-tdd red then green, 3x; ux-reviewer no P0/P1`. A PR that changes anything other than docs must name `qa-tdd` on that line, or say `qa-tdd skipped: <reason>`. `.github/workflows/agents-check.yml` fails the PR otherwise, and runs `scripts/check-agents.sh` so this table and `.claude/agents/` never drift. Bot PRs and titles with `[skip agents]` are exempt.·
+    **Every agent on that line must really have run.** A hook logs each Agent tool call to `.claude/agent-runs/<branch>.log` (time and agent name only, never the prompt); commit that file with the PR. agents-check fails an agent that's named but not in the log (write `<agent> skipped: <reason>` instead), and when qa-tdd ran it reruns the `agents.verify` command from `studio-checks.json` 3x on CI. When the Agent tool can't load the studio types (cloud project threads), run the agent as `general-purpose` with the prompt from `bash scripts/agent-prompt.sh <agent> \"<task>\"`. That subagent logs itself first with `bash scripts/log-agent-run.sh --as <agent>`, which writes `<agent> via-general-purpose` and is accepted by agents-check; never write the log any other way. Never edit the log by hand.·
+    **Studio standard.** Follow holroydchase-afk/studio-agents `docs/studio-standard.md` (the merged Product Studio + Hearth rules: working with Chase, the team, the docs every repo keeps, test-first, the PR queue, sync, token hygiene); this file's hard rules win where they say more.·
+    **Hearth notes and syncing.** Every agent above except `grandparent-ux` is the studio version from holroydchase-afk/studio-agents plus a built-in \"Hearth notes\" section, so each has both the studio method and everything Hearth's old agents knew. Edit Hearth facts in `docs/eng/AGENT-NOTES.md`, never in `.claude/agents/`, then run `bash scripts/sync-agents.sh <studio-agents clone>`. To pick up a studio upgrade, run studio-agents' `scripts/sync.sh`, `scripts/sync-tools.sh` and `scripts/install-rules.sh` on this repo, then `sync-agents.sh` straight after, because `sync.sh` overwrites the agents and drops the notes. That brings the ux-reviewer's `review-rounds` skill (`.claude/skills/`), the studio design rules (`.claude/design-rules.md`), the `ux-shots` and `ux-rules` tools (`scripts/`) and the PR checks (`agents-check`, `handoff-check`). Every PR body needs an `Agents:` line; agents it names must appear in `.claude/agent-runs/<branch>.log` (written by the hook in `.claude/settings.json`; commit it). `check-agents.sh` fails if they drift. The old Hearth agents and `funding-analyst` are kept whole in `docs/archive/agents/`.·
+    **Roster rule.** Adding, renaming or removing an agent in `.claude/agents/` means updating this table in the same commit, plus a line in `HANDOFF.md`. `scripts/check-agents.sh` (run by `test-all.sh` and CI) fails if they don't match.·
+    ## Commands
+    - Backend: `cd backend && bash tests/run.sh` (local Postgres 16). Integration: `bash tests/integration/start.sh` / `stop.sh`.
+    - App: `cd app && npm test && npm run typecheck && npm run e2e:web`.
+    - Everything: `bash test-all.sh`.·
+    ## Rules (non-negotiable)
+    1. **TDD.** Write a failing test first, with the ticket or BETA ID in its title, then fix. Run the full suite 3× before calling anything done.
+    2. **Privacy invariants.**
+       - Never bypass RLS.
+       - A post you can't see behaves as \"not found\".
+       - Strip EXIF/GPS on the device.
+       - No media or metadata goes to any AI or analytics service.
+       - Never log keys, URLs or captions.
+       - No real family names, surnames or private family details in the repo (it's public). Use the kids' nicknames (Gammy, Pawpaw, Mom…) from `docs/product/PERSONAS.md`.
+    3. **Grandparent UX.**
+       - Text uses the named iPhone text styles (SPEC-TYPE): reading text is Body 17; smaller styles (callout..caption2) only for secondary words with Easy view off; Easy view keeps everything 17+. Tap targets 48pt.
+       - Verb labels and words under icons; no gesture-only actions. Exception: the tab bar is icon-only (spoken names kept, 48pt) unless Easy view is on; it is on by default for viewers (grandparents), off for parents (DEC-66).
+       - Words: group (not circle); tabs Gallery, Share, Feed, More (Chase, Nov 14, DEC-59; replaces \"Photos, not feed\").
+    4. **Deep, not wide.** Nothing outside BETA-SPEC without the staff-pm's call. New ideas go in the `docs/product/ANCHORS.md` ideas log, not straight into code.
+    5. **Cost.** Chase is on a $20/mo plan. Run one agent lane at a time and keep reports short.
+    6. **Docs as we go (A4).** A PR that changes how data is stored, moved, encrypted, logged or shared updates the matching `docs/architecture/` section and its \"Last checked\" footer in the same PR, or adds a TRACKER row naming the stale section.
+    7. **PostgREST quirks.** Branch on `error.code`, never on HTTP status (P0002 comes back as 500).
+    8. **Versions from the vendor, builds on a phone** (`docs/eng/LESSONS.md`). Look up any SDK, runtime or library version on the vendor's live page; never pick one from memory. A build is ready for Chase only once a phone opened it or `scripts/check-expo-go.sh` passes.
+    9. **Persona check before product decisions** (docs/product/PERSONA-CHECK.md).·
+    ## Working with Chase·
+    Chase is a full-time dad with limited time. These rules apply to every session.·
+    ### Minimize Chase's effort
+    - Always optimize for Chase's efficiency.
+    - Before sending any reply, check every ask you make of Chase. If you could do it yourself, do it instead of asking.
+    - When something truly needs Chase (a purchase, a login, a decision), make it a single step: give the exact link, the exact text to paste, or a one-word question with your recommendation.
+    - Never hand Chase a multi-step chore you could shrink to one step, or a copy-and-paste you could avoid by saving the result somewhere you can reach.
+    - Pick sensible defaults and keep going instead of asking.
+    - Self-check before any ask: Chase never updates settings, environments or repos by hand. Before asking him to do anything, ask yourself: Can I do it myself? Can a thread or an MCP/tool do it so he only taps Allow (for example update_environment for allowed hosts)? Can it be a card with a button? If he must type, is it one code box to copy (one per paste, click path above it)? Only then ask, in the lightest form. If a host is blocked, request it via the environment tool; a copy box is the fallback.
+    - If Chase is about to make a mistake (wasted money or time, a risky or irreversible step, a worse option than an obvious alternative), say so plainly and briefly before going along with it.·
+    ### Token hygiene
+    - Keep memory files short. Store facts and links there, never copies of docs.
+    - Split shared docs by topic, one file per area, and read only the section you need.
+    - Keep one session per stream of work. Continue it instead of starting a new one.
+    - Edit docs directly, re-reading them just before you write.
+    - Keep replies short and lead with the answer.
+    "
+
+      88 |   it('BBV-9 CLAUDE.md, STACK and REUSE name the Building Blocks visibility layer', () => {
+      89 |     for (const f of ['CLAUDE.md', 'docs/eng/STACK.md', 'docs/REUSE.md']) {
+    > 90 |       expect(read(f)).toMatch(/building-blocks\/visibility|Building Blocks[^\n]*visibility/i);
+         |                       ^
+      91 |     }
+      92 |   });
+      93 | });
+
+      at Object.toMatch (src/__tests__/bbVisibility.test.ts:90:23)
+
+Test Suites: 1 failed, 1 total
+Tests:       8 failed, 1 passed, 9 total
+Snapshots:   0 total
+Time:        0.347 s, estimated 1 s
+Ran all test suites matching src/__tests__/bbVisibility.test.ts.

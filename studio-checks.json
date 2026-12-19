@@ -1,0 +1,16 @@
+{
+  "logs": {
+    "roots": [
+      "app/src",
+      "backend/supabase/functions"
+    ],
+    "banned": [
+      "caption",
+      "kek"
+    ]
+  },
+  "agents": {
+    "verify": "",
+    "runs": 3
+  }
+}

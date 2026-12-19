@@ -1,0 +1,53 @@
+FAKE-BB-1 red run, branch claude/hearth-fake-on-bb, Building Blocks pin ed04c7d. Command: cd app && npx jest --ci src/api/__tests__/fakeOnBlocks.test.ts
+Baseline before the new tests: npx jest --ci src/api = 13 suites passed, 213 passed, 1 skipped; tsc --noEmit clean.
+== run 1
+  ● FAKE-BB-1 the fake backend is a Building Blocks FakeStore › FAKE-BB-1 FakeBackend is an instance of the package FakeStore
+    Expected constructor: FakeStore
+    Received constructor: FakeBackend
+  ● FAKE-BB-2 errors come from the package › FAKE-BB-2 an error thrown by the backend is an instance of the package ApiError
+    Expected constructor: ApiError
+    Received constructor: ApiError
+  ● FAKE-BB-2 errors come from the package › FAKE-BB-2 an error rejected by FakeApi is an instance of the package ApiError and isApiError accepts it
+    Expected constructor: ApiError
+    Received constructor: ApiError
+  ● FAKE-BB-2 errors come from the package › FAKE-BB-2 Hearth ApiError, isApiError and isRetryable agree with the package ones
+    Expected constructor: ApiError
+    Received constructor: ApiError
+  ● FAKE-BB-5 results are copies and bytes survive › FAKE-BB-5 the known difference: a copy now keeps Uint8Array, Date and undefined (JSON dropped them)
+    Expected constructor: Uint8Array
+    Received constructor: Object
+Tests:       5 failed, 23 passed, 28 total
+== run 2
+  ● FAKE-BB-1 the fake backend is a Building Blocks FakeStore › FAKE-BB-1 FakeBackend is an instance of the package FakeStore
+    Expected constructor: FakeStore
+    Received constructor: FakeBackend
+  ● FAKE-BB-2 errors come from the package › FAKE-BB-2 an error thrown by the backend is an instance of the package ApiError
+    Expected constructor: ApiError
+    Received constructor: ApiError
+  ● FAKE-BB-2 errors come from the package › FAKE-BB-2 an error rejected by FakeApi is an instance of the package ApiError and isApiError accepts it
+    Expected constructor: ApiError
+    Received constructor: ApiError
+  ● FAKE-BB-2 errors come from the package › FAKE-BB-2 Hearth ApiError, isApiError and isRetryable agree with the package ones
+    Expected constructor: ApiError
+    Received constructor: ApiError
+  ● FAKE-BB-5 results are copies and bytes survive › FAKE-BB-5 the known difference: a copy now keeps Uint8Array, Date and undefined (JSON dropped them)
+    Expected constructor: Uint8Array
+    Received constructor: Object
+Tests:       5 failed, 23 passed, 28 total
+== run 3
+  ● FAKE-BB-1 the fake backend is a Building Blocks FakeStore › FAKE-BB-1 FakeBackend is an instance of the package FakeStore
+    Expected constructor: FakeStore
+    Received constructor: FakeBackend
+  ● FAKE-BB-2 errors come from the package › FAKE-BB-2 an error thrown by the backend is an instance of the package ApiError
+    Expected constructor: ApiError
+    Received constructor: ApiError
+  ● FAKE-BB-2 errors come from the package › FAKE-BB-2 an error rejected by FakeApi is an instance of the package ApiError and isApiError accepts it
+    Expected constructor: ApiError
+    Received constructor: ApiError
+  ● FAKE-BB-2 errors come from the package › FAKE-BB-2 Hearth ApiError, isApiError and isRetryable agree with the package ones
+    Expected constructor: ApiError
+    Received constructor: ApiError
+  ● FAKE-BB-5 results are copies and bytes survive › FAKE-BB-5 the known difference: a copy now keeps Uint8Array, Date and undefined (JSON dropped them)
+    Expected constructor: Uint8Array
+    Received constructor: Object
+Tests:       5 failed, 23 passed, 28 total
