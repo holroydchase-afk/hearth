@@ -269,8 +269,7 @@ describe('AppGate in Easy view (COV-GATE)', () => {
   const BODY = /^You're signed in, but you're not part of a family on Hearth yet/;
   const NO_CODE = 'No code? Ask the person who invited you to send a new one.';
 
-  // BUG: a saved Easy view is ignored before a family exists (AppContext loads prefs only with a space; same as COV-START-24), so this shows 17 pt.
-  it.skip('COV-GATE-14 Almost there with Easy view saved on this phone: body words 21, nothing under 17, still labeled', async () => {
+  it('COV-GATE-14 Almost there with Easy view saved on this phone: body words 21, nothing under 17, still labeled', async () => {
     await almostThere({ kv: easyKv(KIM, false) });
     const off = sizeOf(BODY);
     screen.unmount();
@@ -283,8 +282,7 @@ describe('AppGate in Easy view (COV-GATE)', () => {
     expectGrandparentSafe();
   });
 
-  // BUG: a saved Easy view is ignored before a family exists (AppContext loads prefs only with a space; same as COV-START-24), so this shows 17 pt.
-  it.skip("COV-GATE-15 Can't reach Hearth with Easy view saved: its words grow to 21 too", async () => {
+  it("COV-GATE-15 Can't reach Hearth with Easy view saved: its words grow to 21 too", async () => {
     const LINE = 'Check that your phone has Wi-Fi or a signal, then try again.';
     const be = backend();
     const api = apiFor(be, FIXTURE.users.jo.id);
