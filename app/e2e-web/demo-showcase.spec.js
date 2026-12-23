@@ -6,7 +6,7 @@
 // SHOWCASE_BASE=https://chaseholroyd.com/demo/hearth/ runs the same sweep against the published demo (read only).
 const fs = require('fs');
 const path = require('path');
-const { test, expect } = require('../../e2e/node_modules/@playwright/test');
+const { test, expect } = require('./helpers/catchup');
 const { pageReady } = require('./helpers/settle');
 
 // DEMO-BAR: Grandma's view and Reset live in the Details drawer.

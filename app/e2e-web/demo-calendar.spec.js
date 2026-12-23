@@ -2,7 +2,7 @@
 // is today (set relative to the visit, so the Gallery line always shows), Grandpa Hollis's is in 9 days, plus a made-up
 // kid's birthday and the parents' anniversary. Grandma Jo's view offers only "Change my birthday".
 // Written FIRST (Nov 24, qa-tdd): red until the calendar and its demo dates land.
-const { test, expect } = require('../../e2e/node_modules/@playwright/test');
+const { test, expect } = require('./helpers/catchup');
 
 const details = async (page) => {
   const t = page.getByRole('button', { name: 'Demo details' });

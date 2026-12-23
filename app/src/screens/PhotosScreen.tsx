@@ -23,7 +23,9 @@ import { autoplayOn } from '../state/dataPrefs';
 import { AutoplayContext, useAutoplay } from '../feed/autoplay';
 import { loadLastSeen, saveLastSeen } from '../state/lastSeen';
 import { photosRows, type PhotosRow } from '../feed/events';
-import { newForYou } from '../feed/newForYou';
+import { unseenNewPosts } from '../feed/newForYou';
+import { NEW_FOR_YOU_PLACEMENT } from '../feed/placement';
+import { useCatchUp } from '../state/catchUp';
 import { earlierGroups, isFromEarlier, monthSpan, startOfNextMonth, type EarlierGroup } from '../feed/timeline';
 import { loadFailedWords } from '../errors/loadFailed';
 import { Button, Card, EmptyState, ErrorState, Loading, Notice, Txt, useTheme } from '@holroyd/building-blocks/native';
@@ -32,6 +34,7 @@ import { AppGate } from './AppGate';
 import { TodayLine } from './Birthdays';
 import { EventCard, EventsScreen, EventUpdate, type EventsView } from './EventsScreen';
 import { FOLD_AT, GalleryTopBar, LargeGreeting, SearchField, greeting, useFamilyName } from './GalleryTop';
+import { CatchUpSheet } from './CatchUpSheet';
 import { GalleryGrid, shadeLine } from './GalleryGrid';
 import { NewForYouRow, OneAtATime } from './NewForYou';
 import { PostCard } from './PostCard';
@@ -170,6 +173,29 @@ export function PhotosScreen({ mode = 'feed' }: { mode?: PhotosMode } = {}) {
     },
     [scrollY],
   );
+  // OPEN-1 / EF-HE-9: the first page plus older pages back to the last visit are in (or there is nothing to go back to).
+  const oldest = state.posts[state.posts.length - 1];
+  const caughtUp =
+    backTo === backKey ||
+    !state.hasMore ||
+    !oldest ||
+    !lastSeen?.at ||
+    Date.parse(oldest.published_at) <= Date.parse(lastSeen.at);
+  // CATCHUP-2/8/9/11 (DEC-95): Gallery decides once, after the first good load, whether the sheet shows; Feed marks
+  // what it shows as seen. Both read the one selector through the shared catch-up state.
+  const catchUp = useCatchUp();
+  const { ready: catchUpReady, decide, markFeedSeen } = catchUp;
+  const loadedOnce = !!fetchedAt;
+  const deciding = gallery && !!me && lastSeen?.user === me && caughtUp;
+  const posts = state.posts;
+  useEffect(() => {
+    if (NEW_FOR_YOU_PLACEMENT !== 'catch-up-sheet' || !catchUpReady || !loadedOnce) return;
+    if (gallery) {
+      if (deciding) decide(posts);
+    } else {
+      markFeedSeen(posts);
+    }
+  }, [catchUpReady, loadedOnce, gallery, deciding, posts, decide, markFeedSeen]);
   if (app.status !== 'ready' || !app.space || !app.feed) return <AppGate />;
   const feed = app.feed;
   if (walk) {
@@ -202,14 +228,11 @@ export function PhotosScreen({ mode = 'feed' }: { mode?: PhotosMode } = {}) {
     );
   }
   // OPEN-1: others' posts since the last visit on this phone; none on a first open (OPEN-5) or for my own posts.
-  const oldest = state.posts[state.posts.length - 1];
-  const caughtUp =
-    backTo === backKey ||
-    !state.hasMore ||
-    !oldest ||
-    !lastSeen?.at ||
-    Date.parse(oldest.published_at) <= Date.parse(lastSeen.at);
-  const fresh = gallery && me && lastSeen?.user === me && caughtUp ? newForYou(state.posts, lastSeen.at, me) : [];
+  // CATCHUP-13: only in the 'gallery-row' placement; the default shows the catch-up sheet instead (DEC-95).
+  const fresh =
+    gallery && me && lastSeen?.user === me && caughtUp && NEW_FOR_YOU_PLACEMENT === 'gallery-row'
+      ? unseenNewPosts(state.posts, lastSeen.at, null, me)
+      : [];
   const senders = andList(state.posts.map((p) => p.author_name));
   // BETA-TIME-1: old photos added today don't take over the top; they go in a card.
   const earlier = earlierGroups(state.posts);
@@ -330,65 +353,76 @@ export function PhotosScreen({ mode = 'feed' }: { mode?: PhotosMode } = {}) {
   if (gallery) {
     // RD-18: a ScrollView, not a FlatList: a page is 20 posts of thumbnails, and every month block shows at once.
     return (
-      <SafeAreaView edges={['top', 'left', 'right']} style={{ flex: 1, backgroundColor: c.bg }}>
-        <GalleryTopBar words={words} folded={folded} />
-        <ScrollView
-          testID="gallery-scroll"
-          onScroll={onScroll}
-          scrollEventThrottle={16}
-          refreshControl={refresh}
-          // RD-47: child 1 (the field) is sticky. Children 0 and 1 are never null, so the index holds.
-          stickyHeaderIndices={[1]}
-          onContentSizeChange={() => setRelayout((n) => n + 1)}
-          contentContainerStyle={{ padding: 16, gap: 16, paddingBottom: 32 + tabRoom }}
-          // GUX-T6: on the web, focus and scroll-into-view stop above the floating tab bar (WCAG 2.4.11), not under it.
-          style={tabRoom ? ({ scrollPaddingBottom: tabRoom } as object) : undefined}
-          keyboardShouldPersistTaps="handled"
-        >
-          {/* RD-11 / RD-55: the greeting is the large title; RD-47: the "Search photos" field right under it. */}
-          <View style={words ? null : { marginBottom: -16 }}>
-            {words ? <LargeGreeting words={words} scrollY={scrollY} /> : null}
-          </View>
-          {/* RD-82 (Chase, Nov 17): the pinned bar's backing spans the full screen width (it steps out of the scroll's
+      <View style={{ flex: 1 }}>
+        <SafeAreaView edges={['top', 'left', 'right']} style={{ flex: 1, backgroundColor: c.bg }}>
+          <GalleryTopBar words={words} folded={folded} />
+          <ScrollView
+            testID="gallery-scroll"
+            onScroll={onScroll}
+            scrollEventThrottle={16}
+            refreshControl={refresh}
+            // RD-47: child 1 (the field) is sticky. Children 0 and 1 are never null, so the index holds.
+            stickyHeaderIndices={[1]}
+            onContentSizeChange={() => setRelayout((n) => n + 1)}
+            contentContainerStyle={{ padding: 16, gap: 16, paddingBottom: 32 + tabRoom }}
+            // GUX-T6: on the web, focus and scroll-into-view stop above the floating tab bar (WCAG 2.4.11), not under it.
+            style={tabRoom ? ({ scrollPaddingBottom: tabRoom } as object) : undefined}
+            keyboardShouldPersistTaps="handled"
+          >
+            {/* RD-11 / RD-55: the greeting is the large title; RD-47: the "Search photos" field right under it. */}
+            <View style={words ? null : { marginBottom: -16 }}>
+              {words ? <LargeGreeting words={words} scrollY={scrollY} /> : null}
+            </View>
+            {/* RD-82 (Chase, Nov 17): the pinned bar's backing spans the full screen width (it steps out of the scroll's
               16 pt padding and puts it back inside), so nothing shows past its edges; a soft shade below it once
               content is under it, none at the top. */}
-          <View
-            style={{
-              backgroundColor: c.bg,
-              paddingBottom: 8,
-              marginBottom: -8,
-              marginHorizontal: -16,
-              paddingHorizontal: 16,
-            }}
-            onLayout={(e) => {
-              setPinAt(e.nativeEvent.layout.height);
-              fieldAt.current = e.nativeEvent.layout.y;
-            }}
-          >
-            <SearchField testID="search-field" onPress={openSearch} />
-            {under && !monthPinned ? (
-              <View
-                testID="search-bar-shade"
-                pointerEvents="none"
-                accessible={false}
-                style={[shadeLine(dark), { backgroundColor: c.line }]}
+            <View
+              style={{
+                backgroundColor: c.bg,
+                paddingBottom: 8,
+                marginBottom: -8,
+                marginHorizontal: -16,
+                paddingHorizontal: 16,
+              }}
+              onLayout={(e) => {
+                setPinAt(e.nativeEvent.layout.height);
+                fieldAt.current = e.nativeEvent.layout.y;
+              }}
+            >
+              <SearchField testID="search-field" onPress={openSearch} />
+              {under && !monthPinned ? (
+                <View
+                  testID="search-bar-shade"
+                  pointerEvents="none"
+                  accessible={false}
+                  style={[shadeLine(dark), { backgroundColor: c.line }]}
+                />
+              ) : null}
+            </View>
+            {header}
+            {empty}
+            {state.posts.length ? (
+              <GalleryGrid
+                posts={state.posts}
+                scrollY={scrollY}
+                pinAt={pinAt}
+                relayout={relayout}
+                onPinned={setMonthPinned}
               />
             ) : null}
-          </View>
-          {header}
-          {empty}
-          {state.posts.length ? (
-            <GalleryGrid
-              posts={state.posts}
-              scrollY={scrollY}
-              pinAt={pinAt}
-              relayout={relayout}
-              onPinned={setMonthPinned}
-            />
-          ) : null}
-          {older}
-        </ScrollView>
-      </SafeAreaView>
+            {older}
+          </ScrollView>
+        </SafeAreaView>
+        {/* CATCHUP-2: the sheet sits over the Gallery, outside its scroll. */}
+        {catchUp.sheet ? (
+          <CatchUpSheet
+            posts={catchUp.sheet.posts}
+            since={catchUp.sheet.since}
+            onNotNow={catchUp.close}
+            onDone={catchUp.close}
+          />
+        ) : null}
+      </View>
     );
   }
 

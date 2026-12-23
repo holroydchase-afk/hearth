@@ -3,6 +3,8 @@
 Chase, Nov 11 2026 (DEC-58): "Go with C and all your recommendations." Picked from four sketches: A photo wall, B newest posts (what Hearth did), C new for you,
 D one photo at a time. C is the front door; A and D are kept as the second ways in; B stays underneath.
 
+> Dec 7: placement amended by `SPEC-CATCHUP.md` (DEC-95). The New for you row below moves behind `NEW_FOR_YOU_PLACEMENT`; the default is a once-per-visit catch-up sheet. OPEN-5, OPEN-7 and OPEN-8 stand.
+
 ## What a relative sees on open
 1. If photos came in since their last visit: a **New for you** card at the top of Photos. A collage of the new
    photos, the words "New since <day>, from Mom and Dad", and one filled button **See the new photos**.
