@@ -29,6 +29,9 @@ import { ShareScreen } from '../ShareScreen';
 import { HearthTabBar } from '../TabBar';
 import { renderWithTheme } from '../../test/renderWithTheme';
 
+// CATCHUP-14 (DEC-95): this suite tests the New for you row and walk, which now live behind the 'gallery-row' placement.
+jest.mock('../../feed/placement', () => ({ NEW_FOR_YOU_PLACEMENT: 'gallery-row' }));
+
 const { dadSide } = FIXTURE.circles;
 const { jo, chase } = FIXTURE.users;
 const HOUR = 3600e3;

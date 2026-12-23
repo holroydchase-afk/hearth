@@ -4,7 +4,7 @@
 // and every reload reseeded as Chase. Chrome's quota is bigger, so demo.spec.js never saw it. Each test here
 // installs Safari's quota before the page loads. Written first (red), Nov 21, by qa-tdd.
 const path = require('path');
-const { test, expect } = require('../../e2e/node_modules/@playwright/test');
+const { test, expect } = require('./helpers/catchup');
 
 // Safari's rule: the whole origin's keys + values, at 2 bytes a character, must fit in 5 MB.
 const safariQuota = () => {
